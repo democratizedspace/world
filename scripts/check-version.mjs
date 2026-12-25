@@ -37,14 +37,18 @@ export function verifyMergedReceipt(cwd,target,entry,receipt) {
      receipt.merged_at!==entry.mergedAt||receipt.merge_commit_sha!==entry.mergeCommit||
      receipt.base?.repo?.full_name!==repository||receipt.base?.ref!=='main')return false;
   try{
-    const mergedSha=exactCommit(cwd,entry.mergeCommit);
+    const mergedSha=exactCommit(cwd,entry.mergeCommit),targetSha=exactCommit(cwd,target);
     // A release must have entered the target's first-parent history, not a
     // side branch merely reachable from a later merge.
-    const firstParent=git(cwd,['rev-list','--first-parent',target]).toString().trim().split('\n');
+    const firstParent=git(cwd,['rev-list','--first-parent',targetSha]).toString().trim().split('\n');
     if(!firstParent.includes(mergedSha))return false;
     const parents=git(cwd,['show','-s','--format=%P',mergedSha]).toString().trim().split(' ').filter(Boolean);
     const headSha=exactCommit(cwd,receipt.head?.sha);
-    if(receipt.head?.repo?.full_name!==repository||parents.length<1||parents.length>2)return false;
+    // PR heads may originate from a fork (or a subsequently deleted fork).
+    // The fixed target-repository API receipt and locally available exact
+    // source commit are authoritative; head repository metadata is neither
+    // an authorization check nor a reason to fetch from an external repo.
+    if(parents.length<1||parents.length>2)return false;
     const predecessor=parents[0];
     if(parents.length===2){
       // Normal merge: Git proves the PR head is the second parent. The

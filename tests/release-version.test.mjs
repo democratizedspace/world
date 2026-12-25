@@ -266,6 +266,18 @@ test('actual two-parent release PR succeeds with later target advance; unrelated
   const receipt={...f.receiptLookup(merged)(3),head:{sha:source,repo:{full_name:'democratizedspace/world'}},base:{sha:legacy,ref:'main',repo:{full_name:'democratizedspace/world'}}};
   assert.equal(f.git(['rev-parse',merged+'^1']),predecessor);
   assert.equal(verifyMergedReceipt(f.cwd,merged,entry,receipt),true);
+  // A public fork's exact head is preserved as the second parent; deleted
+  // fork metadata is irrelevant when the commit remains in target history.
+  const forkReceipt={...receipt,head:{sha:source,repo:{full_name:'contributor/world-fork'}}};
+  assert.equal(verifyMergedReceipt(f.cwd,merged,entry,forkReceipt),true);
+  assert.equal(verifyMergedReceipt(f.cwd,merged,entry,{...forkReceipt,head:{sha:source,repo:null}}),true);
+  for(const bad of [
+    {...forkReceipt,base:{...receipt.base,repo:{full_name:'contributor/world-fork'}}},
+    {...forkReceipt,head:{...forkReceipt.head,sha:legacy}},
+    {...forkReceipt,head:{repo:forkReceipt.head.repo}},
+    {...forkReceipt,head:null},
+    {...forkReceipt,head:{...forkReceipt.head,sha:'9'.repeat(40)}},
+  ])assert.equal(verifyMergedReceipt(f.cwd,merged,entry,bad),false);
   // A drifted base.sha is not relied on for a real two-parent merge.
   assert.equal(verifyMergedReceipt(f.cwd,merged,entry,{...receipt,base:{...receipt.base,sha:merged}}),true);
   assert.equal(verifyMergedReceipt(f.cwd,merged,entry,{...receipt,head:{...receipt.head,sha:legacy}}),false);
@@ -291,6 +303,10 @@ test('single-parent squash receipt requires available exact source/tree and actu
   const entry=f.nextLog(merged).entries[2];
   const receipt={...f.receiptLookup(merged)(3),head:{sha:source,repo:{full_name:'democratizedspace/world'}}};
   assert.equal(verifyMergedReceipt(f.cwd,merged,entry,receipt),true);
+  const forkReceipt={...receipt,head:{sha:source,repo:{full_name:'contributor/world-fork'}}};
+  assert.equal(verifyMergedReceipt(f.cwd,merged,entry,forkReceipt),true);
+  assert.equal(verifyMergedReceipt(f.cwd,merged,entry,{...forkReceipt,head:{sha:source,repo:null}}),true);
+  assert.equal(verifyMergedReceipt(f.cwd,merged,entry,{...forkReceipt,head:{sha:'9'.repeat(40),repo:forkReceipt.head.repo}}),false);
   assert.equal(verifyMergedReceipt(f.cwd,merged,entry,{...receipt,base:{...receipt.base,sha:merged}}),false);
   assert.equal(verifyMergedReceipt(f.cwd,merged,entry,{...receipt,head:{...receipt.head,sha:legacy}}),false);
   assert.equal(verifyMergedReceipt(f.cwd,merged,entry,{...receipt,head:{...receipt.head,sha:'9'.repeat(40)}}),false);
