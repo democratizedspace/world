@@ -4,6 +4,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const status = document.querySelector('#status');
 const viewport = document.querySelector('#viewport');
 try {
+  const versionResponse = await fetch('/.build/world-version.json', {cache:'no-store'});
+  if (!versionResponse.ok) throw new Error('World version metadata unavailable');
+  const version = await versionResponse.json();
+  if (version?.name !== '@democratizedspace/world' || Object.keys(version).length!==2 || typeof version.version !== 'string' || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version.version)) throw new Error('World version metadata invalid');
+  document.querySelector('#app-version').textContent = 'World v' + version.version;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#091c28');
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
@@ -68,6 +73,7 @@ try {
   status.dataset.meshes = String(meshes.length);
 } catch (error) {
   status.textContent = 'Asset could not be loaded';
+  if (document.querySelector('#app-version').textContent === 'Version loading…') document.querySelector('#app-version').textContent = 'Version unavailable';
   status.dataset.state = 'error';
   console.error(error);
 }

@@ -6,3 +6,10 @@ export function proofBrowserLaunchOptions(env = process.env) {
     args: ['--enable-webgl', '--enable-unsafe-swiftshader'],
   };
 }
+
+// A capture is an immutable milestone artifact, never a refresh of an old image.
+export function proofCaptureOutput(args) {
+  if(args.length!==2||args[0]!=='--output'||!/^docs\/images\/[A-Za-z0-9_.-]+\.png$/.test(args[1]))
+    throw new Error('Usage: npm run capture:proof -- --output docs/images/unique-milestone.png');
+  return args[1];
+}

@@ -1,0 +1,163 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, renameSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import test from 'node:test';
+import { compareVersions, needsVersionIncrease, validateChangelog, versionIdentity } from '../scripts/release-version.mjs';
+import { checkVersion } from '../scripts/check-version.mjs';
+
+// Test initial migration using only the immutable historical prefix and a
+// synthetic 0.1.0 entry, so future real 0.x releases never require editing
+// regression fixtures just to satisfy a newer production changelog version.
+const history=JSON.parse(readFileSync(new URL('../docs/changelog.json',import.meta.url))).entries.slice(0,2);
+const changelog={schemaVersion:1,entries:[...history,{
+  id:'release-0.1.0',version:'0.1.0',state:'unreleased',kind:'internal',visibility:'internal',
+  title:'Synthetic test release contract milestone',changes:['Synthetic fixture only'],
+  screenshots:[],noScreenshotReason:'Internal fixture metadata',mergedAt:null,pullRequest:null,mergeCommit:null,
+}]};
+function nextLog(){
+  const value=structuredClone(changelog),last=value.entries.at(-1);
+  Object.assign(last,{state:'merged',mergedAt:'2026-12-25T10:50:00Z',pullRequest:3,mergeCommit:'3'.repeat(40)});
+  value.entries.push({id:'release-0.2.0',version:'0.2.0',state:'unreleased',kind:'feature',visibility:'visible',
+    title:'Synthetic test scene milestone',changes:['Synthetic fixture entry only'],
+    screenshots:[{...changelog.entries[1].screenshots[0],caption:'Reusable bytes for a test fixture only'}],
+    noScreenshotReason:null,mergedAt:null,pullRequest:null,mergeCommit:null});
+  return value;
+}
+const image=readFileSync(new URL('../docs/images/pipeline-proof.png',import.meta.url));
+const name='@democratizedspace/world';
+const pkg=version=>({name,version});
+const lock=version=>({name,version,packages:{'':{name,version}}});
+
+function fixture(t) {
+  const cwd=mkdtempSync(join(tmpdir(),'world-version-contract-'));
+  t.after(()=>rmSync(cwd,{recursive:true,force:true}));
+  const git=(args)=>execFileSync('git',args,{cwd,stdio:['ignore','pipe','pipe']}).toString().trim();
+  git(['init','-q','--initial-branch=main']);
+  git(['config','user.name','World Version Contract Test Fixture']);
+  git(['config','user.email','world-version-test@example.invalid']);
+  const write=(path,value)=>{
+    const target=join(cwd,path);mkdirSync(dirname(target),{recursive:true});
+    writeFileSync(target,typeof value==='object'&&!Buffer.isBuffer(value)?JSON.stringify(value):value);
+  };
+  const versions=version=>{write('package.json',pkg(version));write('package-lock.json',lock(version));};
+  const commit=()=>{git(['add','-A']);git(['commit','-qm','synthetic version fixture']);return git(['rev-parse','HEAD']);};
+  const legacy=()=>{
+    versions('0.0.0');write('README.md','legacy design');write('docs/images/pipeline-proof.png',image);
+    return commit();
+  };
+  const current=()=>{
+    versions('0.1.0');write('docs/changelog.json',changelog);write('web/main.js','asset proof');write('assets/blender/example.txt','fixture source');
+    return commit();
+  };
+  return {cwd,git,write,versions,commit,legacy,current,nextLog};
+}
+
+test('SemVer precedence, prereleases, build metadata and malformed versions',()=>{
+  for(const [a,b] of [['0.1.0','0.0.0'],['1.0.0','0.99.999'],['1.0.0','1.0.0-rc.2'],['1.0.0-rc.10','1.0.0-rc.2'],['1.0.0-rc.a','1.0.0-rc.9'],['1.0.0-a.b','1.0.0-a']])
+    assert.equal(compareVersions(a,b),1);
+  assert.equal(compareVersions('1.0.0+build.2','1.0.0+build.1'),0);
+  for(const invalid of ['v1.0.0','01.0.0','1.0','1.0.0-rc.01','1.0.0-','1.0.0+',' 1.0.0','1.0.0+bad!'])assert.throws(()=>compareVersions(invalid,'0.0.0'));
+});
+test('root package and lock identity mismatch is rejected at both levels',()=>{
+  assert.deepEqual(versionIdentity(pkg('0.1.0'),lock('0.1.0')),pkg('0.1.0'));
+  for(const value of [{...lock('0.1.0'),version:'0.2.0'},{...lock('0.1.0'),packages:{'':pkg('0.2.0')}},{...lock('0.1.0'),name:'another'},{}])
+    assert.throws(()=>versionIdentity(pkg('0.1.0'),value),/must match/);
+});
+test('explicit maintenance allowlist is conservative for all runtime/asset/package and unknown files',()=>{
+  assert.equal(needsVersionIncrease(['README.md','docs/design/example.md','docs/images/proof.png','tests/check.test.mjs','.github/workflows/design.yml','scripts/check-version.mjs']),false);
+  for(const path of ['web/a.js','assets/blender/a.blend','scripts/build-fixture.mjs','package.json','package-lock.json','.gitattributes','.github/custom-render.js','new-file.unknown'])
+    assert.equal(needsVersionIncrease([path]),true,path);
+});
+test('exact initial 0.0.0 -> 0.1.0 migration qualifies PR and pushed identity',t=>{
+  const f=fixture(t),base=f.legacy(),head=f.current();
+  assert.deepEqual(checkVersion({cwd:f.cwd,base,head}),{base,head,mergeBase:base,changedPaths:5,...pkg('0.1.0')});
+  assert.deepEqual(checkVersion({cwd:f.cwd,head}),{head,...pkg('0.1.0')});
+  assert.throws(()=>checkVersion({cwd:f.cwd,base:'main',head}),/full lowercase commit/);
+});
+test('documentation/test/CI-only changes may keep version',t=>{
+  const f=fixture(t);f.legacy();const base=f.current();
+  f.write('docs/note.md','doc');f.write('tests/example.test.mjs','test');f.write('.github/workflows/ci.yml','ci');const head=f.commit();
+  assert.equal(checkVersion({cwd:f.cwd,base,head}).version,'0.1.0');
+});
+test('new runtime file, modified asset, renamed asset, deletion and docs-to-asset all require a bump',t=>{
+  const f=fixture(t);f.legacy();const base=f.current();
+  const cases=[
+    ()=>f.write('web/new.js','new'),
+    ()=>f.write('assets/blender/example.txt','changed'),
+    ()=>renameSync(join(f.cwd,'assets/blender/example.txt'),join(f.cwd,'docs/example.txt')),
+    ()=>rmSync(join(f.cwd,'assets/blender/example.txt')),
+    ()=>renameSync(join(f.cwd,'README.md'),join(f.cwd,'assets/renamed.md')),
+  ];
+  for(const action of cases){
+    f.git(['checkout','--detach',base]);action();const head=f.commit();
+    assert.throws(()=>checkVersion({cwd:f.cwd,base,head}),/strictly increased/);
+  }
+});
+test('true version increase requires a new entry; finalizes the previous unreleased record and preserves merged history',t=>{
+  const f=fixture(t);f.legacy();const base=f.current();
+  f.versions('0.2.0');f.write('web/main.js','new scene');f.write('docs/changelog.json',f.nextLog());const head=f.commit();
+  assert.equal(checkVersion({cwd:f.cwd,base,head}).version,'0.2.0');
+  f.git(['checkout','--detach',base]);f.versions('0.2.0');
+  const bad=structuredClone(changelog);bad.entries.at(-1).version='0.2.0';f.write('docs/changelog.json',bad);
+  assert.throws(()=>checkVersion({cwd:f.cwd,base,head:f.commit()}),/history/);
+});
+test('exact target base wins over a behind docs-only branch; no version regression',t=>{
+  const f=fixture(t);f.legacy();const shared=f.current();
+  f.versions('0.2.0');f.write('docs/changelog.json',f.nextLog());const target=f.commit();
+  f.git(['checkout','--detach',shared]);f.write('docs/only.md','doc');const head=f.commit();
+  assert.throws(()=>checkVersion({cwd:f.cwd,base:target,head}),/must not regress/);
+});
+test('base-only runtime path is not falsely attributed to a docs-only PR',t=>{
+  const f=fixture(t);f.legacy();const shared=f.current();
+  f.write('web/main.js','target-only change for diff fixture');const target=f.commit();
+  f.git(['checkout','--detach',shared]);f.write('docs/only.md','doc');const head=f.commit();
+  assert.deepEqual(checkVersion({cwd:f.cwd,base:target,head}),{base:target,head,mergeBase:shared,changedPaths:1,...pkg('0.1.0')});
+});
+test('lock mismatch fails exact head even without base',t=>{
+  const f=fixture(t);f.legacy();f.current();
+  f.write('package-lock.json',{...lock('0.1.0'),packages:{'':pkg('0.2.0')}});
+  assert.throws(()=>checkVersion({cwd:f.cwd,head:f.commit()}),/must match/);
+});
+test('new visible milestone requires screenshot/caption and actual matching image bytes',()=>{
+  const invalid=mutate=>{const f=nextLog();mutate(f.entries.at(-1));assert.throws(()=>validateChangelog(f,'0.2.0',()=>image));};
+  invalid(x=>x.screenshots=[]);
+  invalid(x=>x.screenshots[0].caption='');
+  invalid(x=>x.screenshots[0].path='../secret.png');
+  invalid(x=>x.screenshots[0].sha256='0'.repeat(64));
+  assert.throws(()=>validateChangelog(changelog,'0.1.0',()=>Buffer.from('not image')),/Screenshot missing/);
+});
+test('changelog validates exact current version, unique entries, final unreleased state and explicit internal reasons',()=>{
+  assert.throws(()=>validateChangelog(changelog,'0.2.0',()=>image),/Latest/);
+  for(const mutate of [
+    x=>x.entries[2].id=x.entries[1].id,
+    x=>x.entries[2].noScreenshotReason=null,
+    x=>x.entries[2].mergedAt='2026-12-25T10:45:00Z',
+    x=>x.entries[1].mergedAt='2026-12-25T09:00:00Z',
+    x=>x.entries[2].version='0.0.0',
+  ]){
+    const bad=structuredClone(changelog);mutate(bad);assert.throws(()=>validateChangelog(bad,'0.1.0',()=>image));
+  }
+});
+test('existing merged entry and unreleased content cannot be silently rewritten',t=>{
+  const f=fixture(t);f.legacy();const base=f.current();
+  const bad=f.nextLog();bad.entries[1].changes.push('fabricated historical change');
+  f.versions('0.2.0');f.write('docs/changelog.json',bad);
+  assert.throws(()=>checkVersion({cwd:f.cwd,base,head:f.commit()}),/history/);
+  f.git(['checkout','--detach',base]);const bad2=f.nextLog();bad2.entries[2].title='rewritten while finalizing';
+  f.versions('0.2.0');f.write('docs/changelog.json',bad2);
+  assert.throws(()=>checkVersion({cwd:f.cwd,base,head:f.commit()}),/Finalization/);
+});
+
+test('design workflow verifies exact pull request coordinates and push identity without broader permissions',()=>{
+  const workflow=readFileSync(new URL('../.github/workflows/design.yml',import.meta.url),'utf8');
+  assert.match(workflow,/on:\s*pull_request:/);
+  assert.match(workflow,/fetch-depth: 0/);
+  assert.match(workflow,/contents: read/);
+  assert.doesNotMatch(workflow,/pull_request_target|contents: write/);
+  assert.ok(workflow.includes('github.event.pull_request.base.sha'));
+  assert.ok(workflow.includes('github.event.pull_request.head.sha'));
+  assert.ok(workflow.includes('--base "$VERSION_BASE" --head "$VERSION_HEAD"'));
+  assert.ok(workflow.includes('github.sha'));
+});

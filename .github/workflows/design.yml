@@ -16,9 +16,21 @@ jobs:
         with:
           persist-credentials: false
           lfs: false
+          fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm ci --ignore-scripts
       - run: npm test
+      - name: Verify exact PR base/head and World version contract
+        if: github.event_name == 'pull_request'
+        env:
+          VERSION_BASE: ${{ github.event.pull_request.base.sha }}
+          VERSION_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: npm run check:version -- --base "$VERSION_BASE" --head "$VERSION_HEAD"
+      - name: Verify pushed World version contract
+        if: github.event_name == 'push'
+        env:
+          VERSION_HEAD: ${{ github.sha }}
+        run: npm run check:version -- --head "$VERSION_HEAD"

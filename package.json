@@ -1,6 +1,6 @@
 {
   "name": "@democratizedspace/world",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "The immersive 3D world of DSPACE",
@@ -10,12 +10,14 @@
   },
   "scripts": {
     "validate:design": "node scripts/validate-design.mjs",
-    "test": "npm run validate:design && node --test tests/*.test.mjs",
+    "test": "npm run validate:design && npm run validate:release && node --test tests/*.test.mjs",
     "build:fixture": "node scripts/build-fixture.mjs",
     "test:lfs": "node scripts/test-lfs.mjs",
     "test:browser": "playwright test",
     "serve": "node scripts/serve-proof.mjs",
-    "capture:proof": "node scripts/capture-proof.mjs"
+    "capture:proof": "node scripts/capture-proof.mjs",
+    "check:version": "node scripts/check-version.mjs",
+    "validate:release": "node scripts/validate-release.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

@@ -94,8 +94,9 @@ blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
   assets/blender/example.blend --python scripts/blender/export-glb.py -- .build/example.glb
 ```
 
-After passing the browser proof, `npm run capture:proof` captures the actual
-synthetic fixture screenshot; it is an explicit contributor action, not CI write-back.
+After passing the browser proof, `npm run capture:proof -- --output docs/images/unique-milestone.png`
+captures the actual synthetic fixture screenshot; it is an explicit contributor action,
+not CI write-back. New captures never overwrite existing historical screenshots.
 
 ## Visual progress
 
@@ -108,3 +109,41 @@ module, quest workstation and character screenshots will be added as implemented
 ## Status
 
 Early development. The initial focus is establishing the asset pipeline, scene architecture, and DSPACE integration contract before expanding the world.
+
+## Versions and changelog
+
+[The structured changelog](docs/changelog.json) is the canonical milestone history
+for the future in-world monitor. The historical design and fixture milestones
+really merged while the package was still 0.0.0; 0.1.0 assigns the first release
+coordinate without retroactively inventing versions. Unreleased entries have no
+merge time or commit until an actual merged PR receipt is available. Finalize the
+last entry using the verified UTC merge timestamp, PR number and merge SHA; do not
+guess dates or rewrite merged history.
+
+Use one minor SemVer increase for a new feature or asset milestone, a patch for
+fixes and a major only for an explicitly reviewed breaking release. Change the
+package and both root lockfile version fields together. The app's version label
+is generated from checked package metadata by `npm run build:fixture`; it does
+not expose the package manifest in the browser. Static preview packaging should
+include this generated `.build/world-version.json` and keep its exact World
+source commit separately from the preview-host deployment version.
+
+All changed paths require a strict version increase except the explicit
+maintenance allowlist (docs, tests, workflow/issue templates, contributor
+documentation and release/design validator scripts). Runtime, asset and package
+changes always require it, including deletions and renamed paths. For a true
+docs/test/CI-only change the same version is allowed, but a regression relative
+to the current target base is not. Every version increase appends an unreleased
+changelog entry. A visible scene/milestone requires a real tracked browser
+screenshot, SHA-256 and caption; internal changes state why a new screenshot is
+unnecessary. The guard checks paths, image bytes and metadata, not visual
+authenticity. Capture genuine evidence, never invent a screenshot.
+
+`npm test` checks release metadata and history locally. The existing design CI
+also compares the exact event PR base/head version and changelog and the actual
+changed paths relative to their merge base; missing Git history is a failure.
+For a committed branch with the target base fetched:
+
+```sh
+npm run check:version -- --base "$(git rev-parse origin/main)" --head "$(git rev-parse HEAD)"
+```
