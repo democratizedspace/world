@@ -1,0 +1,50 @@
+name: Asset pipeline proof
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  round-trip:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          lfs: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - name: Install pinned Blender
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/blender-4.3.2-linux-x64.tar.xz"
+          partial="$archive.part"
+          trap 'rm -f "$partial"' EXIT
+          download() {
+            timeout 240 curl --fail --location --retry 1 --retry-max-time 180 --max-time 180 \
+              --connect-timeout 20 --proto '=https' --proto-redir '=https' \
+              "$1" --output "$partial"
+          }
+          # Blender's official mirror service selects a nearby enabled mirror.
+          # A transport failure may fall back to the official archive host; a
+          # checksum failure must stop before extraction, never skip verification.
+          if ! download https://mirror.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz; then
+            rm -f "$partial"
+            download https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz
+          fi
+          echo "4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6  $partial" | sha256sum --check
+          mv "$partial" "$archive"
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          printf '%s\n' "$RUNNER_TEMP/blender-4.3.2-linux-x64" >> "$GITHUB_PATH"
+      - run: npm run build:fixture
+      - run: npm run test:lfs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser

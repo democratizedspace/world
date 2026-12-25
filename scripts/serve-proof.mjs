@@ -1,0 +1,37 @@
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { resolve, extname } from 'node:path';
+
+const allowed = new Map([
+  ['/', 'web/index.html'],
+  ['/web/main.js', 'web/main.js'],
+  ['/.build/pipeline-fixture.glb', '.build/pipeline-fixture.glb'],
+]);
+const types = { '.js': 'text/javascript', '.html': 'text/html', '.glb': 'model/gltf-binary' };
+// Only the installed Three.js modules and the explicit synthetic fixture are served.
+const server = createServer(async (req, res) => {
+  let path;
+  try {
+    // Accept only origin-form request targets; malformed URLs must not reject
+    // the async handler or turn into a request for an unrelated origin.
+    if (typeof req.url !== 'string' || !req.url.startsWith('/') || req.url.startsWith('//')) {
+      throw new Error('Invalid request target');
+    }
+    path = new URL(req.url, 'http://127.0.0.1').pathname;
+  } catch {
+    res.writeHead(400).end();
+    return;
+  }
+  const three = /^\/node_modules\/three\/(?:build|examples\/jsm)\/[a-zA-Z0-9_./-]+\.js$/.test(path) && !path.split('/').includes('..');
+  const file = allowed.get(path) || (three ? path.slice(1) : null);
+  if (req.method !== 'GET' || !file) { res.writeHead(404).end(); return; }
+  try {
+    const data = await readFile(resolve(file));
+    res.writeHead(200, { 'Content-Type': types[extname(file)], 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
+    res.end(data);
+  } catch { res.writeHead(404).end(); }
+});
+// Captures use a child-owned ephemeral port; the interactive preview keeps 4173.
+server.listen(process.argv.includes('--ephemeral') ? 0 : 4173, '127.0.0.1', () => {
+  process.send?.({ type: 'proof-listening', port: server.address().port });
+});

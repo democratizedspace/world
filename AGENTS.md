@@ -21,7 +21,7 @@ affect its architecture, worldbuilding, asset format or gameplay integration.
 - Original editable `.blend` sources are the art authority. GLB is the reproducible runtime
   artifact; preserve source files, texture provenance, material assignments, rig and animation
   names, dimensions, origins and entity mapping. Use only original or rights-cleared assets.
-- Verify the expected branch and input asset before editing. When LFS tracking is established,
+- Verify the expected branch and input asset before editing. With repository LFS tracking,
   check that the needed binary is hydrated and not an LFS pointer. Never edit a pointer as
   though it were a Blender file. Avoid staging Blender backup files or generated caches.
 - Use module/asset-family Blender sources and a modular Three.js composition. Pin the export
@@ -29,6 +29,7 @@ affect its architecture, worldbuilding, asset format or gameplay integration.
   rendering. Don't recreate exported files by hand if a deterministic exporter is available.
 - Preserve canonical DSPACE entity IDs and per-instance identity. World renders state and sends
   intents; DSPACE owns rules, inventory, process timing, quests and persistence.
+- Use `npm run build:fixture`, `npm run test:lfs`, and `npm run test:browser` for the first asset pipeline proof. The local LFS round trip does not establish a GitHub upload; verify a cold authenticated clone before committing real art.
 - Use synthetic fixtures for standalone testing; no credentials, private saves, metadata or
   production mutations. Keep versioned integration and avatar migration separate from art
   iterations.
