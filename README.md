@@ -118,10 +118,10 @@ really merged while the package was still 0.0.0; 0.1.0 assigns the first release
 coordinate without retroactively inventing versions. Unreleased entries have no
 merge time or commit until an actual merged PR receipt is available. Finalize the
 last entry using the verified UTC merge timestamp, PR number and merge SHA; do not
-guess dates or rewrite merged history.
+guess dates or rewrite merged history. CI verifies the actual public GitHub PR merge receipt, exact main ancestry, and the release entry present at that commit; unavailable receipt data fails closed without requesting credentials. Only a prior final unreleased entry may be finalized; a new entry must initially be unreleased.
 
 Use one minor SemVer increase for a new feature or asset milestone, a patch for
-fixes and a major only for an explicitly reviewed breaking release. Change the
+fixes/internal changes and a major only for an explicitly reviewed breaking release (kind `breaking`, with human approval required before merge). Feature and major releases reset lower components; stable milestone versions require the exact increment. Change the
 package and both root lockfile version fields together. The app's version label
 is generated from checked package metadata by `npm run build:fixture`; it does
 not expose the package manifest in the browser. Static preview packaging should
@@ -135,8 +135,8 @@ changes always require it, including deletions and renamed paths. For a true
 docs/test/CI-only change the same version is allowed, but a regression relative
 to the current target base is not. Every version increase appends an unreleased
 changelog entry. A visible scene/milestone requires a real tracked browser
-screenshot, SHA-256 and caption; internal changes state why a new screenshot is
-unnecessary. The guard checks paths, image bytes and metadata, not visual
+PNG screenshot (8-bit RGB/RGBA, non-interlaced, as produced by the capture command), SHA-256 and caption; internal changes state why a new screenshot is
+unnecessary. The guard checks paths, image chunk integrity, decoded scanline structure and metadata, not visual
 authenticity. Capture genuine evidence, never invent a screenshot.
 
 `npm test` checks release metadata and history locally. The existing design CI

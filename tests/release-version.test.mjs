@@ -4,8 +4,9 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, renameSync
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import test from 'node:test';
-import { compareVersions, needsVersionIncrease, validateChangelog, versionIdentity } from '../scripts/release-version.mjs';
-import { checkVersion } from '../scripts/check-version.mjs';
+import { createHash } from 'node:crypto';
+import { compareVersions, needsVersionIncrease, validateChangelog, versionIdentity, validScreenshot, assertReleasePolicy } from '../scripts/release-version.mjs';
+import { checkVersion, fetchMergedReceipt } from '../scripts/check-version.mjs';
 
 // Test initial migration using only the immutable historical prefix and a
 // synthetic 0.1.0 entry, so future real 0.x releases never require editing
@@ -16,9 +17,9 @@ const changelog={schemaVersion:1,entries:[...history,{
   title:'Synthetic test release contract milestone',changes:['Synthetic fixture only'],
   screenshots:[],noScreenshotReason:'Internal fixture metadata',mergedAt:null,pullRequest:null,mergeCommit:null,
 }]};
-function nextLog(){
+function nextLog(mergeCommit='3'.repeat(40)){
   const value=structuredClone(changelog),last=value.entries.at(-1);
-  Object.assign(last,{state:'merged',mergedAt:'2026-12-25T10:50:00Z',pullRequest:3,mergeCommit:'3'.repeat(40)});
+  Object.assign(last,{state:'merged',mergedAt:'2026-12-25T10:50:00Z',pullRequest:3,mergeCommit});
   value.entries.push({id:'release-0.2.0',version:'0.2.0',state:'unreleased',kind:'feature',visibility:'visible',
     title:'Synthetic test scene milestone',changes:['Synthetic fixture entry only'],
     screenshots:[{...changelog.entries[1].screenshots[0],caption:'Reusable bytes for a test fixture only'}],
@@ -33,8 +34,10 @@ const lock=version=>({name,version,packages:{'':{name,version}}});
 function fixture(t) {
   const cwd=mkdtempSync(join(tmpdir(),'world-version-contract-'));
   t.after(()=>rmSync(cwd,{recursive:true,force:true}));
-  const git=(args)=>execFileSync('git',args,{cwd,stdio:['ignore','pipe','pipe']}).toString().trim();
-  git(['init','-q','--initial-branch=main']);
+  const git=(args)=>execFileSync('git',args,{cwd,stdio:['ignore','pipe','pipe'],env:{...process.env,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_TERMINAL_PROMPT:'0',GIT_LFS_SKIP_SMUDGE:'1'},}).toString().trim();
+  git(['init','-q','--initial-branch=main','--template=']);
+  git(['config','commit.gpgsign','false']);
+  git(['config','core.hooksPath','/dev/null']);
   git(['config','user.name','World Version Contract Test Fixture']);
   git(['config','user.email','world-version-test@example.invalid']);
   const write=(path,value)=>{
@@ -51,7 +54,8 @@ function fixture(t) {
     versions('0.1.0');write('docs/changelog.json',changelog);write('web/main.js','asset proof');write('assets/blender/example.txt','fixture source');
     return commit();
   };
-  return {cwd,git,write,versions,commit,legacy,current,nextLog};
+  const receiptLookup=(sha)=>number=>({number,merged:true,merged_at:'2026-12-25T10:50:00Z',merge_commit_sha:sha,base:{repo:{full_name:'democratizedspace/world'},ref:'main'}});
+  return {cwd,git,write,versions,commit,legacy,current,nextLog,receiptLookup};
 }
 
 test('SemVer precedence, prereleases, build metadata and malformed versions',()=>{
@@ -67,7 +71,7 @@ test('root package and lock identity mismatch is rejected at both levels',()=>{
 });
 test('explicit maintenance allowlist is conservative for all runtime/asset/package and unknown files',()=>{
   assert.equal(needsVersionIncrease(['README.md','docs/design/example.md','docs/images/proof.png','tests/check.test.mjs','.github/workflows/design.yml','scripts/check-version.mjs']),false);
-  for(const path of ['web/a.js','assets/blender/a.blend','scripts/build-fixture.mjs','package.json','package-lock.json','.gitattributes','.github/custom-render.js','new-file.unknown'])
+  for(const path of ['scripts/release-version.mjs','web/semver.mjs','web/a.js','assets/blender/a.blend','scripts/build-fixture.mjs','package.json','package-lock.json','.gitattributes','.github/custom-render.js','new-file.unknown'])
     assert.equal(needsVersionIncrease([path]),true,path);
 });
 test('exact initial 0.0.0 -> 0.1.0 migration qualifies PR and pushed identity',t=>{
@@ -97,15 +101,15 @@ test('new runtime file, modified asset, renamed asset, deletion and docs-to-asse
 });
 test('true version increase requires a new entry; finalizes the previous unreleased record and preserves merged history',t=>{
   const f=fixture(t);f.legacy();const base=f.current();
-  f.versions('0.2.0');f.write('web/main.js','new scene');f.write('docs/changelog.json',f.nextLog());const head=f.commit();
-  assert.equal(checkVersion({cwd:f.cwd,base,head}).version,'0.2.0');
+  f.versions('0.2.0');f.write('web/main.js','new scene');f.write('docs/changelog.json',f.nextLog(base));const head=f.commit();
+  assert.equal(checkVersion({cwd:f.cwd,base,head,receiptLookup:f.receiptLookup(base)}).version,'0.2.0');
   f.git(['checkout','--detach',base]);f.versions('0.2.0');
   const bad=structuredClone(changelog);bad.entries.at(-1).version='0.2.0';f.write('docs/changelog.json',bad);
-  assert.throws(()=>checkVersion({cwd:f.cwd,base,head:f.commit()}),/history/);
+  assert.throws(()=>checkVersion({cwd:f.cwd,base,head:f.commit(),receiptLookup:f.receiptLookup(base)}),/history/);
 });
 test('exact target base wins over a behind docs-only branch; no version regression',t=>{
   const f=fixture(t);f.legacy();const shared=f.current();
-  f.versions('0.2.0');f.write('docs/changelog.json',f.nextLog());const target=f.commit();
+  f.versions('0.2.0');f.write('docs/changelog.json',f.nextLog(shared));const target=f.commit();
   f.git(['checkout','--detach',shared]);f.write('docs/only.md','doc');const head=f.commit();
   assert.throws(()=>checkVersion({cwd:f.cwd,base:target,head}),/must not regress/);
 });
@@ -142,12 +146,12 @@ test('changelog validates exact current version, unique entries, final unrelease
 });
 test('existing merged entry and unreleased content cannot be silently rewritten',t=>{
   const f=fixture(t);f.legacy();const base=f.current();
-  const bad=f.nextLog();bad.entries[1].changes.push('fabricated historical change');
+  const bad=f.nextLog(base);bad.entries[1].changes.push('fabricated historical change');
   f.versions('0.2.0');f.write('docs/changelog.json',bad);
-  assert.throws(()=>checkVersion({cwd:f.cwd,base,head:f.commit()}),/history/);
-  f.git(['checkout','--detach',base]);const bad2=f.nextLog();bad2.entries[2].title='rewritten while finalizing';
+  assert.throws(()=>checkVersion({cwd:f.cwd,base,head:f.commit(),receiptLookup:f.receiptLookup(base)}),/history/);
+  f.git(['checkout','--detach',base]);const bad2=f.nextLog(base);bad2.entries[2].title='rewritten while finalizing';
   f.versions('0.2.0');f.write('docs/changelog.json',bad2);
-  assert.throws(()=>checkVersion({cwd:f.cwd,base,head:f.commit()}),/Finalization/);
+  assert.throws(()=>checkVersion({cwd:f.cwd,base,head:f.commit(),receiptLookup:f.receiptLookup(base)}),/Finalization|Unverified/);
 });
 
 test('design workflow verifies exact pull request coordinates and push identity without broader permissions',()=>{
@@ -160,4 +164,79 @@ test('design workflow verifies exact pull request coordinates and push identity 
   assert.ok(workflow.includes('github.event.pull_request.head.sha'));
   assert.ok(workflow.includes('--base "$VERSION_BASE" --head "$VERSION_HEAD"'));
   assert.ok(workflow.includes('github.sha'));
+});
+
+test('signature-only and truncated PNGs cannot qualify despite accurate digest; only actual PNG capture accepted',()=>{
+  const original=changelog.entries[1].screenshots[0];
+  assert.equal(validScreenshot(original.path,image),true);
+  for(const bytes of [image.subarray(0,8),image.subarray(0,-1),image.subarray(0,40),Buffer.concat([image,Buffer.from('extra')])]){
+    const log=nextLog();
+    log.entries.at(-1).screenshots=[{path:'docs/images/new.png',caption:'test',sha256:createHash('sha256').update(bytes).digest('hex')}];
+    assert.throws(()=>validateChangelog(log,'0.2.0',path=>path===original.path?image:bytes),/Screenshot missing/);
+  }
+  const corrupted=Buffer.from(image);corrupted[40]^=0xff;
+  assert.equal(validScreenshot(original.path,corrupted),false);
+  assert.equal(validScreenshot('docs/images/invalid.jpg',Buffer.from([255,216,255,217])),false);
+  assert.equal(validScreenshot('docs/images/invalid.webp',Buffer.from('RIFF0000WEBP')),false);
+});
+test('new merged entries cannot enter history via initial or later migrations',()=>{
+  const baseIdentity=pkg('0.0.0'),headIdentity=pkg('0.2.0'),headChangelog=nextLog();
+  assert.throws(()=>assertReleasePolicy({baseIdentity,headIdentity,baseChangelog:null,headChangelog,paths:['web/main.js']}),/unreleased/);
+  const later=structuredClone(headChangelog);
+  later.entries.splice(3,0,{...later.entries[2],id:'fake-merged',version:'0.1.1',pullRequest:4});
+  assert.throws(()=>assertReleasePolicy({baseIdentity:pkg('0.1.0'),headIdentity,baseChangelog:changelog,headChangelog:later,paths:['web/main.js'],verifyReceipt:()=>true}),/unreleased/);
+});
+test('exact version increments follow milestone kind including reset and breaking releases',()=>{
+  for(const [version,kind,ok] of [
+    ['0.2.0','feature',true],['0.1.1','feature',false],['0.3.0','feature',false],
+    ['0.2.1','feature',false],['0.1.1','fix',true],['0.1.2','fix',false],
+    ['0.2.0','fix',false],['1.0.0','feature',false],['1.0.0','breaking',true],
+    ['2.0.0','breaking',false],['0.1.1','internal',true],['0.2.0-rc.1','feature',false],
+  ]){
+    const headChangelog=nextLog();Object.assign(headChangelog.entries.at(-1),{version,kind});
+    const check=()=>assertReleasePolicy({baseIdentity:pkg('0.1.0'),headIdentity:pkg(version),baseChangelog:changelog,headChangelog,paths:['web/main.js'],verifyReceipt:()=>true});
+    if(ok)assert.doesNotThrow(check);else assert.throws(check,/Version increment/);
+  }
+});
+test('merged receipt requires actual API coordinates, exact target-ancestor and original release entry',t=>{
+  const f=fixture(t);f.legacy();const base=f.current();
+  f.versions('0.2.0');f.write('web/main.js','new');f.write('docs/changelog.json',f.nextLog(base));const head=f.commit();
+  const verified=f.receiptLookup(base);
+  assert.equal(checkVersion({cwd:f.cwd,base,head,receiptLookup:verified}).version,'0.2.0');
+  assert.equal(checkVersion({cwd:f.cwd,head,receiptLookup:verified}).version,'0.2.0');
+  for(const change of [{number:4},{merged:false},{merged_at:'2026-12-25T10:50:01Z'},{merge_commit_sha:'0'.repeat(40)},{base:{repo:{full_name:'unrelated/repo'},ref:'main'}},{base:{repo:{full_name:'democratizedspace/world'},ref:'other'}}]){
+    assert.throws(()=>checkVersion({cwd:f.cwd,base,head,receiptLookup:n=>({...verified(n),...change})}),/Unverified merged PR receipt/);
+  }
+  assert.throws(()=>checkVersion({cwd:f.cwd,base,head}),/Unverified merged PR receipt/);
+  f.git(['checkout','--detach',base]);f.write('docs/side.md','unmerged side branch');const side=f.commit();
+  f.git(['checkout','--detach',head]);f.write('docs/changelog.json',f.nextLog(side));const wrong=f.commit();
+  assert.throws(()=>checkVersion({cwd:f.cwd,base,head:wrong,receiptLookup:f.receiptLookup(side)}),/Unverified merged PR receipt/);
+});
+test('public receipt fetch is fixed repository, bounded and fail-closed without secrets',async()=>{
+  const reply={number:3,merged:true};
+  const result=await fetchMergedReceipt(3,async(url,opts)=>{
+    assert.equal(url,'https://api.github.com/repos/democratizedspace/world/pulls/3');
+    assert.equal(opts.redirect,'error');assert.ok(opts.signal);assert.equal(opts.headers.Authorization,undefined);
+    return {ok:true,json:async()=>reply};
+  });
+  assert.deepEqual(result,reply);
+  await assert.rejects(fetchMergedReceipt(3,async()=>({ok:false,status:403})),/HTTP 403/);
+  await assert.rejects(fetchMergedReceipt('3/../../secret',async()=>assert.fail()),/Invalid PR/);
+});
+
+test('receipt lookup retries only bounded transient failures, never semantic or authorization failures',async()=>{
+  let attempts=0;const delays=[];
+  const response=await fetchMergedReceipt(3,async()=>{
+    attempts++;
+    if(attempts===1)throw new Error('transient network');
+    if(attempts===2)return {ok:false,status:503};
+    return {ok:true,json:async()=>({number:3})};
+  },async ms=>delays.push(ms));
+  assert.deepEqual(response,{number:3});assert.deepEqual(delays,[1000,2000]);assert.equal(attempts,3);
+  attempts=0;
+  await assert.rejects(fetchMergedReceipt(3,async()=>{attempts++;return {ok:false,status:429};},async()=>{}),/HTTP 429/);
+  assert.equal(attempts,3);
+  attempts=0;
+  await assert.rejects(fetchMergedReceipt(3,async()=>{attempts++;return {ok:false,status:403};},async()=>assert.fail()),/HTTP 403/);
+  assert.equal(attempts,1);
 });

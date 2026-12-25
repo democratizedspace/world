@@ -85,3 +85,12 @@ test('missing generated version metadata fails closed without claiming a version
   await expect(page.locator('#status')).toHaveAttribute('data-state','error');
   await expect(page.locator('#app-version')).toHaveText('Version unavailable');
 });
+
+for(const version of ['0.1.0-rc.01','0.1.0-a..b','0.1.0+build..1','0.1.0\n']){
+  test('malformed metadata fails closed: '+JSON.stringify(version),async({page})=>{
+    await page.route('**/.build/world-version.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({name:'@democratizedspace/world',version})}));
+    await page.goto('/');
+    await expect(page.locator('#status')).toHaveAttribute('data-state','error');
+    await expect(page.locator('#app-version')).toHaveText('Version unavailable');
+  });
+}

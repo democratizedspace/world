@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { assertReleasePolicy, validateChangelog, versionIdentity } from './release-version.mjs';
 
 // Exact event commits, not mutable branch labels or the synthetic merge checkout.
@@ -27,24 +28,69 @@ function load(cwd,commit,allowLegacy=false){
   const changelog=validateChangelog(JSON.parse(read(cwd,commit,'docs/changelog.json')),identity.version,path=>image(cwd,commit,path));
   return {identity,changelog};
 }
-export function checkVersion({cwd=process.cwd(),base,head}) {
+// Verify the receipt from the public repository's REST API, plus the exact
+// target Git history and actual release entry present in that merge commit.
+// Tests inject synthetic receipts; the CLI never accepts receipt data from disk.
+const repository='democratizedspace/world';
+export function verifyMergedReceipt(cwd,target,entry,receipt) {
+  if(!receipt||receipt.number!==entry.pullRequest||receipt.merged!==true||
+     receipt.merged_at!==entry.mergedAt||receipt.merge_commit_sha!==entry.mergeCommit||
+     receipt.base?.repo?.full_name!==repository||receipt.base?.ref!=='main')return false;
+  try{
+    exactCommit(cwd,entry.mergeCommit);
+    git(cwd,['merge-base','--is-ancestor',entry.mergeCommit,target]);
+    const merged=load(cwd,entry.mergeCommit);
+    const original={...entry,state:'unreleased',mergedAt:null,pullRequest:null,mergeCommit:null};
+    return merged.identity.version===entry.version&&isDeepStrictEqual(merged.changelog.entries.at(-1),original);
+  }catch{return false;}
+}
+export async function fetchMergedReceipt(number,fetcher=fetch,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))){
+  if(!Number.isSafeInteger(number)||number<1)throw new Error('Invalid PR number');
+  for(let attempt=0;attempt<3;attempt++){
+    let response;
+    try{
+      response=await fetcher('https://api.github.com/repos/'+repository+'/pulls/'+number,{
+        headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},
+        redirect:'error',signal:AbortSignal.timeout(12000),
+      });
+    }catch{
+      if(attempt===2)throw new Error('Cannot verify merged PR receipt: network unavailable');
+    }
+    if(response?.ok)return response.json();
+    if(response&&(attempt===2||(response.status!==429&&(response.status<500||response.status>599))))
+      throw new Error('Cannot verify merged PR receipt: HTTP '+response.status);
+    await sleep(1000*2**attempt);
+  }
+}
+export function checkVersion({cwd=process.cwd(),base,head,receiptLookup=()=>undefined}) {
   head=exactCommit(cwd,head);
   const candidate=load(cwd,head);
+  const target=base?exactCommit(cwd,base):head;
+  const verifyReceipt=entry=>verifyMergedReceipt(cwd,target,entry,receiptLookup(entry.pullRequest));
+  for(const entry of candidate.changelog.entries.slice(2).filter(x=>x.state==='merged')){
+    if(!verifyReceipt(entry))throw new Error('Unverified merged PR receipt: '+entry.pullRequest);
+  }
   if(!base)return {head,...candidate.identity};
-  base=exactCommit(cwd,base);
+  base=target;
   const original=load(cwd,base,true);
   // Use merge base for PR-introduced paths (not changes only in advanced
   // target branch), but compare version and history to exact target base.
   const mergeBase=git(cwd,['merge-base',base,head]).toString().trim();
   exactCommit(cwd,mergeBase);
   const paths=git(cwd,['diff','--name-only','--no-renames','-z',mergeBase,head,'--']).toString().split('\0').filter(Boolean);
-  assertReleasePolicy({baseIdentity:original.identity,headIdentity:candidate.identity,baseChangelog:original.changelog,headChangelog:candidate.changelog,paths});
+  assertReleasePolicy({baseIdentity:original.identity,headIdentity:candidate.identity,baseChangelog:original.changelog,headChangelog:candidate.changelog,paths,verifyReceipt});
   return {base,head,mergeBase,changedPaths:paths.length,...candidate.identity};
 }
-function runCLI(){
+async function runCLI(){
   const argv=process.argv.slice(2); const options={};
   while(argv.length){const flag=argv.shift(),value=argv.shift();if(!['--base','--head'].includes(flag)||!value||Object.hasOwn(options,flag.slice(2)))throw new Error('Usage: check-version.mjs --head SHA [--base SHA]');options[flag.slice(2)]=value;}
   if(!options.head)throw new Error('Explicit --head commit required');
-  console.log('WORLD_VERSION_CONTRACT=PASS '+JSON.stringify(checkVersion(options)));
+  const cwd=process.cwd(),head=exactCommit(cwd,options.head);
+  const {changelog}=load(cwd,head);
+  const receipts=new Map();
+  for(const entry of changelog.entries.slice(2).filter(x=>x.state==='merged')){
+    receipts.set(entry.pullRequest,await fetchMergedReceipt(entry.pullRequest));
+  }
+  console.log('WORLD_VERSION_CONTRACT=PASS '+JSON.stringify(checkVersion({...options,receiptLookup:number=>receipts.get(number)})));
 }
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))try{runCLI();}catch(error){console.error('WORLD_VERSION_CONTRACT=FAIL: '+error.message);process.exitCode=1;}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))try{await runCLI();}catch(error){console.error('WORLD_VERSION_CONTRACT=FAIL: '+error.message);process.exitCode=1;}
