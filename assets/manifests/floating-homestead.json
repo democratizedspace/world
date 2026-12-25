@@ -1,0 +1,32 @@
+{
+  "id": "floating-homestead-starter",
+  "unit": "meter",
+  "coordinateSystem": "glTF Y-up",
+  "source": "assets/blender/floating_homestead.blend",
+  "generator": "scripts/blender/generate-homestead.py",
+  "blenderVersion": "4.3.2",
+  "sourceSha256": "9da23bde5d67f6494e2ab3c51811e307059e7eaeef18d3f55c7b2ca12ac5edfb",
+  "generatorSha256": "29db62180215677f5b88dbdbfd1f8020070e360ef7ad3be6bde3918d3c575936",
+  "glbSha256": "f2565b58e90683a2cd08cf8f9fc2c736d871cf9a8bd7c1a851ca076794467a1c",
+  "meshCount": 188,
+  "materialCount": 21,
+  "triangleCount": 35980,
+  "floorY": 0.125,
+  "deckSize": [7.32, 6.12],
+  "doorClearWidth": 1.48,
+  "anchors": {
+    "spawn": [0, 0.125, 1.25],
+    "bedApproach": [-1.5, 0.125, -0.4],
+    "deskApproach": [1.5, 0.125, -0.55],
+    "doorApproach": [1.71, 0.125, -2.0],
+    "deskPlacement": [2.06, 0.9125, -1.22],
+    "monitor": [2.466, 1.42, -0.68],
+    "moduleOrigin": [0, 0, 0]
+  },
+  "proxies": [
+    {"id":"bed","prefixes":["Bed platform","Bed leg","Mattress","Headboard","Pillow","Quilt"]},
+    {"id":"desk","prefixes":["Desk top","Desk leg","Desk underframe","Monitor","Screen abstract","NUC","Keyboard","Key ","Mouse","Desk planter"]},
+    {"id":"floor-planter","prefixes":["Floor planter"]}
+  ],
+  "limitations": "Authored scenery and inspection coordinates only. No owned items, avatar, collision engine or DSPACE progression."
+}

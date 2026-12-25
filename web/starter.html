@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSPACE World · Floating homestead</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;color:#e0efed;background:#0a202c}
+*{box-sizing:border-box}body{margin:0}main{min-height:100svh;display:grid;grid-template-rows:auto 1fr auto}
+header{padding:18px 22px 12px;display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+h1{font-size:clamp(19px,3vw,29px);margin:0 0 4px}p{margin:4px 0;color:#b1cecc}
+#app-version{color:#91dfc7;font-weight:650}nav{display:flex;gap:8px;flex-wrap:wrap}
+button,a{font:inherit;color:#e1f4f0}button{background:#1a414b;border:1px solid #46716f;border-radius:9px;padding:9px 13px;cursor:pointer}
+button[aria-pressed=true]{background:#96dfc7;color:#102e33;border-color:#b6f1df}button:focus-visible,a:focus-visible{outline:3px solid #efca83;outline-offset:3px}
+#viewport{height:min(69vh,900px);min-height:360px;position:relative;touch-action:none;overflow:hidden;border-block:1px solid #315966}canvas{width:100%;height:100%;display:block}
+#hint{padding:14px 22px;font-size:14px}#status{font-size:14px;color:#a8d4c8}
+@media(max-width:650px){#viewport{height:60svh;min-height:310px}header{padding:13px}button{padding:8px 10px}}
+</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head>
+<body><main><header><div><a href="/">← Asset pipeline</a><h1>Floating homestead · Starter room</h1><p id="app-version">Version loading…</p><div id="status" role="status">Loading authored scene…</div></div>
+<nav aria-label="Inspection controls"><button id="orbit" aria-pressed="true">Orbit inspection</button><button id="god" aria-pressed="false">God View</button><button id="turn" aria-label="Turn camera 90 degrees">Turn 90°</button><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="reset">Reset</button></nav></header>
+<div id="viewport" tabindex="0" aria-label="3D floating homestead inspection viewport"></div>
+<div id="hint"><strong>Inspection preview only.</strong> Drag to orbit (God View: drag to pan), scroll/pinch to zoom. Arrow keys, +/−, V to switch, R to reset. No avatar, collision simulation, owned items or quests yet.</div></main>
+<script type="module" src="/web/starter.js"></script></body></html>
