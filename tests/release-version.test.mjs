@@ -77,7 +77,7 @@ test('explicit maintenance allowlist is conservative for all runtime/asset/packa
 test('exact initial 0.0.0 -> 0.1.0 migration qualifies PR and pushed identity',t=>{
   const f=fixture(t),base=f.legacy(),head=f.current();
   assert.deepEqual(checkVersion({cwd:f.cwd,base,head}),{base,head,mergeBase:base,changedPaths:5,...pkg('0.1.0')});
-  assert.deepEqual(checkVersion({cwd:f.cwd,head}),{head,...pkg('0.1.0')});
+  assert.deepEqual(checkVersion({cwd:f.cwd,head}),{head,...pkg('0.1.0'),scope:'structural-only'});
   assert.throws(()=>checkVersion({cwd:f.cwd,base:'main',head}),/full lowercase commit/);
 });
 test('documentation/test/CI-only changes may keep version',t=>{
@@ -342,4 +342,41 @@ test('complete invalid JSON and semantic mismatch are not transport retries',asy
   // The receipt verifier rejects this mismatch; the transport does not retry.
   assert.deepEqual(unexpected,{number:4,merged:false});
   assert.equal(attempts,1);
+});
+
+test('retained historical receipts are immutable without refetching unavailable old sources',t=>{
+  const f=fixture(t);f.legacy();f.current();
+  const older=nextLog('7'.repeat(40));
+  f.versions('0.2.0');f.write('docs/changelog.json',older);f.commit();
+  const current=structuredClone(older);
+  Object.assign(current.entries.at(-1),{state:'merged',mergedAt:'2026-12-25T10:51:00Z',pullRequest:4,mergeCommit:'8'.repeat(40)});
+  current.entries.push({...current.entries.at(-1),id:'release-0.3.0',version:'0.3.0',state:'unreleased',mergedAt:null,pullRequest:null,mergeCommit:null});
+  f.versions('0.3.0');f.write('docs/changelog.json',current);const base=f.commit();
+  const noLookup=()=>assert.fail('Old receipt API/source must not be queried');
+  // These synthetic old source commits are intentionally unavailable, as
+  // can happen after previously verified squash/fork source pruning.
+  for(const sha of ['7'.repeat(40),'8'.repeat(40)])assert.throws(()=>f.git(['cat-file','-e',sha+'^{commit}']));
+  f.write('docs/note.md','maintenance');const docs=f.commit();
+  assert.equal(checkVersion({cwd:f.cwd,base,head:docs,receiptLookup:noLookup}).version,'0.3.0');
+  assert.equal(checkVersion({cwd:f.cwd,head:docs,receiptLookup:noLookup}).scope,'structural-only');
+  // A new release finalizes the exact predecessor once, never either old receipt.
+  f.git(['checkout','--detach',base]);
+  const next=structuredClone(current);
+  Object.assign(next.entries.at(-1),{state:'merged',mergedAt:'2026-12-25T10:52:00Z',pullRequest:5,mergeCommit:base});
+  next.entries.push({...next.entries.at(-1),id:'release-0.4.0',version:'0.4.0',state:'unreleased',mergedAt:null,pullRequest:null,mergeCommit:null});
+  f.versions('0.4.0');f.write('docs/changelog.json',next);const head=f.commit();
+  const seen=[];
+  const lookup=number=>{seen.push(number);assert.equal(number,5);return {...f.receiptLookup(base)(number),merged_at:'2026-12-25T10:52:00Z'};};
+  assert.equal(checkVersion({cwd:f.cwd,base,head,receiptLookup:lookup}).version,'0.4.0');
+  assert.deepEqual(seen,[5]);
+  assert.throws(()=>checkVersion({cwd:f.cwd,base,head}),/Unverified merged PR receipt: 5/);
+  // Full structural policy is enforced before even the one new lookup.
+  for(const mutate of [
+    log=>{log.entries[2].mergeCommit='6'.repeat(40);},
+    log=>{log.entries[3].title='forged old title';},
+    log=>{log.entries.splice(5,0,{...log.entries[4],id:'fake-merged',version:'0.3.1',pullRequest:6,mergeCommit:'9'.repeat(40)});},
+  ]){
+    f.git(['checkout','--detach',head]);const edited=structuredClone(next);mutate(edited);f.write('docs/changelog.json',edited);
+    assert.throws(()=>checkVersion({cwd:f.cwd,base,head:f.commit(),receiptLookup:noLookup}),/history|unreleased|monotonic/);
+  }
 });

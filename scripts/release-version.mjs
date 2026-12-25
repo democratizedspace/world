@@ -136,7 +136,8 @@ export function validateChangelog(document,version,readImage) {
   return document;
 }
 const sameEntry=isDeepStrictEqual;
-function assertHistoryRetained(base,head,verifyReceipt) {
+function assertHistoryRetained(base,head) {
+  let finalization=null;
   const retained=base?.entries.length||history.length;
   const additions=head.entries.slice(retained);
   assert(additions.length<=1&&additions.every(x=>x.state==='unreleased'),'Only one new unreleased changelog entry may be appended');
@@ -148,15 +149,18 @@ function assertHistoryRetained(base,head,verifyReceipt) {
     assert(before.state==='unreleased'&&after.state==='merged'&&i===base.entries.length-1,'Existing merged changelog history cannot be rewritten');
     const preserved=({...after,state:'unreleased',mergedAt:null,pullRequest:null,mergeCommit:null});
     assert(sameEntry(before,preserved),'Finalization may change only the merge receipt');
-    assert(verifyReceipt&&verifyReceipt(after,before),'Finalization requires verified merged PR receipt on target history');
+    finalization={entry:after,before};
   }
+  return finalization;
 }
-export function assertReleasePolicy({baseIdentity,headIdentity,baseChangelog,headChangelog,paths,verifyReceipt}) {
+// Validate the entire structural delta before any external provenance lookup.
+// The returned transition is only a plan, not a successful release check.
+export function planReleasePolicy({baseIdentity,headIdentity,baseChangelog,headChangelog,paths}) {
   const order=compareVersions(headIdentity.version,baseIdentity.version);
   assert(order>=0,'World version must not regress relative to target base; refresh branch');
   assert(baseIdentity.name===headIdentity.name,'Package name changed unexpectedly');
   if(!baseChangelog)assert(baseIdentity.version==='0.0.0','Missing base changelog outside initial migration');
-  assertHistoryRetained(baseChangelog,headChangelog,verifyReceipt);
+  const finalization=assertHistoryRetained(baseChangelog,headChangelog);
   if(needsVersionIncrease(paths)) {
     assert(order>0,'Runtime/asset/package changes require a strictly increased World SemVer');
   }
@@ -171,5 +175,13 @@ export function assertReleasePolicy({baseIdentity,headIdentity,baseChangelog,hea
   }else{
     assert(headIdentity.version===baseIdentity.version,'Build metadata alone is not a version increase');
     assert(baseChangelog&&headChangelog.entries.length===baseChangelog.entries.length,'Unchanged version cannot append new milestone');
+  }
+  return finalization||null;
+}
+export function assertReleasePolicy(policy) {
+  const finalization=planReleasePolicy(policy);
+  if(finalization){
+    const {entry,before}=finalization;
+    assert(policy.verifyReceipt&&policy.verifyReceipt(entry,before),'Unverified merged PR receipt: '+entry.pullRequest);
   }
 }
