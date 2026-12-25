@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import { compareVersions, needsVersionIncrease, validateChangelog, versionIdentity, validScreenshot, assertReleasePolicy } from '../scripts/release-version.mjs';
-import { checkVersion, fetchMergedReceipt } from '../scripts/check-version.mjs';
+import { checkVersion, fetchMergedReceipt, verifyMergedReceipt } from '../scripts/check-version.mjs';
 
 // Test initial migration using only the immutable historical prefix and a
 // synthetic 0.1.0 entry, so future real 0.x releases never require editing
@@ -54,7 +54,7 @@ function fixture(t) {
     versions('0.1.0');write('docs/changelog.json',changelog);write('web/main.js','asset proof');write('assets/blender/example.txt','fixture source');
     return commit();
   };
-  const receiptLookup=(sha)=>number=>({number,merged:true,merged_at:'2026-12-25T10:50:00Z',merge_commit_sha:sha,base:{repo:{full_name:'democratizedspace/world'},ref:'main'}});
+  const receiptLookup=(sha)=>number=>({number,merged:true,merged_at:'2026-12-25T10:50:00Z',merge_commit_sha:sha,base:{sha:git(['rev-parse',sha+'^']),repo:{full_name:'democratizedspace/world'},ref:'main'},head:{sha,repo:{full_name:'democratizedspace/world'}}});
   return {cwd,git,write,versions,commit,legacy,current,nextLog,receiptLookup};
 }
 
@@ -239,4 +239,62 @@ test('receipt lookup retries only bounded transient failures, never semantic or 
   attempts=0;
   await assert.rejects(fetchMergedReceipt(3,async()=>{attempts++;return {ok:false,status:403};},async()=>assert.fail()),/HTTP 403/);
   assert.equal(attempts,1);
+});
+
+test('CRC-valid high-bit chunk bytes are rejected rather than aliased to ASCII',()=>{
+  const malformed=Buffer.from(image);
+  // First chunk is IHDR. Independently rebuild matching PNG CRC after
+  // injecting high bits, so CRC failure cannot mask the type-name defect.
+  assert.equal(malformed.toString('latin1',12,16),'IHDR');
+  for(let i=12;i<16;i++)malformed[i]|=128;
+  const length=malformed.readUInt32BE(8),end=16+length;
+  let crc=0xffffffff;
+  for(let i=12;i<end;i++){
+    crc^=malformed[i];
+    for(let bit=0;bit<8;bit++)crc=crc&1?(crc>>>1)^0xedb88320:crc>>>1;
+  }
+  malformed.writeUInt32BE((crc^0xffffffff)>>>0,end);
+  assert.equal(malformed.toString('ascii',12,16),'IHDR'); // the prior vulnerability
+  assert.equal(validScreenshot(changelog.entries[1].screenshots[0].path,malformed),false);
+});
+test('actual two-parent release PR succeeds with later target advance; unrelated later docs PR cannot take credit',t=>{
+  const f=fixture(t),legacy=f.legacy();
+  f.git(['checkout','-b','release',legacy]);const source=f.current();
+  f.git(['checkout','main']);f.write('docs/target-only.md','target progressed');const predecessor=f.commit();
+  f.git(['merge','--no-ff','release','-m','merge synthetic release PR']);const merged=f.git(['rev-parse','HEAD']);
+  const entry=f.nextLog(merged).entries[2];
+  const receipt={...f.receiptLookup(merged)(3),head:{sha:source,repo:{full_name:'democratizedspace/world'}},base:{sha:legacy,ref:'main',repo:{full_name:'democratizedspace/world'}}};
+  assert.equal(f.git(['rev-parse',merged+'^1']),predecessor);
+  assert.equal(verifyMergedReceipt(f.cwd,merged,entry,receipt),true);
+  // A drifted base.sha is not relied on for a real two-parent merge.
+  assert.equal(verifyMergedReceipt(f.cwd,merged,entry,{...receipt,base:{...receipt.base,sha:merged}}),true);
+  assert.equal(verifyMergedReceipt(f.cwd,merged,entry,{...receipt,head:{...receipt.head,sha:legacy}}),false);
+  f.git(['checkout','-b','docs-only',merged]);f.write('docs/change.md','not a release');const docsHead=f.commit();
+  f.git(['checkout','main']);f.git(['merge','--no-ff','docs-only','-m','merge docs-only PR']);const docsMerge=f.git(['rev-parse','HEAD']);
+  const falseEntry={...entry,pullRequest:4,mergeCommit:docsMerge,mergedAt:'2026-12-25T10:51:00Z'};
+  const falseReceipt={...receipt,number:4,merge_commit_sha:docsMerge,merged_at:falseEntry.mergedAt,head:{...receipt.head,sha:docsHead},base:{...receipt.base,sha:merged}};
+  assert.equal(verifyMergedReceipt(f.cwd,docsMerge,falseEntry,falseReceipt),false);
+  assert.equal(verifyMergedReceipt(f.cwd,docsMerge,entry,receipt),true);
+  // Finalization-only merge cannot itself be the release's receipt.
+  f.git(['checkout','-b','finalize-only']);const log=structuredClone(changelog);log.entries[2]=entry;
+  f.write('docs/changelog.json',log);const finalize=f.commit();
+  f.git(['checkout','main']);f.git(['merge','--no-ff','finalize-only','-m','merge finalization']);const finalMerge=f.git(['rev-parse','HEAD']);
+  const finalEntry={...entry,pullRequest:5,mergeCommit:finalMerge,mergedAt:'2026-12-25T10:52:00Z'};
+  assert.equal(verifyMergedReceipt(f.cwd,finalMerge,finalEntry,{...receipt,number:5,merge_commit_sha:finalMerge,merged_at:finalEntry.mergedAt,head:{...receipt.head,sha:finalize}}),false);
+});
+test('single-parent squash receipt requires available exact source/tree and actual predecessor',t=>{
+  const f=fixture(t),legacy=f.legacy();
+  f.git(['checkout','-b','release',legacy]);f.current();
+  f.write('docs/extra.md','second PR commit');const source=f.commit();
+  f.git(['checkout','main']);f.git(['merge','--squash','release']);f.git(['commit','-qm','squashed release']);const merged=f.git(['rev-parse','HEAD']);
+  assert.notEqual(merged,source);
+  const entry=f.nextLog(merged).entries[2];
+  const receipt={...f.receiptLookup(merged)(3),head:{sha:source,repo:{full_name:'democratizedspace/world'}}};
+  assert.equal(verifyMergedReceipt(f.cwd,merged,entry,receipt),true);
+  assert.equal(verifyMergedReceipt(f.cwd,merged,entry,{...receipt,base:{...receipt.base,sha:merged}}),false);
+  assert.equal(verifyMergedReceipt(f.cwd,merged,entry,{...receipt,head:{...receipt.head,sha:legacy}}),false);
+  assert.equal(verifyMergedReceipt(f.cwd,merged,entry,{...receipt,head:{...receipt.head,sha:'9'.repeat(40)}}),false);
+  // Simulated multi-commit rebase ending on a single parent that is not the
+  // recorded target base: no contiguous source proof, fail closed.
+  assert.equal(verifyMergedReceipt(f.cwd,source,{...entry,mergeCommit:source},{...receipt,merge_commit_sha:source}),false);
 });

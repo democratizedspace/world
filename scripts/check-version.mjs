@@ -2,10 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import { assertReleasePolicy, validateChangelog, versionIdentity } from './release-version.mjs';
+import { assertReleasePolicy, validateChangelog, versionIdentity, compareVersions } from './release-version.mjs';
 
 // Exact event commits, not mutable branch labels or the synthetic merge checkout.
-const git=(cwd,args)=>execFileSync('git',args,{cwd,maxBuffer:25*1024*1024});
+const git=(cwd,args)=>execFileSync('git',args,{cwd,maxBuffer:25*1024*1024,stdio:['ignore','pipe','pipe']});
 function exactCommit(cwd,value){
   if(typeof value!=='string'||!(/^[0-9a-f]{40}$/).test(value))throw new Error('Expected a full lowercase commit SHA');
   const resolved=git(cwd,['rev-parse','--verify',value+'^{commit}']).toString().trim();
@@ -37,11 +37,38 @@ export function verifyMergedReceipt(cwd,target,entry,receipt) {
      receipt.merged_at!==entry.mergedAt||receipt.merge_commit_sha!==entry.mergeCommit||
      receipt.base?.repo?.full_name!==repository||receipt.base?.ref!=='main')return false;
   try{
-    exactCommit(cwd,entry.mergeCommit);
-    git(cwd,['merge-base','--is-ancestor',entry.mergeCommit,target]);
-    const merged=load(cwd,entry.mergeCommit);
+    const mergedSha=exactCommit(cwd,entry.mergeCommit);
+    // A release must have entered the target's first-parent history, not a
+    // side branch merely reachable from a later merge.
+    const firstParent=git(cwd,['rev-list','--first-parent',target]).toString().trim().split('\n');
+    if(!firstParent.includes(mergedSha))return false;
+    const parents=git(cwd,['show','-s','--format=%P',mergedSha]).toString().trim().split(' ').filter(Boolean);
+    const headSha=exactCommit(cwd,receipt.head?.sha);
+    if(receipt.head?.repo?.full_name!==repository||parents.length<1||parents.length>2)return false;
+    const predecessor=parents[0];
+    if(parents.length===2){
+      // Normal merge: Git proves the PR head is the second parent. The
+      // actual first-parent predecessor is authoritative; API base can drift.
+      if(parents[1]!==headSha)return false;
+    }else{
+      // Squash/single-commit rebase: require source head and exact target
+      // predecessor, with identical source and merged trees. This is the
+      // unambiguous case with no concurrent target changes. Multi-commit
+      // rebase or missing original source history is intentionally rejected.
+      if(receipt.base?.sha!==predecessor)return false;
+      git(cwd,['merge-base','--is-ancestor',predecessor,headSha]);
+      if(!git(cwd,['rev-parse',headSha+'^{tree}']).equals(git(cwd,['rev-parse',mergedSha+'^{tree}'])))return false;
+    }
+    const before=load(cwd,predecessor,true);
+    const merged=load(cwd,mergedSha);
+    const source=load(cwd,headSha);
     const original={...entry,state:'unreleased',mergedAt:null,pullRequest:null,mergeCommit:null};
-    return merged.identity.version===entry.version&&isDeepStrictEqual(merged.changelog.entries.at(-1),original);
+    if(before.identity.name!==merged.identity.name||source.identity.name!==merged.identity.name||
+       compareVersions(before.identity.version,entry.version)>=0||
+       before.changelog?.entries.some(x=>x.id===entry.id||x.version===entry.version))return false;
+    return merged.identity.version===entry.version&&source.identity.version===entry.version&&
+      isDeepStrictEqual(merged.changelog.entries.at(-1),original)&&
+      isDeepStrictEqual(source.changelog.entries.at(-1),original);
   }catch{return false;}
 }
 export async function fetchMergedReceipt(number,fetcher=fetch,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))){

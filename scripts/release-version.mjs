@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { inflateSync } from 'node:zlib';
+import { isScreenshotPath } from './proof-browser.mjs';
 
 import { parseVersion } from '../web/semver.mjs';
 export { parseVersion };
@@ -52,19 +53,22 @@ function crc32(bytes) {
   return (crc^0xffffffff)>>>0;
 }
 export function validScreenshot(path,bytes) {
-  if(!path.endsWith('.png')||!Buffer.isBuffer(bytes)||bytes.length>25*1024*1024||
+  if(!isScreenshotPath(path)||!Buffer.isBuffer(bytes)||bytes.length>25*1024*1024||
     !bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))return false;
-  let pos=8,width,height,channels,ended=false,seenData=false,closedData=false;
+  let pos=8,width,height,channels,ended=false,seenData=false,closedData=false,seenPalette=false;
   const data=[];
   while(pos+12<=bytes.length){
-    const size=bytes.readUInt32BE(pos),type=bytes.toString('ascii',pos+4,pos+8),end=pos+12+size;
-    if(end>bytes.length||!/^[A-Za-z]{4}$/.test(type)||crc32(bytes.subarray(pos+4,end-4))!==bytes.readUInt32BE(end-4))return false;
+    const size=bytes.readUInt32BE(pos),type=bytes.toString('latin1',pos+4,pos+8),end=pos+12+size;
+    if(end>bytes.length||!/^[A-Za-z]{2}[A-Z][A-Za-z]$/.test(type)||crc32(bytes.subarray(pos+4,end-4))!==bytes.readUInt32BE(end-4))return false;
     const chunk=bytes.subarray(pos+8,end-4);
     if(pos===8&&type!=='IHDR')return false;
     if(type==='IHDR'){
       if(pos!==8||size!==13)return false;
       width=chunk.readUInt32BE(0);height=chunk.readUInt32BE(4);channels=chunk[9]===2?3:chunk[9]===6?4:0;
       if(!width||!height||width>8192||height>8192||!channels||chunk[8]!==8||chunk[10]||chunk[11]||chunk[12])return false;
+    }else if(type==='PLTE'){
+      if(seenPalette||seenData||size<3||size>768||size%3!==0)return false;
+      seenPalette=true;
     }else if(type==='IDAT'){
       if(closedData)return false;
       seenData=true;data.push(chunk);
@@ -72,7 +76,7 @@ export function validScreenshot(path,bytes) {
       if(size!==0||!seenData||end!==bytes.length)return false;
       ended=true;break;
     }else{
-      if(type[0]===type[0].toUpperCase()&&type!=='PLTE')return false;
+      if(type[0]===type[0].toUpperCase())return false;
       if(seenData)closedData=true;
     }
     pos=end;
@@ -121,7 +125,7 @@ export function validateChangelog(document,version,readImage) {
     }
     const images=new Set();
     for(const image of entry.screenshots){
-      assert(fields(image,screenshotFields)&&text(image.caption)&&typeof image.path==='string'&&/^docs\/images\/[A-Za-z0-9][A-Za-z0-9_.-]*\.png$/.test(image.path)&&!images.has(image.path)&&/^[a-f0-9]{64}$/.test(image.sha256),'Invalid screenshot reference');
+      assert(fields(image,screenshotFields)&&text(image.caption)&&isScreenshotPath(image.path)&&!images.has(image.path)&&/^[a-f0-9]{64}$/.test(image.sha256),'Invalid screenshot reference');
       images.add(image.path);
       const bytes=readImage(image.path);
       assert(validScreenshot(image.path,bytes)&&sha256(bytes)===image.sha256,'Screenshot missing, invalid or digest mismatch: '+image.path);

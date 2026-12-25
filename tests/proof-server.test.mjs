@@ -58,5 +58,5 @@ test('capture and browser proof can share the explicit Chromium executable overr
 
 test('capture output is an explicit new canonical screenshot path',()=>{
   assert.equal(proofCaptureOutput(['--output','docs/images/world-0.1.0.png']),'docs/images/world-0.1.0.png');
-  for(const args of [[],['--output','../capture.png'],['--output','docs/images/../../capture.png'],['--output','docs/images/proof.jpg']])assert.throws(()=>proofCaptureOutput(args));
+  for(const args of [[],['--output','../capture.png'],['--output','docs/images/../../capture.png'],['--output','docs/images/proof.jpg'],['--output','docs/images/_milestone.png'],['--output','docs/images/.milestone.png'],['--output','docs/images/proof.png\n']])assert.throws(()=>proofCaptureOutput(args));
 });
