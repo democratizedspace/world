@@ -60,8 +60,7 @@ If an existing checkout has changes, preserve them before switching branches. To
 main checkout before opening a new working branch, use `git switch main` and
 `git pull --ff-only`. Do not force-push or reset another contributor's work.
 
-The design foundation establishes the validation contract; the asset-pipeline milestone will add
-the repository's LFS rules before committing Blender assets. Once those rules exist, use
+The repository tracks `*.blend` with Git LFS. Use
 `git lfs pull` to hydrate needed binaries, then `git lfs ls-files` and `git check-attr filter -- <asset-path>`
 to verify tracking before opening an editable file in Blender. Never modify a pointer as an asset.
 Use `git status --short` to review changes before staging named files.
@@ -69,7 +68,42 @@ Use `git status --short` to review changes before staging named files.
 See [AGENTS.md](AGENTS.md) for visual-tool and agent workflow. Design documents go in
 `docs/design/` and must be registered in [index.json](docs/design/index.json).
 `npm test` validates the index and its Markdown and exercises missing/malformed input cases.
-This does not yet start a browser app or run Blender.
+The first pipeline proof is a reproducible original deck-panel fixture, not the
+starter homestead. Install Blender 4.3.2, run the fixture build, and start the
+loopback-only preview to inspect it:
+
+```sh
+npm ci --ignore-scripts
+npm run build:fixture
+npm run test:lfs
+npx playwright install chromium
+npm run test:browser
+npm run serve
+```
+
+Visit http://127.0.0.1:4173. The editable generated `.blend` and exported GLB
+are under `.build/`; they are not committed art. The local LFS test pushes a real
+binary to an isolated bare repository, clones without hydration, then pulls and
+checks the SHA-256 of the actual Blender file. It reopens the hydrated file and compares the resulting GLB against the original export. It does **not** prove GitHub LFS
+upload access. Before committing the first real source asset, verify its actual
+GitHub LFS upload and a cold authenticated clone. Store editable originals under
+[assets/blender](assets/blender/README.md). Export an asset explicitly with:
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+  assets/blender/example.blend --python scripts/blender/export-glb.py -- .build/example.glb
+```
+
+After passing the browser proof, `npm run capture:proof` captures the actual
+synthetic fixture screenshot; it is an explicit contributor action, not CI write-back.
+
+## Visual progress
+
+![Actual browser render of the first Blender-to-Three.js fixture](docs/images/pipeline-proof.png)
+
+*Asset-pipeline smoke proof: the original two-meter deck panel and supports,
+exported from a cold-opened Blender file and rendered in Three.js. Starter
+module, quest workstation and character screenshots will be added as implemented.*
 
 ## Status
 

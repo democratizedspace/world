@@ -1,0 +1,38 @@
+name: Asset pipeline proof
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  round-trip:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          lfs: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - name: Install pinned Blender
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/blender-4.3.2-linux-x64.tar.xz"
+          curl --fail --location --retry 2 --max-time 240 \
+            https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz \
+            --output "$archive"
+          echo "4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6  $archive" | sha256sum --check
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          printf '%s\n' "$RUNNER_TEMP/blender-4.3.2-linux-x64" >> "$GITHUB_PATH"
+      - run: npm run build:fixture
+      - run: npm run test:lfs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser

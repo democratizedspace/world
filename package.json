@@ -10,6 +10,17 @@
   },
   "scripts": {
     "validate:design": "node scripts/validate-design.mjs",
-    "test": "npm run validate:design && node --test tests/*.test.mjs"
+    "test": "npm run validate:design && node --test tests/*.test.mjs",
+    "build:fixture": "node scripts/build-fixture.mjs",
+    "test:lfs": "node scripts/test-lfs.mjs",
+    "test:browser": "playwright test",
+    "serve": "node scripts/serve-proof.mjs",
+    "capture:proof": "node scripts/capture-proof.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.54.2"
   }
 }

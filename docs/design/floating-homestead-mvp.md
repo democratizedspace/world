@@ -152,6 +152,34 @@ World renders a projection of DSPACE state and sends typed intents to a host ada
   uses a versioned package and contract with compatible schema versions, error fallback,
   backwards-compatible save handling and separately verified release QA.
 
+## Starter quest station and multi-quest vertical slice
+
+The initial module includes an approachable desk, monitor, compact NUC-style computer,
+keyboard and mouse. The monitor is the first immersive quest terminal; dChat still serves
+the canonical tutorial in the garage. These furnishing models do not confer inventory
+ownership or new capabilities. Interacting with the screen opens the same quest interface
+and host actions available in text mode, with accessible keyboard/touch/controller paths.
+Preserve camera and selection on close; never require physical cursor precision for a
+game action.
+
+The MVP must complete the real `welcome/howtodoquests` quest, including ordinary dialogue,
+item grants, the existing smart-plug process `outlet-dWatt-1e3`, host prerequisite checks,
+and the final canonical reward; the existing expert route must remain available. Currency
+and energy stay abstract; tangible grants such as the smart plug receive a validated
+physical placement. The source-cited starting follow-up sequence is `energy/solar`
+(whose prerequisite is the tutorial) and [`energy/charge-controller-setup`](https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/quests/json/energy/charge-controller-setup.json)
+(whose prerequisite is solar). These are in-game interactions only; they are not
+real-world electrical instructions. Confirm the exact quest manifests and prerequisites
+again at integration time; no unlock shortcuts or invented rewards.
+
+The quest list supports available, active, locked and completed states, details, switching
+between quests without losing progress, and reload. Exercise multiple quest records in
+the standalone fixture and verify the available set against the real host at integration.
+As the room fills, validate each new tangible output against the existing floor/fixture
+occupancy before rendering; preserve it across reload and switching interfaces. Add
+screenshots of the workstation, starter room and visible item placements to README
+as their actual browser implementations land.
+
 ## Physical output spawning and collision semantics
 
 Default tangible created items have a concrete location in the home, including items created
