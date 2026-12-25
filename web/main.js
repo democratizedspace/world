@@ -27,7 +27,23 @@ try {
   }
   const meshes = [];
   asset.traverse(object => { if (object.isMesh) meshes.push(object); });
-  if (meshes.length !== 3 || !meshes.every(mesh => mesh.material.isMeshStandardMaterial)) throw new Error('Asset materials or nodes missing');
+  // Preserve the generator's node assignments and linear PBR material values.
+  const deck = { name: 'Deck', color: [0.22, 0.38, 0.34], metalness: 0.15, roughness: 0.64 };
+  const frame = { name: 'Frame', color: [0.62, 0.68, 0.72], metalness: 0.75, roughness: 0.32 };
+  const expected = new Map([['DeckPanel', deck], ['Support', frame], ['SupportRight', frame]]);
+  const near = (actual, wanted) => Number.isFinite(actual) && Math.abs(actual - wanted) < 0.001;
+  if (meshes.length !== expected.size || new Set(meshes.map(mesh => mesh.name)).size !== expected.size) {
+    throw new Error('Asset mesh names or count drift');
+  }
+  for (const mesh of meshes) {
+    const wanted = expected.get(mesh.name);
+    const material = mesh.material;
+    if (!wanted || !material?.isMeshStandardMaterial || material.name !== wanted.name ||
+        !near(material.metalness, wanted.metalness) || !near(material.roughness, wanted.roughness) ||
+        !material.color.toArray().every((value, index) => near(value, wanted.color[index]))) {
+      throw new Error(`Asset material assignment or PBR drift: ${mesh.name}`);
+    }
+  }
 
   function render() {
     renderer.setSize(viewport.clientWidth, viewport.clientHeight, false);
