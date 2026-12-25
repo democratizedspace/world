@@ -78,16 +78,24 @@ export function verifyMergedReceipt(cwd,target,entry,receipt) {
 export async function fetchMergedReceipt(number,fetcher=fetch,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))){
   if(!Number.isSafeInteger(number)||number<1)throw new Error('Invalid PR number');
   for(let attempt=0;attempt<3;attempt++){
-    let response;
+    let response,body;
     try{
       response=await fetcher('https://api.github.com/repos/'+repository+'/pulls/'+number,{
         headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},
         redirect:'error',signal:AbortSignal.timeout(12000),
       });
+      // Fetch resolves once headers arrive; the body transport can still fail.
+      if(response.ok)body=await response.text();
     }catch{
+      response=undefined;
       if(attempt===2)throw new Error('Cannot verify merged PR receipt: network unavailable');
     }
-    if(response?.ok)return response.json();
+    // A complete but malformed response is not a transport failure. Never
+    // retry parsing or semantic receipt mismatches, or expose body contents.
+    if(response?.ok){
+      try{return JSON.parse(body);}
+      catch{throw new Error('Cannot verify merged PR receipt: invalid JSON');}
+    }
     if(response&&(attempt===2||(response.status!==429&&(response.status<500||response.status>599))))
       throw new Error('Cannot verify merged PR receipt: HTTP '+response.status);
     await sleep(1000*2**attempt);

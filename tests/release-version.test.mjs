@@ -217,7 +217,7 @@ test('public receipt fetch is fixed repository, bounded and fail-closed without 
   const result=await fetchMergedReceipt(3,async(url,opts)=>{
     assert.equal(url,'https://api.github.com/repos/democratizedspace/world/pulls/3');
     assert.equal(opts.redirect,'error');assert.ok(opts.signal);assert.equal(opts.headers.Authorization,undefined);
-    return {ok:true,json:async()=>reply};
+    return {ok:true,text:async()=>JSON.stringify(reply)};
   });
   assert.deepEqual(result,reply);
   await assert.rejects(fetchMergedReceipt(3,async()=>({ok:false,status:403})),/HTTP 403/);
@@ -230,7 +230,7 @@ test('receipt lookup retries only bounded transient failures, never semantic or 
     attempts++;
     if(attempts===1)throw new Error('transient network');
     if(attempts===2)return {ok:false,status:503};
-    return {ok:true,json:async()=>({number:3})};
+    return {ok:true,text:async()=>JSON.stringify({number:3})};
   },async ms=>delays.push(ms));
   assert.deepEqual(response,{number:3});assert.deepEqual(delays,[1000,2000]);assert.equal(attempts,3);
   attempts=0;
@@ -313,4 +313,33 @@ test('single-parent squash receipt requires available exact source/tree and actu
   // Simulated multi-commit rebase ending on a single parent that is not the
   // recorded target base: no contiguous source proof, fail closed.
   assert.equal(verifyMergedReceipt(f.cwd,source,{...entry,mergeCommit:source},{...receipt,merge_commit_sha:source}),false);
+});
+
+test('receipt response body transport failures retry with bounded exponential backoff',async()=>{
+  const broken=()=>new Response(new ReadableStream({
+    start(controller){
+      controller.enqueue(new TextEncoder().encode('{"number":'));
+      controller.error(new Error('truncated transport'));
+    },
+  }));
+  let attempts=0;const delays=[];
+  const result=await fetchMergedReceipt(3,async()=>{
+    attempts++;
+    return attempts<3?broken():new Response('{"number":3,"merged":true}');
+  },async ms=>delays.push(ms));
+  assert.deepEqual(result,{number:3,merged:true});
+  assert.equal(attempts,3);assert.deepEqual(delays,[1000,2000]);
+  attempts=0;delays.length=0;
+  await assert.rejects(fetchMergedReceipt(3,async()=>{attempts++;return broken();},async ms=>delays.push(ms)),/network unavailable/);
+  assert.equal(attempts,3);assert.deepEqual(delays,[1000,2000]);
+});
+test('complete invalid JSON and semantic mismatch are not transport retries',async()=>{
+  let attempts=0;
+  await assert.rejects(fetchMergedReceipt(3,async()=>{attempts++;return new Response('{"number":');},async()=>assert.fail()),/invalid JSON/);
+  assert.equal(attempts,1);
+  attempts=0;
+  const unexpected=await fetchMergedReceipt(3,async()=>{attempts++;return new Response('{"number":4,"merged":false}');},async()=>assert.fail());
+  // The receipt verifier rejects this mismatch; the transport does not retry.
+  assert.deepEqual(unexpected,{number:4,merged:false});
+  assert.equal(attempts,1);
 });
