@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "id": "pr-1",
+      "version": "0.0.0",
+      "state": "merged",
+      "kind": "design",
+      "visibility": "internal",
+      "title": "World floating homestead MVP design",
+      "changes": [
+        "Documented the proposed floating homestead, inclusive character creator, shared DSPACE progression, and original Blender asset workflow.",
+        "Introduced design documentation validation and CI."
+      ],
+      "screenshots": [],
+      "noScreenshotReason": "Design and validation only; no rendered application or asset existed.",
+      "mergedAt": "2026-12-25T09:43:16Z",
+      "pullRequest": 1,
+      "mergeCommit": "d2da71b33a4e814e1f6ade435fc6e4916d2bc2f7"
+    },
+    {
+      "id": "pr-2",
+      "version": "0.0.0",
+      "state": "merged",
+      "kind": "feature",
+      "visibility": "visible",
+      "title": "Blender-to-Three.js asset pipeline proof",
+      "changes": [
+        "Generated and cold-exported the original metric-scale fixture in Blender 4.3.2, then validated its actual Three.js render and PBR materials.",
+        "Added local Git LFS round-trip proof and hosted read-only asset validation. GitHub LFS upload remains a separate gate."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/pipeline-proof.png",
+          "caption": "Actual synthetic fixture rendered in Three.js: the two-meter deck and supports exported from a cold-opened Blender file. Not the starter homestead.",
+          "sha256": "6c6af9c640b3360fce38b02e148c672442d27278c3191badc446df0704d9e6cc"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-25T10:23:45Z",
+      "pullRequest": 2,
+      "mergeCommit": "183ed977bd314320e0e35f14ca0e99c94c4930e0"
+    },
+    {
+      "id": "release-0.1.0",
+      "version": "0.1.0",
+      "state": "unreleased",
+      "kind": "internal",
+      "visibility": "internal",
+      "title": "First World asset-pipeline version and release contract",
+      "changes": [
+        "Assign World 0.1.0 to the first verified asset-pipeline milestone, with matching package and lockfile metadata.",
+        "Generate the browser version label from validated package metadata; guard version increases and structured changelog history against exact pull request base and head."
+      ],
+      "screenshots": [],
+      "noScreenshotReason": "Version-label and CI metadata only; fixture geometry is unchanged. The new label was verified in the local browser, but the repository screenshot capture was unavailable in that executor. The genuine PR #2 render above remains historical, not a new 0.1.0 capture.",
+      "mergedAt": null,
+      "pullRequest": null,
+      "mergeCommit": null
+    }
+  ]
+}

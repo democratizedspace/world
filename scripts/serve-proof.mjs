@@ -5,9 +5,11 @@ import { resolve, extname } from 'node:path';
 const allowed = new Map([
   ['/', 'web/index.html'],
   ['/web/main.js', 'web/main.js'],
+  ['/web/semver.mjs', 'web/semver.mjs'],
   ['/.build/pipeline-fixture.glb', '.build/pipeline-fixture.glb'],
+  ['/.build/world-version.json', '.build/world-version.json'],
 ]);
-const types = { '.js': 'text/javascript', '.html': 'text/html', '.glb': 'model/gltf-binary' };
+const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.glb': 'model/gltf-binary', '.json': 'application/json' };
 // Only the installed Three.js modules and the explicit synthetic fixture are served.
 const server = createServer(async (req, res) => {
   let path;

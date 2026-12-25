@@ -1,8 +1,10 @@
 import { chromium } from '@playwright/test';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { proofBrowserLaunchOptions } from './proof-browser.mjs';
+import { mkdir, realpath, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { proofBrowserLaunchOptions, proofCaptureOutput } from './proof-browser.mjs';
 import { assertProofServerRunning, startProofServer, stopProofServer } from './proof-server.mjs';
 
+const output=proofCaptureOutput(process.argv.slice(2));
 const { child, url } = await startProofServer();
 let browser;
 try {
@@ -14,7 +16,8 @@ try {
   const screenshot = await page.screenshot();
   assertProofServerRunning(child);
   await mkdir('docs/images', { recursive: true });
-  await writeFile('docs/images/pipeline-proof.png', screenshot);
+  if(await realpath('docs/images')!==resolve(await realpath('.'),'docs/images'))throw new Error('Screenshot directory must not resolve outside its canonical path');
+  await writeFile(output, screenshot, {flag:'wx'});
 } finally {
   try {
     await browser?.close();

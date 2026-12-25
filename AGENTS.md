@@ -38,3 +38,15 @@ For a visual-tool session, explicitly provide this guide if automatic discovery 
 documented. Ask the tool to review the local checkout and exact asset, make a bounded visual
 change, save the source on a separate working branch and show the result; keep commits, export
 qualification and publication as deliberate subsequent steps.
+
+## Versioned milestones
+
+One minor World version increase per new feature, patch for fixes. Keep
+`package.json` and both root lockfile version fields identical. Add a structured
+[unreleased changelog entry](docs/changelog.json) for each release-relevant change;
+visible milestones require genuine captured screenshots and captions with verified
+bytes, while internal work records a reason for no new screenshot. Finalize an
+unreleased entry only with its actual merged PR receipt and UTC merge timestamp.
+Never fabricate a date or retroactive version. The design CI validates the exact
+PR target base/head and changed path policy; do not weaken the guard or add
+an exemption for runtime/assets.

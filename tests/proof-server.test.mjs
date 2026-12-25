@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer, request } from 'node:http';
 import test from 'node:test';
 import { startProofServer, stopProofServer } from '../scripts/proof-server.mjs';
-import { proofBrowserLaunchOptions } from '../scripts/proof-browser.mjs';
+import { proofBrowserLaunchOptions, proofCaptureOutput } from '../scripts/proof-browser.mjs';
 
 function rawGet(url, path) {
   const { hostname, port } = new URL(url);
@@ -54,4 +54,9 @@ test('capture and browser proof can share the explicit Chromium executable overr
   assert.deepEqual(proofBrowserLaunchOptions({ CHROMIUM_BIN: '/test/chromium' }), {
     executablePath: '/test/chromium', args,
   });
+});
+
+test('capture output is an explicit new canonical screenshot path',()=>{
+  assert.equal(proofCaptureOutput(['--output','docs/images/world-0.1.0.png']),'docs/images/world-0.1.0.png');
+  for(const args of [[],['--output','../capture.png'],['--output','docs/images/../../capture.png'],['--output','docs/images/proof.jpg'],['--output','docs/images/_milestone.png'],['--output','docs/images/.milestone.png'],['--output','docs/images/proof.png\n']])assert.throws(()=>proofCaptureOutput(args));
 });

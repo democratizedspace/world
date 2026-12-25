@@ -1,10 +1,13 @@
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 test('cold browser loads Blender GLB and renders the proof', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready');
+  const {version}=JSON.parse(await readFile('package.json','utf8'));
+  await expect(page.locator('#app-version')).toHaveText('World v'+version);
   await expect(page.locator('#status')).toHaveAttribute('data-meshes', '3');
   await expect(page.locator('canvas')).toBeVisible();
   await expect(page.locator('#status')).toHaveAttribute('data-drawn-triangles', '36');
@@ -15,7 +18,7 @@ test('cold browser loads Blender GLB and renders the proof', async ({ page }) =>
 });
 
 test('proof server does not expose repository files', async ({ request }) => {
-  for (const path of ['/AGENTS.md', '/.git/config', '/package.json', '/.build/pipeline-fixture.blend']) {
+  for (const path of ['/AGENTS.md', '/.git/config', '/package.json', '/package-lock.json', '/.build/pipeline-fixture.blend']) {
     expect((await request.get(path)).status()).toBe(404);
   }
 });
@@ -73,5 +76,21 @@ for (const [name, mutate] of [
     });
     await page.goto('/');
     await expect(page.locator('#status')).toHaveAttribute('data-state', 'error');
+  });
+}
+
+test('missing generated version metadata fails closed without claiming a version', async ({page}) => {
+  await page.route('**/.build/world-version.json', route=>route.fulfill({status:404}));
+  await page.goto('/');
+  await expect(page.locator('#status')).toHaveAttribute('data-state','error');
+  await expect(page.locator('#app-version')).toHaveText('Version unavailable');
+});
+
+for(const version of ['0.1.0-rc.01','0.1.0-a..b','0.1.0+build..1','0.1.0\n']){
+  test('malformed metadata fails closed: '+JSON.stringify(version),async({page})=>{
+    await page.route('**/.build/world-version.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({name:'@democratizedspace/world',version})}));
+    await page.goto('/');
+    await expect(page.locator('#status')).toHaveAttribute('data-state','error');
+    await expect(page.locator('#app-version')).toHaveText('Version unavailable');
   });
 }
