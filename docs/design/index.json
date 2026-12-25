@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "documents": [
+    {
+      "id": "floating-homestead-mvp",
+      "title": "Floating homestead MVP",
+      "path": "floating-homestead-mvp.md",
+      "status": "proposed"
+    }
+  ]
+}

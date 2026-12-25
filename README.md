@@ -6,9 +6,9 @@ DSPACE is a game about building sustainable environments, starting with everyday
 
 ## Vision
 
-World will turn DSPACE's existing items, processes, and quests into tangible objects and interactions within a shared virtual environment. Rather than replacing the existing interface, it will provide an additional way to play the same game.
+World will turn DSPACE's existing items, processes, and quests into tangible objects and interactions within a shared virtual environment. Rather than replacing the existing interface, it will provide a 1:1 alternative way to play the same game and share the same progress.
 
-Our first milestone is an immersive base-building MVP for DSPACE v3.3.0, tentatively accessible at `/play`.
+Our first milestone is an immersive base-building MVP for DSPACE v3.3 or later, tentatively accessible at `/play`. See the [floating homestead MVP design](docs/design/floating-homestead-mvp.md).
 
 ## Architecture
 
@@ -21,10 +21,12 @@ World will be developed independently and consumed as a versioned dependency by 
 
 ## MVP goals
 
-- An explorable, modular terrestrial base with realistic materials and lighting.
+- An explorable, modular floating Pacific homestead with realistic materials and lighting.
+- Inclusive low-fidelity character creation, then a single starting scenario in the home.
+- A garage, common living space, bedroom, gardening and maintenance modules.
 - Top-down orthographic, first-person, and third-person camera modes.
 - Mouse and keyboard, touch, and gamepad controls.
-- Placeable, interactive 3D representations of existing DSPACE items.
+- Placeable, interactive 3D representations of existing DSPACE items, including safe physical spawning and static fixtures.
 - Animated machines and processes that reflect actual simulation state.
 - Compatible inventory, process execution, and quest progression across both interfaces.
 
@@ -37,6 +39,37 @@ World will be developed independently and consumed as a versioned dependency by 
 5. Publish compatible, versioned assets and rendering code for consumption by DSPACE.
 
 Editable Blender sources should be retained alongside their export settings. Large binary assets will have an explicit storage strategy, and exported assets should be reproducible from source.
+
+## Contributor setup
+
+Install Git, Git LFS and the Node.js version in `.nvmrc`. Clone and work from a new branch
+using your own Git identity:
+
+```sh
+git clone https://github.com/democratizedspace/world.git
+cd world
+git lfs install --local
+git status --short
+git switch -c my-change
+npm ci --ignore-scripts
+npm test
+git diff --check
+```
+
+If an existing checkout has changes, preserve them before switching branches. To update a clean
+main checkout before opening a new working branch, use `git switch main` and
+`git pull --ff-only`. Do not force-push or reset another contributor's work.
+
+The design foundation establishes the validation contract; the asset-pipeline milestone will add
+the repository's LFS rules before committing Blender assets. Once those rules exist, use
+`git lfs pull` to hydrate needed binaries, then `git lfs ls-files` and `git check-attr filter -- <asset-path>`
+to verify tracking before opening an editable file in Blender. Never modify a pointer as an asset.
+Use `git status --short` to review changes before staging named files.
+
+See [AGENTS.md](AGENTS.md) for visual-tool and agent workflow. Design documents go in
+`docs/design/` and must be registered in [index.json](docs/design/index.json).
+`npm test` validates the index and its Markdown and exercises missing/malformed input cases.
+This does not yet start a browser app or run Blender.
 
 ## Status
 
