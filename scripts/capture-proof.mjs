@@ -1,11 +1,12 @@
 import { chromium } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { proofBrowserLaunchOptions } from './proof-browser.mjs';
 import { assertProofServerRunning, startProofServer, stopProofServer } from './proof-server.mjs';
 
 const { child, url } = await startProofServer();
 let browser;
 try {
-  browser = await chromium.launch({ args: ['--enable-webgl', '--enable-unsafe-swiftshader'] });
+  browser = await chromium.launch(proofBrowserLaunchOptions());
   const page = await browser.newPage({ viewport: { width: 960, height: 640 }, deviceScaleFactor: 1 });
   assertProofServerRunning(child);
   await page.goto(url);

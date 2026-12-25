@@ -54,6 +54,14 @@ for (const [name, mutate] of [
   ['renamed mesh', document => {
     document.nodes[0].name = 'UnexpectedPanel';
   }],
+  ['drifted root pivot with compensating child translations', document => {
+    const root = document.nodes.find(node => node.name === 'FixtureRoot');
+    root.translation = [0, 1, 0];
+    for (const index of root.children) {
+      const translation = document.nodes[index].translation || [0, 0, 0];
+      document.nodes[index].translation = [translation[0], translation[1] - 1, translation[2]];
+    }
+  }],
 ]) {
   test(`browser rejects an otherwise valid GLB with ${name}`, async ({ page }) => {
     await page.route('**/.build/pipeline-fixture.glb', async route => {

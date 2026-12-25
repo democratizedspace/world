@@ -20,6 +20,9 @@ try {
   scene.add(asset);
   const root = asset.getObjectByName('FixtureRoot');
   if (root?.userData.world_asset_id !== 'pipeline-fixture') throw new Error('Asset ID missing');
+  if (root.getWorldPosition(new THREE.Vector3()).length() > 0.001) {
+    throw new Error('Asset root pivot drift');
+  }
   const bounds = new THREE.Box3().setFromObject(asset);
   const size = bounds.getSize(new THREE.Vector3());
   if (size.distanceTo(new THREE.Vector3(2, 0.8, 1)) > 0.001 || Math.abs(bounds.min.y) > 0.001) {
