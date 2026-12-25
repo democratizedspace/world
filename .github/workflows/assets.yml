@@ -26,10 +26,22 @@ jobs:
         run: |
           set -euo pipefail
           archive="$RUNNER_TEMP/blender-4.3.2-linux-x64.tar.xz"
-          curl --fail --location --retry 2 --max-time 240 \
-            https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz \
-            --output "$archive"
-          echo "4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6  $archive" | sha256sum --check
+          partial="$archive.part"
+          trap 'rm -f "$partial"' EXIT
+          download() {
+            timeout 240 curl --fail --location --retry 1 --retry-max-time 180 --max-time 180 \
+              --connect-timeout 20 --proto '=https' --proto-redir '=https' \
+              "$1" --output "$partial"
+          }
+          # Blender's official mirror service selects a nearby enabled mirror.
+          # A transport failure may fall back to the official archive host; a
+          # checksum failure must stop before extraction, never skip verification.
+          if ! download https://mirror.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz; then
+            rm -f "$partial"
+            download https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz
+          fi
+          echo "4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6  $partial" | sha256sum --check
+          mv "$partial" "$archive"
           tar -xJf "$archive" -C "$RUNNER_TEMP"
           printf '%s\n' "$RUNNER_TEMP/blender-4.3.2-linux-x64" >> "$GITHUB_PATH"
       - run: npm run build:fixture
