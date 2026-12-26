@@ -24,6 +24,12 @@
       "title": "Blender 5.2.2 LTS migration receipt",
       "path": "blender-5-2-2-migration.md",
       "status": "proposed"
+    },
+    {
+      "id": "embeddable-world-integration",
+      "title": "Embeddable World integration",
+      "path": "embeddable-world-integration.md",
+      "status": "proposed"
     }
   ]
 }
