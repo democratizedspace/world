@@ -44,13 +44,16 @@ varied. This is consistent with minor evaluated bevel UV floating-point differen
 not evidence of geometry or cross-platform mismatch.
 
 Every selected original and evaluated starter material uses a scalar Principled BSDF
-directly linked to Material Output, without texture images or UV-dependent nodes.
+directly linked to Material Output, without texture images or UV-dependent nodes. The
+guard validates both mesh data materials and object-linked material overrides.
 Only this explicit untextured starter export sets `export_texcoords=False`, rejecting
 other node dependencies and output texture resources/UV attributes instead of silently
 dropping required UVs. Editable source UVs are retained. Generic export explicitly
 retains texcoords; future untextured families require their own verified opt-in policy,
-never blanket removal. Tests cover texture/UV negative controls and a truly textured
-generic positive control.
+never blanket removal. Tests cover linked texture, UV node and object-linked UV override negative controls,
+plus a truly textured generic positive control. An in-memory unused UV node on an
+object-linked material override evaded the original mesh-only guard; the corrected
+guard rejects it before export without saving or mutating the editable source.
 
 Six isolated 5.2.2 cold exports (three option experiments and three guarded exports)
 reproduced the same candidate, and the independent asset-test repeat matched its bytes:
