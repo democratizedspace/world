@@ -18,6 +18,12 @@
       "title": "Visual asset production workflow",
       "path": "asset-production-workflow.md",
       "status": "proposed"
+    },
+    {
+      "id": "blender-5-2-2-migration",
+      "title": "Blender 5.2.2 LTS migration receipt",
+      "path": "blender-5-2-2-migration.md",
+      "status": "proposed"
     }
   ]
 }

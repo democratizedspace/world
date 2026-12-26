@@ -1,4 +1,7 @@
-import {readFileSync} from 'node:fs';
+import {existsSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -54,4 +57,88 @@ test('desk placement readiness has real support and empty conservative volume',(
   const clearance=new THREE.Box3(new THREE.Vector3(x-.15,y+.0005,z-.15),new THREE.Vector3(x+.15,y+.3375,z+.15));
   assert.ok(clearance.min.x>=desk.min.x&&clearance.max.x<=desk.max.x&&clearance.min.z>=desk.min.z&&clearance.max.z<=desk.max.z);
   for(const [name] of entries)assert.ok(!bounds(name).intersectsBox(clearance),name);
+});
+
+
+// The 5.2.2 workaround is deliberately local to the scalar-PBR starter.
+// Generic exported texture coordinates remain available for actual textured art.
+function glbDocument(file){
+  const binary=readFileSync(file);
+  assert.equal(binary.subarray(0,4).toString('ascii'),'glTF');
+  assert.equal(binary.readUInt32LE(8),binary.length);
+  assert.equal(binary.readUInt32LE(16),0x4e4f534a);
+  return JSON.parse(binary.subarray(20,20+binary.readUInt32LE(12)).toString('utf8'));
+}
+const usesUV=doc=>doc.meshes.some(mesh=>mesh.primitives.some(
+  primitive=>Object.keys(primitive.attributes).some(name=>name.startsWith('TEXCOORD_'))));
+test('only the untextured starter omits UVs; normal fixture export retains them',()=>{
+  const starter=glbDocument('.build/floating_homestead.glb');
+  assert.equal(manifest.blenderVersion,'5.2.2');
+  assert.equal(manifest.sourceAuthoringBlenderVersion,'4.3.2');
+  assert.equal(manifest.exportTexcoords,false);
+  assert.equal(usesUV(starter),false);
+  assert.equal(starter.images?.length??0,0);
+  assert.equal(starter.textures?.length??0,0);
+  assert.equal(usesUV(glbDocument('.build/pipeline-fixture.glb')),true);
+});
+function exportMutation(source,expression,script,output,config) {
+  return spawnSync(process.env.BLENDER_BIN||'blender',[
+    '--background','--factory-startup','--disable-autoexec','--python-exit-code','1',
+    resolve(source),'--python-expr',expression,'--python',resolve(script),'--',output,
+  ], {encoding:'utf8',timeout:60000,env:{...process.env,BLENDER_USER_CONFIG:config}});
+}
+const textureMutation=name=>[
+  'import bpy',
+  `m=bpy.data.materials[${JSON.stringify(name)}]`,
+  "n=m.node_tree.nodes.new('ShaderNodeTexImage')",
+  "n.image=bpy.data.images.new('Synthetic fixture image',width=1,height=1)",
+  "n.image.pixels[:]=[0.2,0.4,0.6,1.0]",
+  'n.image.pack()',
+  "m.node_tree.links.new(n.outputs['Color'],m.node_tree.nodes.get('Principled BSDF').inputs['Base Color'])",
+].join('; ');
+test('starter texture and UV node dependency both fail closed without output; source is unchanged',()=>{
+  const scratch=mkdtempSync(join(tmpdir(),'world-starter-uv-'));
+  const source=resolve(process.env.WORLD_STARTER_BLEND||manifest.source);
+  const digest=()=>createHash('sha256').update(readFileSync(source)).digest('hex');
+  assert.equal(digest(),manifest.sourceSha256);
+  try{
+    const mutations=[textureMutation('Warm ceramic composite'),
+      "import bpy; bpy.data.materials['Warm ceramic composite'].node_tree.nodes.new('ShaderNodeUVMap')"];
+    mutations.forEach((expression,index)=>{
+      const output=join(scratch,`rejected-${index}.glb`);
+      const result=exportMutation(source,expression,'scripts/blender/export-starter.py',output,join(scratch,`config-${index}`));
+      assert.notEqual(result.status,0,result.stdout+result.stderr);
+      assert.match(result.stdout+result.stderr,/UV omission unsafe: Warm ceramic composite/);
+      assert.equal(existsSync(output),false,'Rejected export must not leave a runtime file');
+    });
+    assert.equal(digest(),manifest.sourceSha256);
+  }finally{rmSync(scratch,{recursive:true,force:true});}
+});
+test('generic texture export keeps image, texture and UV attributes',()=>{
+  const scratch=mkdtempSync(join(tmpdir(),'world-textured-fixture-'));
+  try{
+    const output=join(scratch,'textured-fixture.glb');
+    const result=exportMutation('.build/pipeline-fixture.blend',textureMutation('Deck'),
+      'scripts/blender/export-glb.py',output,join(scratch,'config'));
+    assert.equal(result.status,0,result.stdout+result.stderr);
+    const doc=glbDocument(output);
+    assert.equal(usesUV(doc),true);
+    assert.equal(doc.images.length,1);
+    assert.equal(doc.textures.length,1);
+    const deck=doc.materials.find(material=>material.name==='Deck');
+    assert.ok(deck.pbrMetallicRoughness.baseColorTexture);
+  }finally{rmSync(scratch,{recursive:true,force:true});}
+});
+
+test('independent cold starter export reproduces exact approved bytes',()=>{
+  const scratch=mkdtempSync(join(tmpdir(),'world-starter-export-repeat-'));
+  try{
+    const source=resolve(process.env.WORLD_STARTER_BLEND||manifest.source);
+    const output=join(scratch,'repeat.glb');
+    const result=exportMutation(source,'pass','scripts/blender/export-starter.py',
+      output,join(scratch,'config'));
+    assert.equal(result.status,0,result.stdout+result.stderr);
+    assert.deepEqual(readFileSync(output),bytes);
+    assert.equal(createHash('sha256').update(readFileSync(source)).digest('hex'),manifest.sourceSha256);
+  }finally{rmSync(scratch,{recursive:true,force:true});}
 });

@@ -25,7 +25,7 @@ jobs:
       - name: Install pinned Blender
         run: |
           set -euo pipefail
-          archive="$RUNNER_TEMP/blender-4.3.2-linux-x64.tar.xz"
+          archive="$RUNNER_TEMP/blender-5.2.2-linux-x64.tar.xz"
           partial="$archive.part"
           trap 'rm -f "$partial"' EXIT
           download() {
@@ -36,14 +36,14 @@ jobs:
           # Blender's official mirror service selects a nearby enabled mirror.
           # A transport failure may fall back to the official archive host; a
           # checksum failure must stop before extraction, never skip verification.
-          if ! download https://mirror.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz; then
+          if ! download https://mirror.blender.org/release/Blender5.2/blender-5.2.2-linux-x64.tar.xz; then
             rm -f "$partial"
-            download https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz
+            download https://download.blender.org/release/Blender5.2/blender-5.2.2-linux-x64.tar.xz
           fi
-          echo "4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6  $partial" | sha256sum --check
+          echo "84098912789dc450e95697c4184fb8a90acbe5111c2ba4aede3fecb57806a168  $partial" | sha256sum --check
           mv "$partial" "$archive"
           tar -xJf "$archive" -C "$RUNNER_TEMP"
-          printf '%s\n' "$RUNNER_TEMP/blender-4.3.2-linux-x64" >> "$GITHUB_PATH"
+          printf '%s\n' "$RUNNER_TEMP/blender-5.2.2-linux-x64" >> "$GITHUB_PATH"
       - run: npm run build:fixture
       - run: npm run test:lfs
       - run: npm run build:starter

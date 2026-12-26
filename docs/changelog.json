@@ -61,7 +61,7 @@
     {
       "id": "release-0.2.0",
       "version": "0.2.0",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "feature",
       "visibility": "visible",
       "title": "Floating homestead starter-room inspection",
@@ -80,6 +80,35 @@
           "path": "docs/images/starter-god-view-v0.2.0.png",
           "caption": "Actual browser capture of true isometric orthographic God View, showing the same authored room and its furnishings, not a separate scene or game state.",
           "sha256": "423e1e4a07553f32592d218a8b207961fb82f619127864b05555104cf9a4d0cd"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-26T05:59:26Z",
+      "pullRequest": 5,
+      "mergeCommit": "85341eae1370d1907afab8ff6d940c74afbb03b9"
+    },
+    {
+      "id": "release-0.2.1",
+      "version": "0.2.1",
+      "state": "unreleased",
+      "kind": "fix",
+      "visibility": "visible",
+      "title": "Blender 5.2.2 LTS cold-export compatibility",
+      "changes": [
+        "Pin the official checksum-verified Blender 5.2.2 LTS Linux x64 exporter and preserve the original Blender 4.3.2 editable source and authoring generator.",
+        "Guard and omit only unused runtime UV attributes for the untextured scalar-PBR starter; preserve generic textured exports and the exact cold-export byte gate.",
+        "Re-export the unchanged starter, verify named materials, geometry, bounds and anchors, and qualify the actual browser views under the new release coordinate."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/starter-blender-522-v0.2.1.png",
+          "caption": "Actual World 0.2.1 browser capture of the unchanged original starter art, re-exported under the pinned Blender 5.2.2 LTS compatibility contract.",
+          "sha256": "29e7e7ea8ce7c23254ac146b7500e09d7f6d3e9b9d815dddbd9384b4c3efd66f"
+        },
+        {
+          "path": "docs/images/starter-god-blender-522-v0.2.1.png",
+          "caption": "Actual World 0.2.1 orthographic God View of the same re-exported starter; meter dimensions and furniture placement are preserved.",
+          "sha256": "ba1b0116802ea86987d54a445b9a5edaf7f04ca631b1bf6d77fd5bd4d3227364"
         }
       ],
       "noScreenshotReason": null,

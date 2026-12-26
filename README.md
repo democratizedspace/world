@@ -72,7 +72,7 @@ See [AGENTS.md](AGENTS.md) for visual-tool and agent workflow. Design documents 
 `docs/design/` and must be registered in [index.json](docs/design/index.json).
 `npm test` validates the index and its Markdown and exercises missing/malformed input cases.
 The first pipeline proof is a reproducible original deck-panel fixture, not the
-starter homestead. Install Blender 4.3.2, run the fixture build, and start the
+starter homestead. Install Blender 5.2.2 LTS, run the fixture build, and start the
 loopback-only preview to inspect it:
 
 ```sh
@@ -153,7 +153,8 @@ npm run check:version -- --base "$(git rev-parse origin/main)" --head "$(git rev
 
 ## Starter-room inspection (World 0.2.0)
 
-The original floating homestead module is an editable Blender 4.3.2 asset,
+The original floating homestead module was authored in Blender 4.3.2 and remains
+byte-identical. It is an editable asset,
 not a gameplay implementation. The [asset manifest](assets/manifests/floating-homestead.json)
 pins source, generator and cold-export GLB digests, meter dimensions, seven
 inspection/placement anchors and three conservative furniture proxies. The
@@ -172,6 +173,11 @@ The original generator is retained byte-identically in
 isolated scratch directory first: the generator writes a Blender source, GLB
 and authoring render beside itself. The editable, approved source is the art
 authority; cold export (not regenerating geometry) reproduces its exact GLB.
+The canonical exporter is the SHA-256-pinned official Blender 5.2.2 LTS Linux x64
+build. The [toolchain migration receipt](docs/design/blender-5-2-2-migration.md)
+documents the repeated export and appearance comparison. Only this known
+untextured scalar-PBR starter explicitly omits unused runtime UV attributes;
+the original .blend retains them and generic textured exports retain UVs.
 
 Once the original source is committed through verified GitHub LFS and hydrated,
 the normal qualification is:
