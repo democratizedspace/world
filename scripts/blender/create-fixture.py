@@ -3,8 +3,8 @@ import bpy
 from pathlib import Path
 import sys
 
-if bpy.app.version != (4, 3, 2):
-    raise RuntimeError("Expected Blender 4.3.2 for the initial round-trip fixture")
+if bpy.app.version != (5, 2, 2):
+    raise RuntimeError("Expected Blender 5.2.2 for the initial round-trip fixture")
 
 target = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 target.parent.mkdir(parents=True, exist_ok=True)
