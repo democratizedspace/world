@@ -4,6 +4,10 @@ import { resolve, extname } from 'node:path';
 
 const allowed = new Map([
   ['/', 'web/index.html'],
+  ['/starter', 'web/starter.html'],
+  ['/web/starter.js', 'web/starter.js'],
+  ['/web/starter-camera.mjs', 'web/starter-camera.mjs'],
+  ['/.build/floating_homestead.glb', '.build/floating_homestead.glb'],
   ['/web/main.js', 'web/main.js'],
   ['/web/semver.mjs', 'web/semver.mjs'],
   ['/.build/pipeline-fixture.glb', '.build/pipeline-fixture.glb'],

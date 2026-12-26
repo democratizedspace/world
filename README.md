@@ -147,3 +147,49 @@ For a committed branch with the target base fetched:
 ```sh
 npm run check:version -- --base "$(git rev-parse origin/main)" --head "$(git rev-parse HEAD)"
 ```
+
+## Starter-room inspection (World 0.2.0)
+
+The original floating homestead module is an editable Blender 4.3.2 asset,
+not a gameplay implementation. The [asset manifest](assets/manifests/floating-homestead.json)
+pins source, generator and cold-export GLB digests, meter dimensions, seven
+inspection/placement anchors and three conservative furniture proxies. The
+starter viewer is at `/starter`; the original asset-pipeline proof remains at
+`/`. Perspective orbit inspection is not an avatar-driven third-person mode.
+God View is a true orthographic isometric projection, with smooth transition,
+pan, quarter-turn rotation, zoom and restored orbit view. Keyboard, mouse and
+multitouch are supported. Collision simulation, character/over-the-shoulder
+and first-person views, host-owned items and quests are later slices.
+
+![Starter room in actual perspective browser inspection](docs/images/starter-room-v0.2.0.png)
+![Same authored module in actual orthographic God View](docs/images/starter-god-view-v0.2.0.png)
+
+The original generator is retained byte-identically in
+`scripts/blender/generate-homestead.py`. If rerunning it, copy it to an
+isolated scratch directory first: the generator writes a Blender source, GLB
+and authoring render beside itself. The editable, approved source is the art
+authority; cold export (not regenerating geometry) reproduces its exact GLB.
+
+Once the original source is committed through verified GitHub LFS and hydrated,
+the normal qualification is:
+
+```sh
+npm ci --ignore-scripts
+npm run build:fixture
+npm run test:lfs
+npm run build:starter
+npm run test:starter-asset
+npm test
+npm run test:browser
+npm run serve
+```
+
+For local preparation before remote LFS qualification, point
+`WORLD_STARTER_BLEND` at the exact hydrated original file in private scratch.
+The build rejects a pointer or digest mismatch. The single designated, digest-pinned runtime GLB in `assets/runtime/` is tracked
+for downstream rendering; cold export must match it byte-for-byte. Never commit
+transient generated GLBs, Blender backups, or an unverified remote LFS pointer. The actual GitHub
+fixture upload/cold authenticated clone gate remains distinct from local LFS
+proof. Capture additional genuine browser screenshots into *new* paths with
+`npm run capture:starter -- --output docs/images/unique-name.png` (or add
+`--god` before `--output`).

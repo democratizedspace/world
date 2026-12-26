@@ -44,7 +44,7 @@
     {
       "id": "release-0.1.0",
       "version": "0.1.0",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "internal",
       "visibility": "internal",
       "title": "First World asset-pipeline version and release contract",
@@ -54,6 +54,35 @@
       ],
       "screenshots": [],
       "noScreenshotReason": "Version-label and CI metadata only; fixture geometry is unchanged. The new label was verified in the local browser, but the repository screenshot capture was unavailable in that executor. The genuine PR #2 render above remains historical, not a new 0.1.0 capture.",
+      "mergedAt": "2026-12-25T18:18:56Z",
+      "pullRequest": 3,
+      "mergeCommit": "9b1e95b41b60e337c27c145e2a9ec6df39b955d8"
+    },
+    {
+      "id": "release-0.2.0",
+      "version": "0.2.0",
+      "state": "unreleased",
+      "kind": "feature",
+      "visibility": "visible",
+      "title": "Floating homestead starter-room inspection",
+      "changes": [
+        "Cold-exported the original editable Blender starter module, with pinned meter-scale asset and conservative anchors/proxies verified from actual GLB geometry.",
+        "Added a separate perspective orbit inspection route and real orthographic God View with eased camera transitions, panning, rotation, zoom, keyboard and multitouch controls.",
+        "This is an authored environment preview only: no avatar, collision simulation, owned item state or DSPACE progression."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/starter-room-v0.2.0.png",
+          "caption": "Actual browser capture of the authored metric-scale starter room in perspective orbit inspection: bed, window, door and furnished desk. World 0.2.0 inspection only; no avatar or gameplay.",
+          "sha256": "fe60c4bcbab2d65e021c4b3cc6c9ae6be394f7595c1107e1a45329fd72cdfb61"
+        },
+        {
+          "path": "docs/images/starter-god-view-v0.2.0.png",
+          "caption": "Actual browser capture of true isometric orthographic God View, showing the same authored room and its furnishings, not a separate scene or game state.",
+          "sha256": "423e1e4a07553f32592d218a8b207961fb82f619127864b05555104cf9a4d0cd"
+        }
+      ],
+      "noScreenshotReason": null,
       "mergedAt": null,
       "pullRequest": null,
       "mergeCommit": null
