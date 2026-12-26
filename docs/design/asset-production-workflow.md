@@ -75,9 +75,10 @@ prescribed here.
    portable plug-sized household object in a safe placement, with a distinct installed visual
    state. A wall outlet is an implied fixed fixture for the canonical
    `outlet-dWatt-1e3` process; do not invent an outlet item ID. dChat
-   (`4910a316-5019-4fcd-b185-1d6ce1c0040b`) and its existing dialogue are presented at the
-   quest terminal; dWatt, dCarbon and dUSD remain abstract host-owned amounts. The desk, monitor,
-   compact computer, mouse and keyboard are authored scenery unless explicitly mapped.
+   (`4910a316-5019-4fcd-b185-1d6ce1c0040b`) serves the canonical tutorial and its existing
+   dialogue in the garage, separate from the monitor's immersive quest interface. dWatt, dCarbon
+   and dUSD remain abstract host-owned amounts. The desk, monitor, compact computer, mouse and
+   keyboard are authored scenery unless explicitly mapped.
 2. [`energy/solar`](https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/quests/json/energy/solar.json)
    (prerequisite: tutorial): create original, compatible reusable models for portable solar panel
    (`02b32152-a7b2-458e-9643-7b754c722165`), 200 Wh battery pack
