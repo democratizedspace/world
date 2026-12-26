@@ -96,19 +96,33 @@ const textureMutation=name=>[
   'n.image.pack()',
   "m.node_tree.links.new(n.outputs['Color'],m.node_tree.nodes.get('Principled BSDF').inputs['Base Color'])",
 ].join('; ');
-test('starter texture and UV node dependency both fail closed without output; source is unchanged',()=>{
+test('starter texture, UV node and object-linked material override fail closed without output; source is unchanged',()=>{
   const scratch=mkdtempSync(join(tmpdir(),'world-starter-uv-'));
   const source=resolve(process.env.WORLD_STARTER_BLEND||manifest.source);
   const digest=()=>createHash('sha256').update(readFileSync(source)).digest('hex');
   assert.equal(digest(),manifest.sourceSha256);
   try{
-    const mutations=[textureMutation('Warm ceramic composite'),
-      "import bpy; bpy.data.materials['Warm ceramic composite'].node_tree.nodes.new('ShaderNodeUVMap')"];
-    mutations.forEach((expression,index)=>{
+    const objectOverride=[
+      'import bpy',
+      "obj=bpy.data.objects['Back wall east pier']",
+      'm=obj.material_slots[0].material.copy()',
+      "m.name='Object-linked UV override'",
+      "m.node_tree.nodes.new('ShaderNodeUVMap')",
+      "obj.material_slots[0].link='OBJECT'",
+      'obj.material_slots[0].material=m',
+      "assert obj.data.materials[0].name=='Warm ceramic composite'",
+      "assert obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).material_slots[0].material.name=='Object-linked UV override'",
+    ].join('; ');
+    const mutations=[
+      [textureMutation('Warm ceramic composite'),/UV omission unsafe: Warm ceramic composite/],
+      ["import bpy; bpy.data.materials['Warm ceramic composite'].node_tree.nodes.new('ShaderNodeUVMap')",/UV omission unsafe: Warm ceramic composite/],
+      [objectOverride,/UV omission unsafe: Object-linked UV override/],
+    ];
+    mutations.forEach(([expression,expectedError],index)=>{
       const output=join(scratch,`rejected-${index}.glb`);
       const result=exportMutation(source,expression,'scripts/blender/export-starter.py',output,join(scratch,`config-${index}`));
       assert.notEqual(result.status,0,result.stdout+result.stderr);
-      assert.match(result.stdout+result.stderr,/UV omission unsafe: Warm ceramic composite/);
+      assert.match(result.stdout+result.stderr,expectedError);
       assert.equal(existsSync(output),false,'Rejected export must not leave a runtime file');
     });
     assert.equal(digest(),manifest.sourceSha256);
