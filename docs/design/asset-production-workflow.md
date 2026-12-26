@@ -9,13 +9,14 @@ gameplay. Read the [floating homestead MVP](floating-homestead-mvp.md) and
 
 Blender is the art authority; Three.js consumes the qualified, versioned GLB. DSPACE is the
 authority for gameplay definitions and state. Use the same small handoff loop for every asset
-family, whether a human creates it in Blender, Skydive assists with it, or Kepler performs a
-procedural first pass:
+family. Kepler's cloud-based procedural production is the default for first-pass asset
+authoring across the catalog (potentially hundreds of items); Skydive is optional for owner
+art direction and refinement, not a mandatory manual step for each asset:
 
 | Stage | Owner and input | Output and acceptance |
 | --- | --- | --- |
 | Select | Designer/Kepler: exact World base, pinned DSPACE catalog, missing coverage and current milestone | One bounded asset brief. Define what player's interaction it supports and what is out of scope. |
-| Author | Designer/Skydive: hydrated editable source or new original family, naming and scale contract | Reviewable .blend in an isolated branch, original materials/textures, dimensions, named roots, anchors and proxy shapes; authoring preview and known limitations. Do not commit or push from the visual session. |
+| Author | Kepler (cloud procedural first pass); maintainer/Skydive optionally refines: hydrated editable source or new original family, naming and scale contract | Reviewable .blend in an isolated branch, original materials/textures, dimensions, named roots, anchors and proxy shapes; authoring preview and known limitations. Do not commit or push from the visual session. |
 | Qualify | Kepler/contributor: exact source, brief, exporter | Cold-open and export; pin hashes/settings; inspect runtime GLB, manifest and genuine browser screenshots; compare visuals to authoring preview, check performance and named contract. Reject missing data rather than inventing a mapping. |
 | Review | Contributor + reviewer: evidence and narrow diff | Version/changelog when warranted, LFS proof, tests, exact-hosted CI and fresh review. Return any art defect to the same editable source. |
 | Accept | Maintainer: qualified PR | Only the maintainer merges; then verify cold clone, published source/runtime coordinates and changelog receipt. No DSPACE integration/deployment follows automatically. |
@@ -23,7 +24,12 @@ procedural first pass:
 Keep the asset brief, open questions, authoring evidence and acceptance receipt together. The
 handoff includes the actual branch, base and asset paths; a screenshot is evidence of appearance,
 not a substitute for a source file or a test. Keep tasks independently reviewable and work in
-parallel only where their asset families and manifests do not overlap.
+parallel only where their asset families and manifests do not overlap. Batch independent
+asset-family briefs by canonical coverage and reuse common procedural components; each
+asset still receives its own editable source, provenance, manifest and qualification evidence.
+Do not treat automated generation of hundreds of models as acceptance of hundreds of models.
+Use Skydive or human Blender review where useful for art direction, refinement or gaps; return
+the edited source to the same cold-export and validation loop.
 
 ## Reusable brief and coverage
 
@@ -96,7 +102,9 @@ prescribed here.
    `configure-charge-controller-profile` and `harvest-200Wh-portable`; no wiring diagrams,
    voltages, connection sequence or real electrical instructions are part of this art task.
 
-These are priority design targets, not completed models. Check every other canonical reward,
+Eventual full 1:1 parity covers all canonical items, quests, processes and implied machines;
+the MVP is limited to exact parity for these three prerequisite-valid quests and their
+dependencies. These are priority design targets, not completed models. Check every other canonical reward,
 process dependency and implied machine for the vertical slice in the coverage report; a missing
 model is a gap, not permission to change the quest or invent another item. The tutorial smart
 plug is the first full end-to-end proof before expanding the set.
@@ -131,15 +139,20 @@ inventory transaction triggered by a collision. Decorative props do not become o
 For tangible creation, the host creates a stable instance (or batch-to-instance mapping) once
 and records a pending or accepted module-local placement. The renderer chooses a deterministic
 candidate in an appropriate free floor/surface region, materializes collision proxies, settles
-before the first visible frame, checks support, bounds and lack of penetration, and submits an
-accepted placement to the host. Use deterministic ordering for simultaneous creations. If
-settling fails or all spots are occupied, preserve the resource and select an explicit safe
-staging/overflow surface or pending-placement state; never overlap, lose, duplicate or silently
+privately before presentation, checks support, bounds and lack of penetration, and submits a
+proposed settled transform with bounded validation evidence. The proposal is not accepted
+ownership or an authoritative location. The host checks the current state revision, target
+module, instance identity, idempotency and placement constraints, then accepts and stores the
+canonical placement or rejects the proposal without changing ownership or existing placements.
+Only render the confirmed stored placement; never show a speculative placement as accepted.
+Use deterministic ordering for simultaneous creations. If settling fails, a proposal is stale,
+or all spots are occupied, preserve the resource and propose an explicit safe staging/overflow
+surface or leave it pending under host authority; never overlap, lose, duplicate or silently
 move existing objects. Text-only users still have their inventory; reconciliation occurs when
 the immersive view is ready. On reload use the stored host-approved placement, not new random
 spawns. Currency, records, measurements and other nonphysical entities have an appropriate
 UI/display rather than fabricated volume. These are required future runtime semantics, not
-claims that a physics engine already exists.
+claims that a physics engine or host placement contract already exists.
 
 ## Manifest, export and qualification receipt
 
@@ -306,6 +319,12 @@ verification, browser qualification, tests, version/changelog work and review.
   same shared lock, manifest or release entry; refresh against the actual base if needed.
 - Brief, source links, original assets/provenance, editable source and runtime coordinate
   match; evidence reflects actual scope; coverage and unresolved placeholders documented.
+- For visual changes, embed or link genuine browser screenshots in the PR description with
+  captions/description identifying the changed state. Include a short actual browser video
+  or clip when motion, transitions or input are material and capture is feasible; provide
+  accessible descriptive text or screenshot sequences as alternatives. Never label an
+  authoring render as browser evidence. Keep existing changelog screenshot/version gates;
+  docs-only changes need no unnecessary capture.
 - Local applicable checks pass. Open a narrowly scoped PR and request fresh reviews after
   initial focused checks; hosted Actions and AI reviews may proceed concurrently. Draft/ready
   is not merge-ready. Report environmental blocks, not fabricated passes.
