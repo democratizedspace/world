@@ -12,6 +12,12 @@
       "title": "Rendering techniques reference",
       "path": "rendering-techniques-reference.md",
       "status": "proposed"
+    },
+    {
+      "id": "asset-production-workflow",
+      "title": "Visual asset production workflow",
+      "path": "asset-production-workflow.md",
+      "status": "proposed"
     }
   ]
 }
