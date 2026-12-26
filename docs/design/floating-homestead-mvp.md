@@ -80,6 +80,28 @@ a compatible fallback until the new path is accepted. Never destroy a prior prof
 because a 3D equivalent is not yet available. Standalone World uses synthetic fixtures only; the
 host owns persistence and account permissions.
 
+### Future narrative reveal (post-MVP)
+
+After character creation, the player wakes in an ordinary, cozy room. Give them time to
+acclimate and explore adjoining modules without revealing the larger setting in an opening
+cinematic. The first ocean reveal is player-initiated: when the player opens the front door
+or garage door, let the threshold view establish that the home is surrounded by ocean. A
+future optional short cinematic may then pull back from that door to reveal the floating
+homestead. Do not spoil the discovery with an earlier exterior or aerial establishing shot.
+
+Apply spoiler-free framing to the future playable onboarding: starting camera, room/window
+sightlines and player-facing text should not disclose the ocean before the threshold. An
+ordinary static horizon view and accessible text at the door can communicate the discovery
+without a cinematic. Skipping the cinematic or using reduced motion reaches the same state
+without mutating host gameplay progress. The canonical garage tutorial and dChat dialogue
+remain independent: neither the cinematic nor its skip is a new quest prerequisite.
+
+This is a future narrative/cinematics beat, not an additional MVP acceptance requirement.
+It does not change current starter inspection art or its controls, character creation or quest
+mechanics; it also does not hide technical design documentation or changelog evidence. See
+the [visual asset production workflow](asset-production-workflow.md#future-cinematics-post-mvp)
+for authoring and acceptance guidance.
+
 ## Starting homestead
 
 The starter home is already built. It is not a claim that the player has fabricated its entire
