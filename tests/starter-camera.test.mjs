@@ -16,3 +16,23 @@ test('zoom bounds, mobile framing, orbit and pan are physically distinct',()=>{
   near(quarterTurn(god,1).yaw-god.yaw,Math.PI/2);
   assert.ok(cameraFrame(start,.5).height>cameraFrame(start,2).height);
 });
+
+test('God View converts screen drag to world pan at every quarter-turn and zoom',()=>{
+  const base=setMode(defaults(),'god');
+  const scale=.018;
+  function projected(state,next){
+    const dx=next.x-state.x,dz=next.z-state.z,c=Math.cos(state.yaw),s=Math.sin(state.yaw);
+    return [dx*c-dz*s,(-dx*s-dz*c)*Math.sin(state.pitch)];
+  }
+  for(let i=0;i<4;i++){
+    const state={...base,yaw:base.yaw+i*Math.PI/2};
+    const horizontal=projected(state,orbit(state,20,0,scale));
+    near(horizontal[0],-20*scale);near(horizontal[1],0);
+    const vertical=projected(state,orbit(state,0,20,scale));
+    near(vertical[0],0);near(vertical[1],20*scale);
+    const diagonal=projected(state,orbit(state,20,-10,scale));
+    near(diagonal[0],-20*scale);near(diagonal[1],-10*scale);
+  }
+  near(Math.hypot(orbit({...base,zoom:2},10,0).x,orbit({...base,zoom:2},10,0).z),.045);
+  assert.ok(Math.abs(orbit(base,1e6,1e6,scale).x)<=2.5);
+});

@@ -8,8 +8,16 @@ export function setMode(state,mode){
   return {...state,mode,yaw:mode==='god'?Math.round((state.yaw-Math.PI/4)/(Math.PI/2))*Math.PI/2+Math.PI/4:state.yaw,
     pitch:mode==='god'?godPitch:clamp(state.pitch,.22,1.2)};
 }
-export function orbit(state,dx,dy){
-  if(state.mode==='god')return {...state,x:clamp(state.x-dx*.009,-2.5,2.5),z:clamp(state.z-dy*.009,-2.5,2.5)};
+export function orbit(state,dx,dy,metersPerPixel=.009/state.zoom){
+  if(state.mode==='god'){
+    // A drag moves the scene with the pointer. Transform screen right
+    // and projected ground-up into world X/Z before applying pan bounds.
+    // Ground motion along screen vertical is foreshortened by sin(pitch).
+    const right=dx*metersPerPixel,away=dy*metersPerPixel/Math.sin(state.pitch);
+    const c=Math.cos(state.yaw),s=Math.sin(state.yaw);
+    return {...state,x:clamp(state.x-right*c-away*s,-2.5,2.5),
+      z:clamp(state.z+right*s-away*c,-2.5,2.5)};
+  }
   return {...state,yaw:state.yaw-dx*.008,pitch:clamp(state.pitch+dy*.008,.22,1.2)};
 }
 export function zoom(state,factor){

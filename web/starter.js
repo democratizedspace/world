@@ -74,20 +74,25 @@ try {
   document.querySelector('#in').onclick=()=>apply(zoom(destination,1.15));
   document.querySelector('#out').onclick=()=>apply(zoom(destination,1/1.15));
   document.querySelector('#reset').onclick=reset;
+  const drag=(dx,dy)=>{
+    const w=viewport.clientWidth,h=viewport.clientHeight;
+    const scale= w&&h ? cameraFrame(destination,w/h).height/h : undefined;
+    apply(orbit(destination,dx,dy,scale));
+  };
   const pointers=new Map();
   const distance=()=>{const [a,b]=pointers.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0;};
   viewport.addEventListener('pointerdown',e=>{viewport.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});});
   viewport.addEventListener('pointermove',e=>{
     if(!pointers.has(e.pointerId))return;
     const previous=pointers.get(e.pointerId),d=distance();pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(pointers.size===1)apply(orbit(destination,e.clientX-previous.x,e.clientY-previous.y));
+    if(pointers.size===1)drag(e.clientX-previous.x,e.clientY-previous.y);
     else if(pointers.size===2&&d>2)apply(zoom(destination,distance()/d));
   });
   for(const type of ['pointerup','pointercancel','lostpointercapture'])viewport.addEventListener(type,e=>pointers.delete(e.pointerId));
   viewport.addEventListener('wheel',e=>{e.preventDefault();apply(zoom(destination,Math.exp(-e.deltaY*.001)));},{passive:false});
   viewport.addEventListener('keydown',e=>{
-    const actions={ArrowLeft:()=>apply(orbit(destination,-15,0)),ArrowRight:()=>apply(orbit(destination,15,0)),
-      ArrowUp:()=>apply(orbit(destination,0,-15)),ArrowDown:()=>apply(orbit(destination,0,15)),
+    const actions={ArrowLeft:()=>drag(-15,0),ArrowRight:()=>drag(15,0),
+      ArrowUp:()=>drag(0,-15),ArrowDown:()=>drag(0,15),
       '+':()=>apply(zoom(destination,1.15)),'=':()=>apply(zoom(destination,1.15)),'-':()=>apply(zoom(destination,1/1.15)),
       v:()=>switchMode(destination.mode==='god'?'orbit':'god'),r:reset};
     if(actions[e.key]){e.preventDefault();actions[e.key]();}

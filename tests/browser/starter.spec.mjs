@@ -43,3 +43,29 @@ test('real multitouch pinch changes camera zoom in mobile context',async({browse
     await expect.poll(async()=>Number(await status.getAttribute('data-zoom'))).toBeGreaterThan(1.1);
   }finally{await context.close();}
 });
+
+test('God View pan remains screen-relative after two quarter turns',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/starter');const status=page.locator('#status');
+  await expect(status).toHaveAttribute('data-state','ready');
+  await page.getByRole('button',{name:'God View'}).click();
+  const box=await page.locator('#viewport').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+  async function projectedDrag(dx,dy,keyboard=false){
+    const yaw=Number(await status.getAttribute('data-yaw'));
+    const before=(await status.getAttribute('data-pan')).split(',').map(Number);
+    if(keyboard){await page.locator('#viewport').focus();await page.keyboard.press('ArrowRight');}
+    else{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy);await page.mouse.up();}
+    const after=(await status.getAttribute('data-pan')).split(',').map(Number);
+    const px=after[0]-before[0],pz=after[1]-before[1];
+    return [px*Math.cos(yaw)-pz*Math.sin(yaw),-px*Math.sin(yaw)-pz*Math.cos(yaw)];
+  }
+  for(let turn=0;turn<2;turn++){
+    const horizontal=await projectedDrag(25,0);
+    expect(horizontal[0]).toBeLessThan(-.1);expect(Math.abs(horizontal[1])).toBeLessThan(.005);
+    const vertical=await projectedDrag(0,20);
+    expect(vertical[1]).toBeGreaterThan(.1);expect(Math.abs(vertical[0])).toBeLessThan(.005);
+    const keyboard=await projectedDrag(0,0,true);
+    expect(keyboard[0]).toBeLessThan(-.1);expect(Math.abs(keyboard[1])).toBeLessThan(.005);
+    await page.getByRole('button',{name:'Turn camera 90 degrees'}).click();
+    await page.getByRole('button',{name:'Turn camera 90 degrees'}).click();
+  }
+});
