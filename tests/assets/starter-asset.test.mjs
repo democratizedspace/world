@@ -14,6 +14,7 @@ const near=(a,b)=>assert.ok(Math.abs(a-b)<.0001,String(a)+' != '+b);
 const vector=(a,b)=>a.forEach((n,i)=>near(n,b[i]));
 test('exact approved GLB, mesh/PBR counts and triangle count',()=>{
   assert.equal(createHash('sha256').update(bytes).digest('hex'),manifest.glbSha256);
+  assert.deepEqual(bytes,readFileSync(manifest.runtime),'Tracked runtime GLB must match cold export byte-for-byte');
   assert.equal(entries.length,manifest.meshCount);
   assert.equal(gltf.parser.json.materials.length,manifest.materialCount);
   let triangles=0;

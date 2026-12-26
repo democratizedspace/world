@@ -186,8 +186,9 @@ npm run serve
 
 For local preparation before remote LFS qualification, point
 `WORLD_STARTER_BLEND` at the exact hydrated original file in private scratch.
-The build rejects a pointer or digest mismatch. Never commit generated GLBs,
-Blender backup files, or an unverified remote LFS pointer. The actual GitHub
+The build rejects a pointer or digest mismatch. The single designated, digest-pinned runtime GLB in `assets/runtime/` is tracked
+for downstream rendering; cold export must match it byte-for-byte. Never commit
+transient generated GLBs, Blender backups, or an unverified remote LFS pointer. The actual GitHub
 fixture upload/cold authenticated clone gate remains distinct from local LFS
 proof. Capture additional genuine browser screenshots into *new* paths with
 `npm run capture:starter -- --output docs/images/unique-name.png` (or add
