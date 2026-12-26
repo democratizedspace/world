@@ -25,6 +25,7 @@ try {
   const blended=new THREE.PerspectiveCamera(45,1,.1,120);
   let savedOrbit=defaults(),destination=defaults(),pose=framePose(destination,destination,1),animation=null,raf=null;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let sampledInitialFrame=false;
   const draw=()=>{
     const w=viewport.clientWidth,h=viewport.clientHeight;
     if(!w||!h)return;
@@ -39,10 +40,15 @@ try {
     }
     camera.position.set(...frame.position);camera.lookAt(...frame.target);renderer.render(scene,camera);
     status.dataset.drawnTriangles=String(renderer.info.render.triangles);
-    const gl=renderer.getContext(),pixels=new Uint8Array(4);
-    gl.readPixels(Math.floor(gl.drawingBufferWidth/2),Math.floor(gl.drawingBufferHeight/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
-    status.dataset.centerPixel=pixels.join(',');
-    gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixels);status.dataset.backgroundPixel=pixels.join(',');
+    // Initial browser proof only: synchronous readPixels stalls the GPU.
+    // Retain the first-render evidence but never sample interactive frames.
+    if(!sampledInitialFrame){
+      const gl=renderer.getContext(),pixels=new Uint8Array(4);
+      gl.readPixels(Math.floor(gl.drawingBufferWidth/2),Math.floor(gl.drawingBufferHeight/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+      status.dataset.centerPixel=pixels.join(',');
+      gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixels);status.dataset.backgroundPixel=pixels.join(',');
+      sampledInitialFrame=true;
+    }
     status.dataset.projection=camera===blended?'transition':camera===orthographic?'orthographic':'perspective';
     status.dataset.zoom=pose.zoom.toFixed(3);status.dataset.yaw=pose.yaw.toFixed(4);
     status.dataset.pan=pose.x.toFixed(3)+','+pose.z.toFixed(3);

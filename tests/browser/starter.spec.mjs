@@ -69,3 +69,33 @@ test('God View pan remains screen-relative after two quarter turns',async({page}
     await page.getByRole('button',{name:'Turn camera 90 degrees'}).click();
   }
 });
+
+test('initial pixel proof samples only once while real camera renders continue',async({page})=>{
+  await page.addInitScript(()=>{
+    window.__starterReadPixels=0;
+    for(const ctor of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){
+      const proto=ctor?.prototype;
+      if(!proto||!Object.hasOwn(proto,'readPixels'))continue;
+      const original=proto.readPixels;
+      proto.readPixels=function(...args){window.__starterReadPixels++;return original.apply(this,args);};
+    }
+  });
+  await page.goto('/starter');const status=page.locator('#status'),canvas=page.locator('canvas');
+  await expect(status).toHaveAttribute('data-state','ready');
+  const center=await status.getAttribute('data-center-pixel'),background=await status.getAttribute('data-background-pixel');
+  expect(center).not.toBe(background);
+  expect(await page.evaluate(()=>window.__starterReadPixels)).toBe(2);
+  const first=await canvas.screenshot();
+  await page.getByRole('button',{name:'God View'}).click();
+  await expect(status).toHaveAttribute('data-projection','orthographic');
+  await page.getByRole('button',{name:'Zoom in'}).click();
+  await expect(status).toHaveAttribute('data-zoom','1.150');
+  await page.locator('#viewport').focus();await page.keyboard.press('ArrowRight');
+  await expect(status).not.toHaveAttribute('data-pan','0.000,0.000');
+  const later=await canvas.screenshot();
+  expect(later.equals(first)).toBe(false);
+  await expect(status).toHaveAttribute('data-drawn-triangles','35980');
+  await expect(status).toHaveAttribute('data-center-pixel',center);
+  await expect(status).toHaveAttribute('data-background-pixel',background);
+  expect(await page.evaluate(()=>window.__starterReadPixels)).toBe(2);
+});
