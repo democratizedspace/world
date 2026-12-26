@@ -48,5 +48,22 @@ jobs:
       - run: npm run test:lfs
       - run: npm run build:starter
       - run: npm run test:starter-asset
+      - uses: actions/checkout@v6
+        with:
+          repository: democratizedspace/dspace
+          ref: f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282
+          path: .build/dspace-catalog
+          persist-credentials: false
+          lfs: false
+      - run: npm run test:item-families
+      - run: npm run build:item-families
+      - run: >-
+          npm run qualify:item-families -- --catalog .build/dspace-catalog
+          assets/manifests/wall-outlet.json
+          assets/manifests/battery-pack-200wh.json
+          assets/manifests/portable-solar-panel.json
+          assets/manifests/solar-charge-controller.json
+          assets/manifests/small-solar-enclosure.json
+          assets/manifests/fused-cable-kit.json
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser

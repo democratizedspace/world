@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "assetId": "wall-outlet",
+  "assetVersion": "0.3.0",
+  "mapping": {
+    "kind": "implied-fixture",
+    "canonicalId": null,
+    "dspaceRevision": "f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282",
+    "definition": {
+      "kind": "process",
+      "id": "outlet-dWatt-1e3",
+      "path": "frontend/src/pages/processes/base.json",
+      "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/processes/base.json"
+    },
+    "usage": [
+      {
+        "kind": "process",
+        "id": "outlet-dWatt-1e3",
+        "path": "frontend/src/pages/processes/base.json",
+        "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/processes/base.json"
+      }
+    ]
+  },
+  "provenance": {
+    "authorOrTool": "Original procedural Blender art by Kepler",
+    "rights": "Original art, MIT on repository acceptance; no photo pixels or third-party textures",
+    "textureSources": []
+  },
+  "source": {
+    "path": "assets/blender/wall-outlet.blend",
+    "sha256": "90f0654c25034cfc9e257fa498a8acde5101f1138e6c2da8982122ae92db383e",
+    "authoringBlenderVersion": "4.3.2",
+    "generator": {
+      "path": "scripts/blender/generate-energy-family-a.py",
+      "sha256": "a68b72d62f0e2867195b8408e47a82b021bdf9d26e3f041280faa1247c08f94c"
+    }
+  },
+  "export": {
+    "blenderVersion": "5.2.2",
+    "exporter": {
+      "path": "scripts/blender/export-item-family.py",
+      "sha256": "6c482958a5f6531c7fa9367921a3fd56b9021c33f6c158b3052257a14d79488f"
+    },
+    "runtimeCollection": "01 Runtime geometry",
+    "anchorCollection": "02 Export anchors",
+    "root": "wall-outlet-root",
+    "uvPolicy": "omit-unused"
+  },
+  "geometry": {
+    "units": "meter",
+    "coordinateSystem": "glTF Y-up",
+    "variants": [
+      {
+        "id": "default",
+        "runtime": {
+          "path": "assets/runtime/wall-outlet-default.glb",
+          "sha256": "f867f70f5d60f42a7594f10cbf0cae6691bb844b9ade7a3e57e7c9b59c139e73"
+        },
+        "dimensions": [
+          0.07800000160932541,
+          0.12800000607967377,
+          0.02190000118984432
+        ],
+        "bounds": {
+          "min": [
+            -0.039000000804662704,
+            -0.06400000303983688,
+            0
+          ],
+          "max": [
+            0.039000000804662704,
+            0.06400000303983688,
+            0.02190000118984432
+          ]
+        },
+        "pivot": {
+          "kind": "attachment",
+          "anchor": "wall-attachment"
+        },
+        "anchors": [
+          {
+            "name": "wall-outlet-root",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "purpose": "Visual wall outlet root reference"
+          },
+          {
+            "name": "wall-attachment",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "purpose": "Visual wall attachment reference"
+          },
+          {
+            "name": "socket-upper-visual",
+            "position": [
+              0,
+              0.026,
+              0.022
+            ],
+            "purpose": "Visual socket upper visual reference"
+          },
+          {
+            "name": "socket-lower-visual",
+            "position": [
+              0,
+              -0.026,
+              0.022
+            ],
+            "purpose": "Visual socket lower visual reference"
+          }
+        ],
+        "proxy": {
+          "name": "static-wall-fixture-proxy",
+          "body": "static",
+          "shape": "box",
+          "min": [
+            -0.039000000804662704,
+            -0.06400000303983688,
+            0
+          ],
+          "max": [
+            0.039000000804662704,
+            0.06400000303983688,
+            0.02199999988079071
+          ]
+        },
+        "counts": {
+          "meshes": 11,
+          "materials": 4,
+          "triangles": 1716,
+          "bytes": 59496
+        }
+      }
+    ]
+  },
+  "evidence": {
+    "limitations": "Fixed wall-mount fixture. Two symbolic socket attachment anchors; actual smart-plug fit and host validation not yet checked. Conservative box proxy metadata only; no host gameplay, physics simulation, electrical function or fit qualification.",
+    "screenshots": [
+      {
+        "path": "docs/images/wall-outlet-default-v0.3.0.png",
+        "caption": "Actual World v0.3.0 Three.js inspection of wall outlet (default) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
+        "sha256": "c20b220a6c8c8f79cdf8b5dd2a7961a058a846fd01114a1856bfa9cc6cd83313"
+      }
+    ]
+  }
+}

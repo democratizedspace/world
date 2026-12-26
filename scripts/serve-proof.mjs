@@ -1,10 +1,15 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
+import {itemVariants} from '../web/item-catalog.mjs';
 
 const allowed = new Map([
   ['/', 'web/index.html'],
   ['/starter', 'web/starter.html'],
+  ['/items', 'web/items.html'],
+  ['/web/items.js', 'web/items.js'],
+  ['/web/item-catalog.mjs', 'web/item-catalog.mjs'],
+  ...itemVariants.flatMap(v=>[[`/${v.manifest}`,v.manifest],[`/${v.runtime}`,v.runtime]]),
   ['/web/starter.js', 'web/starter.js'],
   ['/web/starter-camera.mjs', 'web/starter-camera.mjs'],
   ['/.build/floating_homestead.glb', '.build/floating_homestead.glb'],

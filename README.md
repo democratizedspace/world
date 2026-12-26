@@ -202,3 +202,22 @@ fixture upload/cold authenticated clone gate remains distinct from local LFS
 proof. Capture additional genuine browser screenshots into *new* paths with
 `npm run capture:starter -- --output docs/images/unique-name.png` (or add
 `--god` before `--output`).
+
+
+## Energy equipment inspection (World 0.3.0)
+
+After the pinned fixture and starter builds, `npm run serve` serves the standalone
+[/items](http://127.0.0.1:4173/items) inspection route. The six original asset
+families represent five catalog items and one implied fixed outlet fixture, with
+seven static visual variants. The closed and open-empty enclosure share one
+canonical item ID and one editable source. All dimensions, anchors, hashes and
+conservative proxy descriptors are in `assets/manifests/`; they are not host
+collision simulation or a live electrical circuit. The smart plug authored by the
+maintainer is intentionally separate until its original source is qualified.
+
+![Actual browser inspection of the first energy equipment asset](docs/images/wall-outlet-default-v0.3.0.png)
+![Actual browser inspection of the open empty portable enclosure](docs/images/small-solar-enclosure-open-empty-v0.3.0.png)
+
+The [structured changelog](docs/changelog.json) contains all seven genuine
+captures. See the [asset workflow](docs/design/asset-production-workflow.md)
+for exact source and export validation, including per-family UV policy.
