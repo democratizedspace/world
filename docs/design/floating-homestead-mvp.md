@@ -13,6 +13,9 @@ use either interface, switch freely, and continue the same inventory, quests and
 It does not create a parallel game economy,
 quest system, inventory, or save format. DSPACE remains the authority for item, process and quest
 definitions and their state.
+The separate [embeddable World integration design](embeddable-world-integration.md) extends
+this presentation contract to selectively mounted views such as a read-only orthographic
+viewport in a text quest page; it does not expand the standalone MVP.
 
 The initial setting is a large modular floating homestead in the Pacific Ocean: an optimistic,
 roughly 2040s solarpunk future in which energy is inexpensive and abundant. This is a fictional
@@ -323,8 +326,10 @@ session or leave an interactive tool executing between discrete tasks.
    this contract is proven.
 6. **Separate DSPACE integration.** After preceding release prerequisites, consume an exact
    version of World from DSPACE, exercise the actual host state and original text-based routes,
-   qualify the avatar migration separately and check the /play surface's compatibility,
-   accessibility, offline/reload, resource accounting and rollback. Do not replace the existing
+   qualify the avatar migration separately and check compatibility across the full /play surface
+   and selectively mounted text-page viewports, accessibility, offline/reload, resource
+   accounting and rollback. See the separate embeddable integration acceptance design above.
+   Do not replace the existing
    avatar until the migration is accepted. Version target remains v3.3 or later.
 
 Keep tested source/asset hashes, commands, browser evidence and limitations near acceptance
