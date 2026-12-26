@@ -32,13 +32,13 @@ if bpy.context.scene.unit_settings.system != 'METRIC' or bpy.context.scene.unit_
 depsgraph = bpy.context.evaluated_depsgraph_get()
 materials = set()
 for obj in bpy.context.selected_objects:
-    for mesh in (obj.data, obj.evaluated_get(depsgraph).data):
-        for material in mesh.materials:
+    for candidate in (obj, obj.evaluated_get(depsgraph)):
+        # Object-linked slots can override the data-linked mesh's materials.
+        # Both are checked, including evaluated slots after modifiers.
+        for material in (*candidate.data.materials, *(slot.material for slot in candidate.material_slots)):
             if material is None:
                 raise RuntimeError("Starter requires explicit scalar PBR materials")
             materials.add(material)
-if len({material.name for material in materials}) != 21:
-    raise RuntimeError("Starter requires exactly 21 scalar PBR materials")
 for material in materials:
     tree = material.node_tree
     if tree is None or sorted(node.type for node in tree.nodes) != ['BSDF_PRINCIPLED', 'OUTPUT_MATERIAL']:
@@ -49,6 +49,8 @@ for material in materials:
         and links[0].to_node.type == 'OUTPUT_MATERIAL' and links[0].to_socket.name == 'Surface'
     ):
         raise RuntimeError(f"Starter requires only scalar PBR links; UV omission unsafe: {material.name}")
+if len({material.name for material in materials}) != 21:
+    raise RuntimeError("Starter requires exactly 21 scalar PBR materials")
 
 output = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 result = bpy.ops.export_scene.gltf(
