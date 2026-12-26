@@ -32,6 +32,9 @@ World will be developed independently and consumed as a versioned dependency by 
 
 ## Asset workflow
 
+See the [visual asset production workflow](docs/design/asset-production-workflow.md) for
+asset briefs, Skydive handoffs, canonical coverage, export and review gates.
+
 1. Model and animate assets in Blender.
 2. Associate each asset with a stable DSPACE entity ID where applicable.
 3. Export optimized GLB assets through a reproducible pipeline.
