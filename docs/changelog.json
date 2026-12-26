@@ -90,7 +90,7 @@
     {
       "id": "release-0.2.1",
       "version": "0.2.1",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "fix",
       "visibility": "visible",
       "title": "Blender 5.2.2 LTS cold-export compatibility",
@@ -109,6 +109,60 @@
           "path": "docs/images/starter-god-blender-522-v0.2.1.png",
           "caption": "Actual World 0.2.1 orthographic God View of the same re-exported starter; meter dimensions and furniture placement are preserved.",
           "sha256": "ba1b0116802ea86987d54a445b9a5edaf7f04ca631b1bf6d77fd5bd4d3227364"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-26T23:27:28Z",
+      "pullRequest": 8,
+      "mergeCommit": "a613f688fc94c68a4b590e7a099d7e6b191d3aed"
+    },
+    {
+      "id": "release-0.3.0",
+      "version": "0.3.0",
+      "state": "unreleased",
+      "kind": "feature",
+      "visibility": "visible",
+      "title": "First physical energy equipment asset families",
+      "changes": [
+        "Add six original metric-scale asset families with seven qualified static GLB variants: wall outlet, battery pack, solar panel, charge controller, fused leads and closed/open-empty portable enclosure.",
+        "Link canonical DSPACE items or implied fixture process to pinned catalog definitions and usage, with measured bounds, pivots, anchors and conservative collision metadata.",
+        "Add standalone Three.js inspection, exact cold export and canonical mapping validation. No new inventory, process rules, physics, connected circuit, quests or gameplay integration. The owner-authored smart plug is not included."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/battery-pack-200wh-default-v0.3.0.png",
+          "caption": "Actual World v0.3.0 Three.js inspection of battery pack 200wh (default) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
+          "sha256": "bf19aa125e09a19cb9a2e1505149e51aecfe24462e07257895c0d527a8bb0cfd"
+        },
+        {
+          "path": "docs/images/fused-cable-kit-default-v0.3.0.png",
+          "caption": "Actual World v0.3.0 Three.js inspection of fused cable kit (default) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
+          "sha256": "f69c1c2da08cd4fb2db6a5ec0abe5e8d2030134db0bde03f4bf7e436ed231d01"
+        },
+        {
+          "path": "docs/images/portable-solar-panel-deployed-v0.3.0.png",
+          "caption": "Actual World v0.3.0 Three.js inspection of portable solar panel (deployed) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
+          "sha256": "87bd292f1b85415d5d5bd55ebc01f10f7ff23d3cabb98e2617441a9a8c63e083"
+        },
+        {
+          "path": "docs/images/small-solar-enclosure-closed-v0.3.0.png",
+          "caption": "Actual World v0.3.0 Three.js inspection of small solar enclosure (closed) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
+          "sha256": "9121df4b897bd1676728dde0ccad275739a5d90281014ca9a163fa2aff27e095"
+        },
+        {
+          "path": "docs/images/small-solar-enclosure-open-empty-v0.3.0.png",
+          "caption": "Actual World v0.3.0 Three.js inspection of small solar enclosure (open empty) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
+          "sha256": "1c934de4917b625118b09abab2ed3c62d7b1d5bdb5c12a3dcd4ec56a270023c4"
+        },
+        {
+          "path": "docs/images/solar-charge-controller-default-v0.3.0.png",
+          "caption": "Actual World v0.3.0 Three.js inspection of solar charge controller (default) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
+          "sha256": "3154527a787d29c904705f4cf1523a871ddfa34d56a6416471cd866a75755e68"
+        },
+        {
+          "path": "docs/images/wall-outlet-default-v0.3.0.png",
+          "caption": "Actual World v0.3.0 Three.js inspection of wall outlet (default) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
+          "sha256": "c20b220a6c8c8f79cdf8b5dd2a7961a058a846fd01114a1856bfa9cc6cd83313"
         }
       ],
       "noScreenshotReason": null,

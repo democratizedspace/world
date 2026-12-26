@@ -333,3 +333,100 @@ verification, browser qualification, tests, version/changelog work and review.
 - After merge verify actual receipt and cold source/runtime readback. Update the milestone
   with the verified artifact and remaining integration gaps. DSPACE package integration,
   gameplay/host validation, avatar migration and deployment remain separate approvals.
+
+### Initial physical-family qualification scaffold (static assets only)
+
+The initial local tooling deliberately keeps the starter module manifest and exporter intact.
+The item-family schema v1 is implemented separately in
+`scripts/validate-item-family.mjs`. It covers physical catalog items and process-cited
+implied fixtures only. Scenery, presentation-only records and gameplay state do not become
+new physical items through this manifest. No host rules, ownership, progression, physics or
+persistence are implemented by this developer tool.
+
+A manifest at `assets/manifests/<asset-id>.json` has these required fields:
+
+- `schemaVersion: 1`, `assetId` (lowercase kebab case), and `assetVersion` (World release
+  coordinate). One physical family maps to one canonical entity; visual variants do not create
+  inventory IDs. A fixture mapping has `canonicalId: null` and a real defining process.
+- `mapping`: `kind` (item/implied-fixture), `canonicalId`, `dspaceRevision`, `definition`
+  and `usage`. Each reference specifies `kind`, exact `id`, repository-relative JSON
+  `path` and exact GitHub blob `url` at that revision. Usage must resolve to a real quest or
+  process and reference the item; implied fixture usage includes the defining process.
+- `provenance`: `authorOrTool`, `rights`, `textureSources` (each name, SHA-256, license,
+  optional repo-relative exact texture source path). The first exporter requires texture data
+  packed in Blender; no external URI is emitted. Packed image bytes are checked against the
+  declared receipt. Original solid-color art records an empty texture list.
+- `source`: `path: assets/blender/<asset-id>.blend`, actual hydrated `sha256`,
+  `authoringBlenderVersion`, optional generator path/digest. A Git LFS pointer is not a source.
+- `export`: `blenderVersion: 5.2.2`, exact `exporter` path/digest
+  (`scripts/blender/export-item-family.py`), `runtimeCollection`, `anchorCollection`, and
+  single named identity `root`. Default `uvPolicy` is `retain`; `omit-unused` is an
+  explicit per-family choice restricted to scalar Principled/Output material graphs (original
+  and evaluated mesh material and object-linked slots), without image dependencies. The exporter verifies no UVs or
+  texture references escaped the guard and never strips UVs from textured art. Editable sources
+  are never rewritten. Export collections contain only direct meshes and named marker empties;
+  studio objects/proxies do not enter runtime.
+- `geometry`: `units: meter`, `coordinateSystem: glTF Y-up`, and `variants`. Each variant
+  specifies a stable `id`, exact `runtime` path/digest at
+  `assets/runtime/<asset-id>-<variant-id>.glb`, `dimensions`, axis-aligned `bounds` min/max,
+  `pivot` (kind floor-contact/attachment plus existing named anchor), `anchors` (name,
+  position, purpose), `proxy` (name, static/dynamic/kinematic body kind, box min/max), and
+  `counts` (meshes, materials, triangles, bytes). Optional `sourcePose` entries rotate
+  declared non-root marker empties using finite unit **Blender-local WXYZ quaternions**, never
+  executable instructions. Render bounds, dimensions and anchor positions are measured from
+  actual GLB vertices in glTF Y-up coordinates, not from descriptive prose. The first scaffold
+  is intentionally limited to static triangle mesh assets and a single conservative box per
+  variant; animated/skinned assets and multipart proxy sets need a separately reviewed contract.
+- `evidence`: explicit `limitations` and real `screenshots` with path, SHA-256 and
+  caption. PNG structural validation is reused from the release-history gate; this cannot
+  independently prove that a screenshot depicts the claimed scene. Capture real browser output
+  and review it visually rather than fabricating screenshots.
+
+Qualification is deliberately offline against an existing DSPACE Git object at the supported
+pinned catalog SHA (`f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282`). It reads exact Git blobs,
+not mutable working-tree JSON or the network. Advance the supported catalog pin deliberately
+when qualifying a newer DSPACE release. The test catalog is synthetic, injected only inside
+fixture tests; no synthetic identity may become a real manifest. The CLI requires real files
+and a known catalog commit, fails on unknown keys/missing/duplicate identities, and validates
+actual hydrated source and GLB digests plus shape/bounds/anchors and proxy coverage:
+
+```sh
+# Run after the repository's 5.2.2 migration, with an actual pinned binary.
+BLENDER_BIN=/absolute/path/to/blender node --test tests/assets/item-family-export.test.mjs
+
+# Use the existing checked-out exact DSPACE catalog, not a network fetch or fake item list.
+node scripts/qualify-item-families.mjs --catalog /path/to/dspace \
+  assets/manifests/<asset-id>.json
+
+# Run from a reviewed hydrated source, using a fresh output path each time.
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+  assets/blender/<asset-id>.blend --python scripts/blender/export-item-family.py -- \
+  assets/manifests/<asset-id>.json <variant-id> /fresh/output.glb
+```
+
+For an actual asset feature, run at least three independent cold exports and compare exact
+runtime bytes; one matching pair is not conclusive for stochastic UV export defects. The CLI
+checks manifest/runtime consistency, not remote LFS transfer proof or cold-generation receipt.
+Both are separately required before the asset PR can be handed off. The synthetic fixture also
+exercises default UV retention and a genuine packed texture, explicit texture-free omission,
+fail-closed unsafe nodes, missing identities, digest mismatches and collider/anchor/bounds
+violations. The schema and tests do not authorize any first real item assets or change the
+existing World release coordinate by themselves.
+
+
+### First energy-family qualification (World 0.3.0 candidate)
+
+The original 4.3.2 editable sources and authoring generators are retained; they
+are not resaved under 5.2.2. Two historical generator scripts have only their
+extra terminal blank lines removed for the repository whitespace gate. The portable enclosure supersedes the unshipped
+upright cabinet draft; its two rigid states share one source and canonical item
+ID. The historical second-family generator also contains the rejected cabinet
+branch, but no cabinet `.blend` or GLB is shipped. This is equipment inspection,
+not a connected circuit or proof of real-world electrical suitability.
+
+- [Canonical catalog revision](https://github.com/democratizedspace/dspace/tree/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282): all five item IDs and their referenced process/quest IDs are validated against exact source JSON. The outlet cites `outlet-dWatt-1e3` and has no invented item ID.
+- Existing [production-source artwork](https://github.com/democratizedspace/dspace/tree/bfb910201e23119cb26902d8ca6787070150b695/frontend/public/assets) was used only as loose reference: `portable_solar_panel_200w_foldable`, `200wh_lifepo4_battery_pack`, `fused_cable_kit_8awg`, `solar_charge_controller_30a_pwm`, and `small_solar_enclosure` paired JPG/JSON. The reference blobs match the pinned catalog revision, not a claim about currently served production bytes. No photo pixels or prompts are embedded or copied as textures.
+- Retained UVs for the solar family were observed to differ by 96 bytes across nineteen `TEXCOORD_0` accessors with identical GLB JSON. Each of the six scalar-only families explicitly opts into the guarded UV omission policy after effective original/evaluated material graph validation. The generic default still retains UVs, including the packed-texture positive test. Each of seven final runtime variants reproduced exactly in three independent cold exports under the pinned Linux binary.
+- Runtime bounds are computed from **actual transformed POSITION vertices**, not conservative transformed mesh bounding boxes. The solar deployed and open-empty enclosure loose boxes differed by millimeters; conservative physics proxy containment is verified independently. Mounted controller and outlet attachment poses are static metadata; loose controller/drop and folded-panel variants, assembly fit, usable electrical connection, host placement, collision resolution and gameplay remain unqualified.
+- `npm run build:item-families` repeats two cold exports per registered variant and compares both to the tracked GLB digest. `npm run test:item-families` tests positive packed textures, negative slot overrides, pose and manifest contracts. `npm run qualify:item-families -- --catalog <DSPACE checkout> assets/manifests/<family>.json ...` checks actual source, catalog, runtime geometry and image bytes. CI uses a separate read-only checkout of the exact catalog revision. Browser proof is the same `/items` route contributors can inspect locally; every variant must render actual geometry at the declared size.
+- The original maintainer-authored smart plug stays separate until its original editable source is safely hydrated and qualified. No substitute art is introduced.

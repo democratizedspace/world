@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "assetId": "fused-cable-kit",
+  "assetVersion": "0.3.0",
+  "mapping": {
+    "kind": "item",
+    "canonicalId": "0ccc4a37-b719-4f7c-ba73-9e4becdcd778",
+    "dspaceRevision": "f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282",
+    "definition": {
+      "kind": "item",
+      "id": "0ccc4a37-b719-4f7c-ba73-9e4becdcd778",
+      "path": "frontend/src/pages/inventory/json/items/misc.json",
+      "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/inventory/json/items/misc.json"
+    },
+    "usage": [
+      {
+        "kind": "quest",
+        "id": "energy/charge-controller-setup",
+        "path": "frontend/src/pages/quests/json/energy/charge-controller-setup.json",
+        "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/quests/json/energy/charge-controller-setup.json"
+      },
+      {
+        "kind": "process",
+        "id": "wire-portable-solar-kit",
+        "path": "frontend/src/pages/processes/base.json",
+        "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/processes/base.json"
+      }
+    ]
+  },
+  "provenance": {
+    "authorOrTool": "Original procedural Blender art by Kepler",
+    "rights": "Original art, MIT on repository acceptance; no photo pixels or third-party textures",
+    "textureSources": []
+  },
+  "source": {
+    "path": "assets/blender/fused-cable-kit.blend",
+    "sha256": "744ac3113cbf1417770d2a511d1f9633a2b2b76d503452105d2567224c7e2217",
+    "authoringBlenderVersion": "4.3.2",
+    "generator": {
+      "path": "scripts/blender/generate-energy-family-b.py",
+      "sha256": "8ce01505b7ced9a0cc70ecb7e0f598492a33faf22ca74791d5a7f1a2e477f4d0"
+    }
+  },
+  "export": {
+    "blenderVersion": "5.2.2",
+    "exporter": {
+      "path": "scripts/blender/export-item-family.py",
+      "sha256": "6c482958a5f6531c7fa9367921a3fd56b9021c33f6c158b3052257a14d79488f"
+    },
+    "runtimeCollection": "01 Runtime geometry",
+    "anchorCollection": "02 Export anchors",
+    "root": "fused-cable-kit-root",
+    "uvPolicy": "omit-unused"
+  },
+  "geometry": {
+    "units": "meter",
+    "coordinateSystem": "glTF Y-up",
+    "variants": [
+      {
+        "id": "default",
+        "runtime": {
+          "path": "assets/runtime/fused-cable-kit-default.glb",
+          "sha256": "eb4a3b714a040b27062f4631feb0d3a283ef321922a89b6a8ecff78725c92be1"
+        },
+        "dimensions": [
+          0.3968000039458275,
+          0.03200000151991844,
+          0.2055877335369587
+        ],
+        "bounds": {
+          "min": [
+            -0.18940000608563423,
+            0,
+            -0.14149999991059303
+          ],
+          "max": [
+            0.20739999786019325,
+            0.03200000151991844,
+            0.06408773362636566
+          ]
+        },
+        "pivot": {
+          "kind": "floor-contact",
+          "anchor": "floor-contact"
+        },
+        "anchors": [
+          {
+            "name": "fused-cable-kit-root",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "purpose": "Visual fused cable kit root reference"
+          },
+          {
+            "name": "floor-contact",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "purpose": "Visual floor contact reference"
+          },
+          {
+            "name": "kit-inspection",
+            "position": [
+              0,
+              0.035,
+              0
+            ],
+            "purpose": "Visual kit inspection reference"
+          }
+        ],
+        "proxy": {
+          "name": "loosely-bundled-kit-proxy",
+          "body": "dynamic",
+          "shape": "box",
+          "min": [
+            -0.2150000035762787,
+            0,
+            -0.14800000190734863
+          ],
+          "max": [
+            0.2150000035762787,
+            0.03799999877810478,
+            0.0820000022649765
+          ]
+        },
+        "counts": {
+          "meshes": 17,
+          "materials": 4,
+          "triangles": 6694,
+          "bytes": 188232
+        }
+      }
+    ]
+  },
+  "evidence": {
+    "limitations": "Two separately coiled leads with ring-shaped ends and closed holder, no connected circuit, functional wiring instructions or engineering specification. Conservative box proxy metadata only; no host gameplay, physics simulation, electrical function or fit qualification.",
+    "screenshots": [
+      {
+        "path": "docs/images/fused-cable-kit-default-v0.3.0.png",
+        "caption": "Actual World v0.3.0 Three.js inspection of fused cable kit (default) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
+        "sha256": "f69c1c2da08cd4fb2db6a5ec0abe5e8d2030134db0bde03f4bf7e436ed231d01"
+      }
+    ]
+  }
+}

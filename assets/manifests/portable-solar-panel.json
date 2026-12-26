@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "assetId": "portable-solar-panel",
+  "assetVersion": "0.3.0",
+  "mapping": {
+    "kind": "item",
+    "canonicalId": "02b32152-a7b2-458e-9643-7b754c722165",
+    "dspaceRevision": "f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282",
+    "definition": {
+      "kind": "item",
+      "id": "02b32152-a7b2-458e-9643-7b754c722165",
+      "path": "frontend/src/pages/inventory/json/items/misc.json",
+      "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/inventory/json/items/misc.json"
+    },
+    "usage": [
+      {
+        "kind": "quest",
+        "id": "energy/solar",
+        "path": "frontend/src/pages/quests/json/energy/solar.json",
+        "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/quests/json/energy/solar.json"
+      },
+      {
+        "kind": "quest",
+        "id": "energy/charge-controller-setup",
+        "path": "frontend/src/pages/quests/json/energy/charge-controller-setup.json",
+        "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/quests/json/energy/charge-controller-setup.json"
+      },
+      {
+        "kind": "process",
+        "id": "setup-solar-enclosure-200Wh",
+        "path": "frontend/src/pages/processes/base.json",
+        "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/processes/base.json"
+      },
+      {
+        "kind": "process",
+        "id": "wire-portable-solar-kit",
+        "path": "frontend/src/pages/processes/base.json",
+        "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/processes/base.json"
+      }
+    ]
+  },
+  "provenance": {
+    "authorOrTool": "Original procedural Blender art by Kepler",
+    "rights": "Original art, MIT on repository acceptance; no photo pixels or third-party textures",
+    "textureSources": []
+  },
+  "source": {
+    "path": "assets/blender/portable-solar-panel.blend",
+    "sha256": "5ecf5e67b1f11d8c51df1ed335d5815e88d026f9574cfb5ec3b7628327f6c4fe",
+    "authoringBlenderVersion": "4.3.2",
+    "generator": {
+      "path": "scripts/blender/generate-energy-family-a.py",
+      "sha256": "a68b72d62f0e2867195b8408e47a82b021bdf9d26e3f041280faa1247c08f94c"
+    }
+  },
+  "export": {
+    "blenderVersion": "5.2.2",
+    "exporter": {
+      "path": "scripts/blender/export-item-family.py",
+      "sha256": "6c482958a5f6531c7fa9367921a3fd56b9021c33f6c158b3052257a14d79488f"
+    },
+    "runtimeCollection": "01 Runtime geometry",
+    "anchorCollection": "02 Export anchors",
+    "root": "portable-solar-panel-root",
+    "uvPolicy": "omit-unused"
+  },
+  "geometry": {
+    "units": "meter",
+    "coordinateSystem": "glTF Y-up",
+    "variants": [
+      {
+        "id": "deployed",
+        "runtime": {
+          "path": "assets/runtime/portable-solar-panel-deployed.glb",
+          "sha256": "a45aab9c7432efd90bd5183247c1e8ae781ea8a1641da0fa4b8babd030bbb4d3"
+        },
+        "dimensions": [
+          1.2200000286102295,
+          0.7099474349551738,
+          0.7137999533049025
+        ],
+        "bounds": {
+          "min": [
+            -0.6100000143051147,
+            0,
+            -0.6824999749660492
+          ],
+          "max": [
+            0.6100000143051147,
+            0.7099474349551738,
+            0.03129997833885339
+          ]
+        },
+        "pivot": {
+          "kind": "floor-contact",
+          "anchor": "floor-contact"
+        },
+        "anchors": [
+          {
+            "name": "portable-solar-panel-root",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "purpose": "Visual portable solar panel root reference"
+          },
+          {
+            "name": "floor-contact",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "purpose": "Visual floor contact reference"
+          },
+          {
+            "name": "visual-hinge-axis",
+            "position": [
+              0,
+              0.35,
+              -0.2
+            ],
+            "purpose": "Visual visual hinge axis reference"
+          },
+          {
+            "name": "visual-grip",
+            "position": [
+              0,
+              0.69,
+              -0.42
+            ],
+            "purpose": "Visual visual grip reference"
+          }
+        ],
+        "proxy": {
+          "name": "dynamic-deployed-bounds-proxy",
+          "body": "dynamic",
+          "shape": "box",
+          "min": [
+            -0.6200000047683716,
+            0,
+            -0.6899999976158142
+          ],
+          "max": [
+            0.6200000047683716,
+            0.7300000190734863,
+            0.04000002145767212
+          ]
+        },
+        "counts": {
+          "meshes": 27,
+          "materials": 6,
+          "triangles": 4788,
+          "bytes": 211028
+        }
+      }
+    ]
+  },
+  "evidence": {
+    "limitations": "Deployed two-leaf foldable panel silhouette; no animation/folded variant or detailed cable kit yet. Conservative box proxy metadata only; no host gameplay, physics simulation, electrical function or fit qualification.",
+    "screenshots": [
+      {
+        "path": "docs/images/portable-solar-panel-deployed-v0.3.0.png",
+        "caption": "Actual World v0.3.0 Three.js inspection of portable solar panel (deployed) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
+        "sha256": "87bd292f1b85415d5d5bd55ebc01f10f7ff23d3cabb98e2617441a9a8c63e083"
+      }
+    ]
+  }
+}

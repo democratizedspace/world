@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "assetId": "solar-charge-controller",
+  "assetVersion": "0.3.0",
+  "mapping": {
+    "kind": "item",
+    "canonicalId": "67a682f8-a8a4-4a14-8806-5ccd3620fd3b",
+    "dspaceRevision": "f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282",
+    "definition": {
+      "kind": "item",
+      "id": "67a682f8-a8a4-4a14-8806-5ccd3620fd3b",
+      "path": "frontend/src/pages/inventory/json/items/misc.json",
+      "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/inventory/json/items/misc.json"
+    },
+    "usage": [
+      {
+        "kind": "quest",
+        "id": "energy/solar",
+        "path": "frontend/src/pages/quests/json/energy/solar.json",
+        "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/quests/json/energy/solar.json"
+      },
+      {
+        "kind": "quest",
+        "id": "energy/charge-controller-setup",
+        "path": "frontend/src/pages/quests/json/energy/charge-controller-setup.json",
+        "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/quests/json/energy/charge-controller-setup.json"
+      },
+      {
+        "kind": "process",
+        "id": "setup-solar-enclosure-200Wh",
+        "path": "frontend/src/pages/processes/base.json",
+        "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/processes/base.json"
+      },
+      {
+        "kind": "process",
+        "id": "wire-portable-solar-kit",
+        "path": "frontend/src/pages/processes/base.json",
+        "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/processes/base.json"
+      }
+    ]
+  },
+  "provenance": {
+    "authorOrTool": "Original procedural Blender art by Kepler",
+    "rights": "Original art, MIT on repository acceptance; no photo pixels or third-party textures",
+    "textureSources": []
+  },
+  "source": {
+    "path": "assets/blender/solar-charge-controller.blend",
+    "sha256": "8e9a76c878ddfe1bb137f3b38377ce1f9a4ec3d04e19e96f77b30a4dbb83dc07",
+    "authoringBlenderVersion": "4.3.2",
+    "generator": {
+      "path": "scripts/blender/generate-energy-family-b.py",
+      "sha256": "8ce01505b7ced9a0cc70ecb7e0f598492a33faf22ca74791d5a7f1a2e477f4d0"
+    }
+  },
+  "export": {
+    "blenderVersion": "5.2.2",
+    "exporter": {
+      "path": "scripts/blender/export-item-family.py",
+      "sha256": "6c482958a5f6531c7fa9367921a3fd56b9021c33f6c158b3052257a14d79488f"
+    },
+    "runtimeCollection": "01 Runtime geometry",
+    "anchorCollection": "02 Export anchors",
+    "root": "solar-charge-controller-root",
+    "uvPolicy": "omit-unused"
+  },
+  "geometry": {
+    "units": "meter",
+    "coordinateSystem": "glTF Y-up",
+    "variants": [
+      {
+        "id": "default",
+        "runtime": {
+          "path": "assets/runtime/solar-charge-controller-default.glb",
+          "sha256": "c9f230ba0ca85b6ce0748a99481c55e7a9c9feb26dad20ed62af2724324bb74e"
+        },
+        "dimensions": [
+          0.1769999973475933,
+          0.12799999956041574,
+          0.05950000036767994
+        ],
+        "bounds": {
+          "min": [
+            -0.08849999867379665,
+            -0.057500001043081284,
+            0
+          ],
+          "max": [
+            0.08849999867379665,
+            0.07049999851733446,
+            0.05950000036767994
+          ]
+        },
+        "pivot": {
+          "kind": "attachment",
+          "anchor": "panel-attachment"
+        },
+        "anchors": [
+          {
+            "name": "solar-charge-controller-root",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "purpose": "Visual solar charge controller root reference"
+          },
+          {
+            "name": "panel-attachment",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "purpose": "Visual panel attachment reference"
+          },
+          {
+            "name": "user-interface",
+            "position": [
+              0,
+              0.015,
+              0.06
+            ],
+            "purpose": "Visual user interface reference"
+          },
+          {
+            "name": "covered-access-zone",
+            "position": [
+              0,
+              -0.04,
+              0.055
+            ],
+            "purpose": "Visual covered access zone reference"
+          }
+        ],
+        "proxy": {
+          "name": "mounted-controller-proxy",
+          "body": "static",
+          "shape": "box",
+          "min": [
+            -0.09099999815225601,
+            -0.06350000249221921,
+            -0.0010000001639127731
+          ],
+          "max": [
+            0.09099999815225601,
+            0.07150000287219882,
+            0.060999998822808266
+          ]
+        },
+        "counts": {
+          "meshes": 29,
+          "materials": 6,
+          "triangles": 4757,
+          "bytes": 152868
+        }
+      }
+    ]
+  },
+  "evidence": {
+    "limitations": "Generic compact controller with symbolic display, covered access zone and mounting anchors; no functional electronics or wiring. Conservative box proxy metadata only; no host gameplay, physics simulation, electrical function or fit qualification.",
+    "screenshots": [
+      {
+        "path": "docs/images/solar-charge-controller-default-v0.3.0.png",
+        "caption": "Actual World v0.3.0 Three.js inspection of solar charge controller (default) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
+        "sha256": "3154527a787d29c904705f4cf1523a871ddfa34d56a6416471cd866a75755e68"
+      }
+    ]
+  }
+}

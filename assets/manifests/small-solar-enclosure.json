@@ -1,0 +1,261 @@
+{
+  "schemaVersion": 1,
+  "assetId": "small-solar-enclosure",
+  "assetVersion": "0.3.0",
+  "mapping": {
+    "kind": "item",
+    "canonicalId": "3720a674-e205-4950-aa1d-b10dca1885ca",
+    "dspaceRevision": "f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282",
+    "definition": {
+      "kind": "item",
+      "id": "3720a674-e205-4950-aa1d-b10dca1885ca",
+      "path": "frontend/src/pages/inventory/json/items/misc.json",
+      "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/inventory/json/items/misc.json"
+    },
+    "usage": [
+      {
+        "kind": "quest",
+        "id": "energy/solar",
+        "path": "frontend/src/pages/quests/json/energy/solar.json",
+        "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/quests/json/energy/solar.json"
+      },
+      {
+        "kind": "process",
+        "id": "setup-solar-enclosure-200Wh",
+        "path": "frontend/src/pages/processes/base.json",
+        "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/processes/base.json"
+      }
+    ]
+  },
+  "provenance": {
+    "authorOrTool": "Original procedural Blender art by Kepler",
+    "rights": "Original art, MIT on repository acceptance; no photo pixels or third-party textures",
+    "textureSources": []
+  },
+  "source": {
+    "path": "assets/blender/small-solar-enclosure.blend",
+    "sha256": "460a3fa3af793519ca95b40c0fbdb672ca13b517d8a86a9a90e6a5c403d7e0e1",
+    "authoringBlenderVersion": "4.3.2",
+    "generator": {
+      "path": "scripts/blender/generate-portable-enclosure.py",
+      "sha256": "10ad8cf3289688d981a286ccb6cda1961c7d690233196f197252c4589dd5896f"
+    }
+  },
+  "export": {
+    "blenderVersion": "5.2.2",
+    "exporter": {
+      "path": "scripts/blender/export-item-family.py",
+      "sha256": "6c482958a5f6531c7fa9367921a3fd56b9021c33f6c158b3052257a14d79488f"
+    },
+    "runtimeCollection": "01 Runtime geometry",
+    "anchorCollection": "02 Export anchors",
+    "root": "small-solar-enclosure-root",
+    "uvPolicy": "omit-unused"
+  },
+  "geometry": {
+    "units": "meter",
+    "coordinateSystem": "glTF Y-up",
+    "variants": [
+      {
+        "id": "closed",
+        "runtime": {
+          "path": "assets/runtime/small-solar-enclosure-closed.glb",
+          "sha256": "93345636538c792ae0b9d0c89a73301b52f8eb4decf47b7f05df33b4c1ac6760"
+        },
+        "dimensions": [
+          0.5519999861717224,
+          0.24749999679625034,
+          0.4410000015050173
+        ],
+        "bounds": {
+          "min": [
+            -0.2759999930858612,
+            0,
+            -0.19700000062584877
+          ],
+          "max": [
+            0.2759999930858612,
+            0.24749999679625034,
+            0.2440000008791685
+          ]
+        },
+        "pivot": {
+          "kind": "floor-contact",
+          "anchor": "floor-contact"
+        },
+        "anchors": [
+          {
+            "name": "small-solar-enclosure-root",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "purpose": "Visual small solar enclosure root reference"
+          },
+          {
+            "name": "lid-hinge-axis",
+            "position": [
+              0,
+              0.199,
+              -0.178
+            ],
+            "purpose": "Visual lid hinge axis reference"
+          },
+          {
+            "name": "floor-contact",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "purpose": "Visual floor contact reference"
+          },
+          {
+            "name": "carry-grip",
+            "position": [
+              0,
+              0.083,
+              0.245
+            ],
+            "purpose": "Visual carry grip reference"
+          }
+        ],
+        "proxy": {
+          "name": "closed-portable-body-proxy",
+          "body": "dynamic",
+          "shape": "box",
+          "min": [
+            -0.2800000011920929,
+            0,
+            -0.19750000722706318
+          ],
+          "max": [
+            0.2800000011920929,
+            0.25,
+            0.2505000066012144
+          ]
+        },
+        "counts": {
+          "meshes": 35,
+          "materials": 4,
+          "triangles": 4132,
+          "bytes": 153204
+        }
+      },
+      {
+        "id": "open-empty",
+        "runtime": {
+          "path": "assets/runtime/small-solar-enclosure-open-empty.glb",
+          "sha256": "aa5cae30bd0b5c6d45003d8a3341d80e1f6ced47893c08a0bf331097d6233b89"
+        },
+        "dimensions": [
+          0.5519999861717224,
+          0.5531561716818443,
+          0.5286299364831
+        ],
+        "bounds": {
+          "min": [
+            -0.2759999930858612,
+            0,
+            -0.2846299356039315
+          ],
+          "max": [
+            0.2759999930858612,
+            0.5531561716818443,
+            0.2440000008791685
+          ]
+        },
+        "pivot": {
+          "kind": "floor-contact",
+          "anchor": "floor-contact"
+        },
+        "anchors": [
+          {
+            "name": "small-solar-enclosure-root",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "purpose": "Visual small solar enclosure root reference"
+          },
+          {
+            "name": "lid-hinge-axis",
+            "position": [
+              0,
+              0.199,
+              -0.178
+            ],
+            "purpose": "Visual lid hinge axis reference"
+          },
+          {
+            "name": "floor-contact",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "purpose": "Visual floor contact reference"
+          },
+          {
+            "name": "carry-grip",
+            "position": [
+              0,
+              0.083,
+              0.245
+            ],
+            "purpose": "Visual carry grip reference"
+          }
+        ],
+        "proxy": {
+          "name": "open-portable-body-proxy",
+          "body": "dynamic",
+          "shape": "box",
+          "min": [
+            -0.2800000011920929,
+            0,
+            -0.29500000551342964
+          ],
+          "max": [
+            0.2800000011920929,
+            0.5600000023841858,
+            0.2550000064074993
+          ]
+        },
+        "counts": {
+          "meshes": 35,
+          "materials": 4,
+          "triangles": 4132,
+          "bytes": 153260
+        },
+        "sourcePose": [
+          {
+            "anchor": "lid-hinge-axis",
+            "quaternionWxyz": [
+              0.6427876096865394,
+              -0.766044443118978,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "evidence": {
+    "limitations": "Empty shell only. No fit, safety, weatherproofing, electrical function, animation or gameplay claims. Variant is the same canonical item, not new inventory ID. Conservative box proxy metadata only; no host gameplay, physics simulation, electrical function or fit qualification.",
+    "screenshots": [
+      {
+        "path": "docs/images/small-solar-enclosure-closed-v0.3.0.png",
+        "caption": "Actual World v0.3.0 Three.js inspection of small solar enclosure (closed) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
+        "sha256": "9121df4b897bd1676728dde0ccad275739a5d90281014ca9a163fa2aff27e095"
+      },
+      {
+        "path": "docs/images/small-solar-enclosure-open-empty-v0.3.0.png",
+        "caption": "Actual World v0.3.0 Three.js inspection of small solar enclosure (open empty) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
+        "sha256": "1c934de4917b625118b09abab2ed3c62d7b1d5bdb5c12a3dcd4ec56a270023c4"
+      }
+    ]
+  }
+}
