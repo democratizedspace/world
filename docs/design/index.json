@@ -6,6 +6,12 @@
       "title": "Floating homestead MVP",
       "path": "floating-homestead-mvp.md",
       "status": "proposed"
+    },
+    {
+      "id": "rendering-techniques-reference",
+      "title": "Rendering techniques reference",
+      "path": "rendering-techniques-reference.md",
+      "status": "proposed"
     }
   ]
 }
