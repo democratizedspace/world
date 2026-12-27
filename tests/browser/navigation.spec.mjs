@@ -53,12 +53,30 @@ test('portrait disclosure, tablet-independent gear tap and touch pad setting',as
  }finally{await c.close()}
 });
 test('opt-in pinned stats.js panel samples actual rendering and stays out of interaction',async({page})=>{
- test.setTimeout(240000);await ready(page);const panel=page.locator('[data-world-fps="stats.js-0.17.0"]');
+ test.setTimeout(240000);
+ // Stats legitimately rounds repeated low FPS to identical text/pixels.
+ // Observe actual native draw and stats.js sample calls without altering either.
+ await page.addInitScript(()=>{
+  const proof=window.worldFpsProof={draws:0,samples:[]};
+  const drawText=CanvasRenderingContext2D.prototype.fillText;
+  CanvasRenderingContext2D.prototype.fillText=function(text,...args){
+   const result=drawText.call(this,text,...args);
+   if(this.canvas.closest('[data-world-fps="stats.js-0.17.0"]')&&/^\d+ FPS \(\d+-\d+\)$/.test(String(text)))proof.samples.push({text:String(text),draws:proof.draws});
+   return result;
+  };
+  for(const Context of [window.WebGLRenderingContext,window.WebGL2RenderingContext])if(Context){
+   for(const method of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
+    const original=Context.prototype[method];if(typeof original!=='function')continue;
+    Context.prototype[method]=function(...args){const result=original.apply(this,args);if(this.canvas.closest?.('#viewport')&&document.querySelector('[data-world-fps="stats.js-0.17.0"]'))proof.draws++;return result};
+   }
+  }
+ });
+ await ready(page);const panel=page.locator('[data-world-fps="stats.js-0.17.0"]');
  await expect(panel).toHaveCount(0);await gear(page).click();const button=page.getByRole('button',{name:'FPS display: off',exact:true});await expect(button).toHaveAttribute('aria-pressed','false');await button.click();
  await expect(page.getByRole('button',{name:'FPS display: on',exact:true})).toHaveAttribute('aria-pressed','true');await expect(panel).toHaveCount(0);
  await page.getByRole('button',{name:'Resume play'}).click();await expect(panel).toHaveCount(1);await expect(panel.locator('canvas').first()).toBeVisible();await expect(panel).toHaveCSS('pointer-events','none');
- const canvas=panel.locator('canvas').first();const first=await canvas.evaluate(el=>el.toDataURL());
- await page.waitForFunction(initial=>document.querySelector('[data-world-fps] canvas').toDataURL()!==initial,first,{timeout:20000});
+ await expect.poll(()=>page.evaluate(()=>worldFpsProof.samples.some(sample=>sample.draws>0)),{timeout:60000,intervals:[250,500,1000,2000]}).toBe(true);
+ const proof=await page.evaluate(()=>worldFpsProof);expect(proof.draws).toBeGreaterThan(0);expect(proof.samples.some(sample=>/^\d+ FPS/.test(sample.text)&&sample.draws>0)).toBe(true);
  await capture(page,'navigation-fps-enabled');
  await gear(page).click();await expect(panel).toHaveCount(0);await page.getByRole('button',{name:'FPS display: on',exact:true}).click();await page.getByRole('button',{name:'Resume play'}).click();await expect(panel).toHaveCount(0);
  expect(await page.evaluate(()=>localStorage.getItem('dspace-world:fps-display'))).toBe('false');
