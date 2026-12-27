@@ -309,7 +309,7 @@
   ],
   "ocean": {
     "waterY": -0.88,
-    "maxVisualAmplitude": 0.06,
+    "maxVisualAmplitude": 0.22,
     "nearSpan": 100,
     "horizonSpan": 1800
   },

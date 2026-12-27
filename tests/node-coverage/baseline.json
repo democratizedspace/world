@@ -87,6 +87,34 @@
         14
       ]
     },
+    "web/explore-layout.mjs": {
+      "lines": [
+        83,
+        83
+      ],
+      "branches": [
+        62,
+        74
+      ],
+      "functions": [
+        39,
+        39
+      ]
+    },
+    "web/explore-motion.mjs": {
+      "lines": [
+        45,
+        45
+      ],
+      "branches": [
+        38,
+        41
+      ],
+      "functions": [
+        12,
+        12
+      ]
+    },
     "web/item-catalog.mjs": {
       "lines": [
         14,
@@ -122,6 +150,20 @@
       ],
       "branches": [
         13,
+        16
+      ],
+      "functions": [
+        10,
+        10
+      ]
+    },
+    "web/visual-ocean.mjs": {
+      "lines": [
+        105,
+        105
+      ],
+      "branches": [
+        15,
         16
       ],
       "functions": [

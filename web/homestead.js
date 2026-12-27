@@ -2,52 +2,13 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {parseVersion} from './semver.mjs';
+import {createVisualOcean} from './visual-ocean.mjs';
 
 const viewport=document.querySelector('#viewport'), status=document.querySelector('#status');
 const overviewButton=document.querySelector('#overview'),horizonButton=document.querySelector('#horizon'),
   motionButton=document.querySelector('#motion'),resetButton=document.querySelector('#reset');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-function waterMaterial(near,span) {
-  return new THREE.ShaderMaterial({
-    uniforms:{time:{value:0},visualAmplitude:{value:0},nearSpan:{value:span},isNear:{value:near?1:0}},
-    vertexShader:`
-      uniform float time;
-      uniform float visualAmplitude;
-      uniform float nearSpan;
-      uniform float isNear;
-      varying vec3 wpos;
-      float edgeFade(vec2 p){return 1.0-smoothstep(nearSpan*.37,nearSpan*.49,max(abs(p.x),abs(p.y)));}
-      void main(){
-        vec4 p=modelMatrix*vec4(position,1.0);
-        float base=sin(p.x*.92+p.z*.66-time*.76)*.60+sin(p.x*.35-p.z*1.33+time*.43)*.40;
-        p.y+=visualAmplitude*base*edgeFade(p.xz)*isNear;
-        wpos=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;
-      }
-    `,
-    fragmentShader:`
-      uniform float time;
-      uniform float visualAmplitude;
-      uniform float nearSpan;
-      varying vec3 wpos;
-      void main(){
-        float fade=1.0-smoothstep(nearSpan*.37,nearSpan*.49,max(abs(wpos.x),abs(wpos.z)));
-        float waveA=sin(wpos.x*.92+wpos.z*.66-time*.76);
-        float waveB=sin(wpos.x*.35-wpos.z*1.33+time*.43);
-        float ripple=.5*sin(wpos.x*2.72+wpos.z*1.97-time*.9+sin(wpos.z*.21))+.5*sin(wpos.x*1.38-wpos.z*2.81+time*.7+sin(wpos.x*.35));
-        vec3 n=normalize(vec3(-(waveA*.055+waveB*.025+ripple*.014)*fade,1.0,-(waveA*.036-waveB*.055)*fade));
-        vec3 view=normalize(cameraPosition-wpos);
-        float horizon=pow(1.0-clamp(dot(view,n),0.0,1.0),2.4);
-        float dist=length(cameraPosition-wpos);
-        vec3 color=mix(vec3(.025,.21,.28),vec3(.29,.57,.63),horizon*.86);
-        float glow=pow(max(dot(n,normalize(view+normalize(vec3(-.8,.68,.36)))),0.0),28.0);
-        color+=vec3(.036,.043,.038)*glow*fade+vec3(.006,.010,.012)*ripple*fade;
-        color=mix(color,vec3(.42,.65,.70),smoothstep(47.0,500.0,dist));
-        gl_FragColor=vec4(color,1.0);
-        #include <colorspace_fragment>
-      }
-    `
-  });
-}
+
 try {
   const response=await fetch('/assets/manifests/homestead-layout.json',{cache:'no-store'});
   const metadata=await fetch('/.build/world-version.json',{cache:'no-store'});
@@ -77,14 +38,7 @@ try {
     if(meshes!==module.meshCount||!module.anchors.every(a=>model.getObjectByName(a.node)))throw new Error('Module geometry/anchors mismatch: '+module.id);
     model.position.fromArray(module.origin);scene.add(model);return model;
   }));
-  const nearMaterial=waterMaterial(true,layout.ocean.nearSpan);
-  const horizonMaterial=waterMaterial(false,layout.ocean.nearSpan);
-  // The outer ring shares the same shader and avoids coplanar overlap with the near patch.
-  const half=layout.ocean.nearSpan/2, outer=layout.ocean.horizonSpan/2;
-  const ring=new THREE.Shape();ring.moveTo(-outer,-outer);ring.lineTo(outer,-outer);ring.lineTo(outer,outer);ring.lineTo(-outer,outer);ring.closePath();
-  const hole=new THREE.Path();hole.moveTo(-half,-half);hole.lineTo(-half,half);hole.lineTo(half,half);hole.lineTo(half,-half);hole.closePath();ring.holes.push(hole);
-  const ocean=[new THREE.Mesh(new THREE.PlaneGeometry(layout.ocean.nearSpan,layout.ocean.nearSpan,128,128),nearMaterial),new THREE.Mesh(new THREE.ShapeGeometry(ring),horizonMaterial)];
-  for(const o of ocean){o.rotation.x=-Math.PI/2;o.position.y=layout.ocean.waterY;scene.add(o);}
+  const {nearMaterial,horizonMaterial,objects}=createVisualOcean(layout);scene.add(...objects);
   const camera=new THREE.PerspectiveCamera(48,1,.1,2200);
   const controls=new OrbitControls(camera,renderer.domElement);
   controls.enableDamping=false;controls.minDistance=2.5;controls.maxDistance=75;
@@ -136,7 +90,7 @@ try {
     const active=running();
     if(raf!==null){cancelAnimationFrame(raf);raf=null;}
     previousTime=null;
-    nearMaterial.uniforms.visualAmplitude.value=active?layout.ocean.maxVisualAmplitude:0;
+    for(const m of [nearMaterial,horizonMaterial])m.uniforms.visualAmplitude.value=active?layout.ocean.maxVisualAmplitude:0;
     status.dataset.waves=active?'animated':'static';
     motionButton.setAttribute('aria-pressed',String(active));
     motionButton.disabled=reduced.matches;

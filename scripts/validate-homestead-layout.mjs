@@ -55,7 +55,7 @@ export function validateTopology(m){
   const seen=new Set(['bedroom']),queue=['bedroom'];
   while(queue.length){for(const id of neighbors.get(queue.shift()))if(!seen.has(id)){seen.add(id);queue.push(id);}}
   assert.equal(seen.size,modules.length,'Disconnected room');
-  assert.ok(near(m.ocean.waterY,-.88)&&m.ocean.maxVisualAmplitude>0&&m.ocean.maxVisualAmplitude<=.06);
+  assert.ok(near(m.ocean.waterY,-.88)&&m.ocean.maxVisualAmplitude>0&&m.ocean.maxVisualAmplitude<=.22&&m.ocean.waterY+m.ocean.maxVisualAmplitude<=-.66+.0001);
   assert.ok(m.ocean.nearSpan===100&&m.ocean.horizonSpan===1800,'Ocean inspection dimensions drifted');
   return modules;
 }

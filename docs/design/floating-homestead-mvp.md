@@ -139,8 +139,11 @@ Modules share a buoyant foundation and clearly connected walkable routes. Establ
 meter-scale dimensions, local origins, dock/interface connection points, door clearances and
 collision volumes. The art direction uses realistic PBR materials and lighting: timber, metal,
 glass, fabric and greenery, warm interior light, and an unobstructed Pacific horizon. The
-foundation and modules have fictional hydraulic stabilization counteracting wave perturbations.
-For the MVP, surrounding ocean, a visible horizon, controlled low-amplitude visual motion and comprehensible
+foundation and modules are intentionally very stable in the fiction: autonomous sensors and
+active hydraulic actuators would compensate for wave perturbations. Actual suspension dynamics
+and control are post-MVP lore/design only, not simulated or engineering-validated. The living deck
+and all module connections stay fixed while the visual ocean moves.
+For the MVP, surrounding ocean, a visible horizon, pronounced but bounded visual waves and comprehensible
 deck-relative movement are sufficient. The [modular homestead layout](modular-homestead-layout.md)
 provides a technical blockout; don't simulate or prescribe a real offshore structure, hydraulic controller or
 ocean safety system. Reduced-motion settings should keep navigation comfortable.
@@ -200,13 +203,40 @@ World renders a projection of DSPACE state and sends typed intents to a host ada
   uses a versioned package and contract with compatible schema versions, error fallback,
   backwards-compatible save handling and separately verified release QA.
 
+### Bounded connected locomotion prototype
+
+The first locomotion slice enters `/explore/` through the Play link on the existing
+`/homestead/` technical inspection. It composes the same six authored GLBs at their manifest
+origins. Static square-expanded proxies and the body-safe union of room interiors and matched
+connector corridors derive from actual floor, wall posts, door jambs, furnishing and raised
+threshold geometry. Unmatched edges are not traversable; the body cannot fall into the ocean.
+Movement is a bounded logical controller, not a general rigid-body or structural solver. Player-view
+wall/ceiling/window/door infill is temporary prototype scenery, not a canonical item or source-asset
+edit. Before the deliberate exterior action, ocean and dock are not rendered, and God View shows
+only the current interior. At the garage's actual dock connector, explicit Interact opens the
+provisional exterior door and shows the same visual ocean as the technical inspection. This is
+non-cinematic exploration, not final narrative onboarding.
+
+WASD with mouse click-to-lock (Escape releases, drag fallback) and keyboard look, simultaneous
+on-screen touch movement/look pads, and standard gamepad axes with radial deadzone use the same
+logical displacement/look controller. Input ceases on focus loss, cancellation, disconnection or
+exit; interrupted gamepad inputs require a neutral sample before resuming. God View remains a
+separate toggle, preserving exact position/heading and reduced-motion behavior across changes.
+Keyboard, touch and gamepad tests cover the actual browser and virtual Gamepad API; physical
+controller hardware verification remains separate. The existing `/starter`, `/homestead/` and
+`/items` remain technical inspection surfaces. No jump, avatar, quest, host integration, actual
+monitor operation or dynamic item physics is introduced. Local reload resets the synthetic spawn,
+not a canonical player save.
+
 ### Future third-person camera transition (post-MVP)
 
 The eventual camera system supports first-person, over-the-shoulder third-person and a separate
 orthographic God View. In third person, scrolling the mouse wheel changes the camera distance
 behind the player; zooming fully inward transitions seamlessly to first person (inspired by
 Guild Wars 2), and scrolling outward reversibly brings the camera back to the over-the-shoulder
-view. Use synchronized, interruptible easing for position, orientation, distance and field of view
+view. A wall or obstacle may shorten third-person camera distance temporarily; that collision
+response alone must not switch modes. Only deliberate zoom input reaching the minimum desired
+camera distance triggers first person, not a collision-clamped actual distance. Use synchronized, interruptible easing for position, orientation, distance and field of view
 so a camera does not reach its position while its attitude is still settling. The player position,
 heading and host interaction state remain continuous. God View is a distinct toggle, not the far
 end of the third-person zoom range. Design equivalent touch and gamepad gestures and reduced-motion
