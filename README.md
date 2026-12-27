@@ -22,13 +22,17 @@ World will be developed independently and consumed as a versioned dependency by 
 ## MVP goals
 
 - An explorable, modular floating Pacific homestead with realistic materials and lighting.
-- Inclusive low-fidelity character creation, then a single starting scenario in the home.
+- A single starting scenario in the home, with first-person player movement and interaction.
 - A garage, common living space, bedroom, gardening and maintenance modules.
-- Top-down orthographic, first-person, and third-person camera modes.
+- First-person exploration and toggleable orthographic isometric God View.
 - Mouse and keyboard, touch, and gamepad controls.
 - Placeable, interactive 3D representations of existing DSPACE items, including safe physical spawning and static fixtures.
 - Animated machines and processes that reflect actual simulation state.
 - Compatible inventory, process execution, and quest progression across both interfaces.
+
+Third-person/over-the-shoulder exploration, inclusive character creation and rendered avatar
+rigs are planned post-MVP, alongside separate DSPACE avatar migration. They do not block the
+first three playable canonical quests or the initial integration.
 
 ## Asset workflow
 
@@ -170,8 +174,9 @@ starter viewer is at `/starter`; the original asset-pipeline proof remains at
 `/`. Perspective orbit inspection is not an avatar-driven third-person mode.
 God View is a true orthographic isometric projection, with smooth transition,
 pan, quarter-turn rotation, zoom and restored orbit view. Keyboard, mouse and
-multitouch are supported. Collision simulation, character/over-the-shoulder
-and first-person views, host-owned items and quests are later slices.
+multitouch are supported. The next playable slices target first-person movement/interaction,
+collision and host-owned items and quests. Third-person/over-the-shoulder exploration,
+character creation and rendered avatars are post-MVP.
 
 ![Starter room in actual perspective browser inspection](docs/images/starter-room-v0.2.0.png)
 ![Same authored module in actual orthographic God View](docs/images/starter-god-view-v0.2.0.png)

@@ -14,10 +14,11 @@ as the player performs its text-mode actions. An energy quest might show the hos
 placement of the panel, battery or installed machinery as each step completes. Neither a
 viewport's appearance nor a particular mesh establishes ownership, an unlock or a reward.
 
-The full immersive surface is intended to support over-the-shoulder third-person exploration,
-first-person inspection and the orthographic God View, retaining a smooth camera transition.
-The current orbit camera is a useful standalone asset-inspection mode, not the final player
-camera. The compact view uses a bounded, deliberately framed orthographic camera akin to a
+The full immersive MVP surface supports first-person exploration/interaction and toggleable
+orthographic God View, retaining a smooth camera transition and the same logical player state.
+It does not require a rendered avatar or rig. Over-the-shoulder third-person exploration and
+inclusive avatar customization remain post-MVP goals. The current orbit camera is a useful
+standalone asset-inspection mode, not the final player camera. The compact view uses a bounded, deliberately framed orthographic camera akin to a
 small diorama; readable scale, stable bounds and optional focus on the selected object take
 priority over walking or free movement. It is read-only by default, with the existing text
 controls remaining the actionable interface. Camera changes do not change gameplay state.
