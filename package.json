@@ -1,6 +1,6 @@
 {
   "name": "@democratizedspace/world",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "The immersive 3D world of DSPACE",
@@ -29,6 +29,7 @@
     "capture:homestead": "node scripts/capture-homestead.mjs"
   },
   "dependencies": {
+    "stats.js": "0.17.0",
     "three": "0.180.0"
   },
   "devDependencies": {

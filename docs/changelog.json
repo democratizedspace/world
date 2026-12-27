@@ -309,7 +309,7 @@
     {
       "id": "release-0.6.0",
       "version": "0.6.0",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "feature",
       "visibility": "visible",
       "title": "Playable connected homestead exploration and geometric ocean waves",
@@ -359,6 +359,72 @@
           "path": "docs/images/waves-calm-low-angle-v0.6.0.png",
           "caption": "Actual matched low-angle view with Waves disabled: flat, static water and unchanged dock geometry.",
           "sha256": "62ae86a54bff53792f80d17ff6d0881cfe797634a7c4215385e07f665d810563"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-27T09:17:58Z",
+      "pullRequest": 18,
+      "mergeCommit": "4c016465e4ffc6c826b45960d596cf53d0739857"
+    },
+    {
+      "id": "release-0.7.0",
+      "version": "0.7.0",
+      "state": "unreleased",
+      "kind": "feature",
+      "visibility": "visible",
+      "title": "World navigation, accessible Play settings and optional FPS display",
+      "changes": [
+        "Unifies inspection navigation across desktop and portrait layouts, preserving deep links and technical spoiler labels. Adds an About route and a distinct original floating-home favicon.",
+        "Adds a gear, Escape and standard gamepad Start/Menu pause menu with pose-preserving resume and optional touch controls. The Controls section groups the exact keyboard/mouse, gamepad and touch bindings.",
+        "Free-cursor drag is the default; explicit mouse lock remains available for continuous look, with an obvious current-state HUD and M release without an overlay.",
+        "Routes recognized gameplay keys at page level without requiring canvas focus, while preserving text editing, interactive controls and native browser/OS shortcut semantics.",
+        "Adds a local, opt-in, pinned stats.js 0.17.0 panel for actual rendered FPS, off by default and suspended when paused or hidden."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/navigation-desktop-v0.7.0.png",
+          "caption": "Actual Chromium desktop navigation on the technical homestead inspection (spoiler): active section, compact primary links and accessible More routes.",
+          "sha256": "c9e3b9b5fb2d48da0a55dfd4a4dcd20bcb868d12474c478262e1ad3a0ed8ac7e"
+        },
+        {
+          "path": "docs/images/navigation-mobile-v0.7.0.png",
+          "caption": "Actual portrait Chromium viewport with the World › location disclosure expanded; device emulation, not a physical handset.",
+          "sha256": "668abcb7d586fd7152349e8faf56539ff768dcc24ee58b34951bf30c922ed858"
+        },
+        {
+          "path": "docs/images/navigation-icon-about-v0.7.0.png",
+          "caption": "Actual About page showing the new distinct floating-home favicon at native 16 px and 32 px and the scalable artwork.",
+          "sha256": "003e9e6f5a28f3f7f2d8b333cad26bb2f987cbe46b155951879a7e2719309bc6"
+        },
+        {
+          "path": "docs/images/navigation-play-settings-v0.7.0.png",
+          "caption": "Actual Chromium Play settings dialog over the paused bedroom, with resume, exit, touch controls and FPS options.",
+          "sha256": "58faf714aad92525302662bfe3730c0487fc604ce5ae5a78a32340744abd281d"
+        },
+        {
+          "path": "docs/images/navigation-fps-enabled-v0.7.0.png",
+          "caption": "Actual Chromium Play frame with the optional stats.js FPS panel sampling real rendering.",
+          "sha256": "cc975e50977a2e2b675b186860ac954b8652aab6db0660b44cb14f05f02612ec"
+        },
+        {
+          "path": "docs/images/navigation-captured-cursor-v0.7.0.png",
+          "caption": "Actual Chromium HUD showing Captured · Release after a deterministic simulated standard pointer-lock grant; not a physical OS capture.",
+          "sha256": "75aa4f6144ade23bc76aefcb1cde94f5a1faacc6dd037db8bdfea1b48a7023ab"
+        },
+        {
+          "path": "docs/images/navigation-free-cursor-v0.7.0.png",
+          "caption": "Actual Chromium HUD after M releases the simulated lock, preserving the bedroom view and avoiding the pause overlay.",
+          "sha256": "d20bc4a2738ff789da76a1e30273316d833d74c740ec81096a51728b791801cb"
+        },
+        {
+          "path": "docs/images/navigation-controls-v0.7.0.png",
+          "caption": "Actual Chromium Settings > Controls section, opened with the keyboard, showing the current keyboard, mouse, gamepad and touch bindings.",
+          "sha256": "cce89d19b0e708e090350fd2fd178356e7a74c01f52e43a871b963804845a231"
+        },
+        {
+          "path": "docs/images/navigation-controls-mobile-v0.7.0.png",
+          "caption": "Actual portrait Chromium Settings > Controls section opened by touch, with input instructions grouped by device.",
+          "sha256": "9c2a6fab9e5766ea32de055c7ad83c76f9f4b8dfa4f4c437c0e16da82bad8d14"
         }
       ],
       "noScreenshotReason": null,

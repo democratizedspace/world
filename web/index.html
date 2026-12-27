@@ -11,8 +11,13 @@ header { padding:16px 24px; } h1 { font-size:22px; margin:0 0 4px; }
 #viewport { width:100%; min-height:300px; } canvas { display:block; width:100%; height:100%; }
 </style>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/branding/world-favicon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/world-favicon-32.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/assets/branding/world-favicon.svg">
+<link rel="stylesheet" href="/web/world-navigation.css">
+<script type="module" src="/web/world-navigation.mjs"></script>
 </head>
-<body><main><header><h1>DSPACE World · Asset pipeline proof</h1><p id="app-version" aria-live="polite">Version loading…</p><div id="status" role="status">Loading asset…</div><p><a href="/starter" style="color:#91dfc7">Inspect the starter room →</a> · <a href="/items" style="color:#91dfc7">Inspect energy assets →</a> · <a href="/homestead" style="color:#91dfc7">Technical homestead layout →</a></p></header><div id="viewport"></div></main>
+<body><main><header><nav class="world-nav" aria-label="World navigation"><div class="world-desktop"><a class="world-brand" href="/"><img alt="" width="22" height="22" src="/assets/branding/world-favicon.svg">World</a><span class="world-divider" aria-hidden="true">|</span><a href="/explore/">Play</a><a href="/homestead/">Homestead</a><a href="/items/">Assets</a><details data-active="true"><summary>More<span class="world-caret" aria-hidden="true">▾</span></summary><div class="world-menu"><a href="/starter/">Starter Room</a><a href="/" aria-current="page">Pipeline</a><a href="/about/">About</a></div></details></div><details class="world-mobile"><summary><img alt="" width="22" height="22" src="/assets/branding/world-favicon.svg">World <span aria-hidden="true">›</span> <strong>Pipeline</strong><span class="world-caret" aria-hidden="true">▾</span></summary><div class="world-menu"><a href="/explore/">Play</a><a href="/homestead/">Homestead</a><a href="/items/">Assets</a><a href="/starter/">Starter Room</a><a href="/" aria-current="page">Pipeline</a><a href="/about/">About</a></div></details><span class="world-badge">Prototype</span></nav><h1>DSPACE World · Asset pipeline proof</h1><p id="app-version" aria-live="polite">Version loading…</p><div id="status" role="status">Loading asset…</div></header><div id="viewport"></div></main>
 <script type="module" src="/web/main.js"></script>
 </body>
 </html>

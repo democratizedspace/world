@@ -5,6 +5,11 @@ import {itemVariants} from '../web/item-catalog.mjs';
 
 const allowed = new Map([
   ['/', 'web/index.html'],
+  ['/starter/', 'web/starter.html'], ['/items/', 'web/items.html'],
+  ['/about','web/about.html'], ['/about/','web/about.html'], ['/web/about.js','web/about.js'],
+  ['/licenses/stats.js.txt','docs/licenses/stats.js.txt'], ['/web/performance-overlay.mjs','web/performance-overlay.mjs'], ['/node_modules/stats.js/src/Stats.js','node_modules/stats.js/src/Stats.js'],
+  ['/web/world-navigation.css','web/world-navigation.css'], ['/web/world-navigation.mjs','web/world-navigation.mjs'],
+  ...['world-favicon.svg','world-favicon-16.png','world-favicon-32.png'].map(name=>[`/assets/branding/${name}`,`assets/branding/${name}`]),
   ['/starter', 'web/starter.html'],
   ['/explore','web/explore.html'],
   ['/explore/','web/explore.html'],
@@ -32,7 +37,7 @@ const allowed = new Map([
   ['/.build/pipeline-fixture.glb', '.build/pipeline-fixture.glb'],
   ['/.build/world-version.json', '.build/world-version.json'],
 ]);
-const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.glb': 'model/gltf-binary', '.json': 'application/json' };
+const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.glb': 'model/gltf-binary', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.css':'text/css', '.txt':'text/plain' };
 // Only the installed Three.js modules and the explicit synthetic fixture are served.
 const server = createServer(async (req, res) => {
   let path;

@@ -1,0 +1,3 @@
+import {parseVersion} from './semver.mjs';
+const el=document.querySelector('#app-version');
+try{const result=await fetch('/.build/world-version.json',{cache:'no-store'});if(!result.ok)throw Error('Version unavailable');const version=await result.json();if(version.name!=='@democratizedspace/world'||Object.keys(version).length!==2)throw Error('Version invalid');parseVersion(version.version);el.textContent='World v'+version.version;document.querySelector('#status').textContent='Standalone inspection and locomotion prototype; not integrated DSPACE gameplay.';}catch(error){el.textContent='Version unavailable';document.querySelector('#status').textContent='No verified version metadata available.';console.error(error);}
