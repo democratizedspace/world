@@ -36,6 +36,14 @@ test('actual deck, floor and door clearance match meters',()=>{
   assert.equal(boards.length,24);for(const [n] of boards)near(bounds(n).max.y,manifest.floorY);
   near(bounds('Door jamb 2.50').min.x-bounds('Door jamb 0.92').max.x,manifest.doorClearWidth);
 });
+test('front facade header aligns with both upright centerlines and outer footprint',()=>{
+  const header=bounds('Open facade header'), west=bounds('West structural upright -2.45'), east=bounds('East cutaway upright -2.45');
+  near(header.getCenter(new THREE.Vector3()).z,west.getCenter(new THREE.Vector3()).z);
+  near(header.getCenter(new THREE.Vector3()).z,east.getCenter(new THREE.Vector3()).z);
+  near(header.min.x,west.min.x);near(header.max.x,east.max.x);
+  near(header.min.z,west.min.z);near(header.max.z,west.max.z);
+  assert.ok(header.min.y<west.max.y&&header.min.y<east.max.y,'header overlaps both supports');
+});
 test('conservative furniture proxies contain every matching authored part and leave approach anchors clear',()=>{
   const proxies=manifest.proxies.map(p=>{
     const matching=entries.filter(([n])=>p.prefixes.some(x=>n.startsWith(x)));
@@ -74,7 +82,7 @@ const usesUV=doc=>doc.meshes.some(mesh=>mesh.primitives.some(
 test('only the untextured starter omits UVs; normal fixture export retains them',()=>{
   const starter=glbDocument('.build/floating_homestead.glb');
   assert.equal(manifest.blenderVersion,'5.2.2');
-  assert.equal(manifest.sourceAuthoringBlenderVersion,'4.3.2');
+  assert.equal(manifest.sourceAuthoringBlenderVersion,'5.2.2');
   assert.equal(manifest.exportTexcoords,false);
   assert.equal(usesUV(starter),false);
   assert.equal(starter.images?.length??0,0);

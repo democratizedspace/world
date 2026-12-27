@@ -56,6 +56,7 @@ jobs:
           persist-credentials: false
           lfs: false
       - run: npm run test:item-families
+      - run: npm run build:homestead-layout
       - run: npm run build:item-families
       - run: >-
           npm run qualify:item-families -- --catalog .build/dspace-catalog

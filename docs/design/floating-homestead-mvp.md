@@ -125,8 +125,9 @@ meter-scale dimensions, local origins, dock/interface connection points, door cl
 collision volumes. The art direction uses realistic PBR materials and lighting: timber, metal,
 glass, fabric and greenery, warm interior light, and an unobstructed Pacific horizon. The
 foundation and modules have fictional hydraulic stabilization counteracting wave perturbations.
-For the MVP, controlled low-amplitude visual motion and comprehensible deck-relative movement
-are sufficient; don't simulate or prescribe a real offshore structure, hydraulic controller or
+For the MVP, surrounding ocean, a visible horizon, controlled low-amplitude visual motion and comprehensible
+deck-relative movement are sufficient. The [modular homestead layout](modular-homestead-layout.md)
+provides a technical blockout; don't simulate or prescribe a real offshore structure, hydraulic controller or
 ocean safety system. Reduced-motion settings should keep navigation comfortable.
 
 A future building system lets players buy/build, place, connect and expand modules only through

@@ -109,6 +109,14 @@ not CI write-back. New captures never overwrite existing historical screenshots.
 exported from a cold-opened Blender file and rendered in Three.js. Starter
 module, quest workstation and character screenshots will be added as implemented.*
 
+[Technical modular layout](docs/design/modular-homestead-layout.md) (local inspection route `/homestead`): the original bedroom and five separate modules surrounded by a visual ocean.
+
+![Actual browser modular homestead layout](docs/images/homestead-layout-v0.5.0.png)
+
+![Actual browser dock horizon](docs/images/homestead-dock-v0.5.0.png)
+
+*Technical cutaway, not playable onboarding. No collision or marine simulation, ownership or quests. The horizon is part of the environment MVP, while the player-triggered reveal and cinematic are later.*
+
 ## Status
 
 Early development. The initial focus is establishing the asset pipeline, scene architecture, and DSPACE integration contract before expanding the world.
@@ -151,10 +159,10 @@ For a committed branch with the target base fetched:
 npm run check:version -- --base "$(git rev-parse origin/main)" --head "$(git rev-parse HEAD)"
 ```
 
-## Starter-room inspection (World 0.2.0)
+## Starter-room inspection (introduced in World 0.2.0)
 
-The original floating homestead module was authored in Blender 4.3.2 and remains
-byte-identical. It is an editable asset,
+The floating homestead module originated in Blender 4.3.2; v0.5.0 revises only
+the front header alignment in Blender 5.2.2. It is an editable asset,
 not a gameplay implementation. The [asset manifest](assets/manifests/floating-homestead.json)
 pins source, generator and cold-export GLB digests, meter dimensions, seven
 inspection/placement anchors and three conservative furniture proxies. The
@@ -167,9 +175,13 @@ and first-person views, host-owned items and quests are later slices.
 
 ![Starter room in actual perspective browser inspection](docs/images/starter-room-v0.2.0.png)
 ![Same authored module in actual orthographic God View](docs/images/starter-god-view-v0.2.0.png)
+![Previous front header offset in World 0.4.1](docs/images/starter-header-before-v0.4.1.png)
+![Corrected header and post alignment in World 0.5.0](docs/images/starter-header-v0.5.0.png)
 
-The original generator is retained byte-identically in
-`scripts/blender/generate-homestead.py`. If rerunning it, copy it to an
+*The two original captures show v0.2.0 historical art; the final pair compares the previous v0.4.1 header with the v0.5.0 correction.*
+
+The authoring generator in `scripts/blender/generate-homestead.py` reflects
+the same front-header alignment correction. If rerunning it, copy it to an
 isolated scratch directory first: the generator writes a Blender source, GLB
 and authoring render beside itself. The editable, approved source is the art
 authority; cold export (not regenerating geometry) reproduces its exact GLB.
@@ -177,7 +189,7 @@ The canonical exporter is the SHA-256-pinned official Blender 5.2.2 LTS Linux x6
 build. The [toolchain migration receipt](docs/design/blender-5-2-2-migration.md)
 documents the repeated export and appearance comparison. Only this known
 untextured scalar-PBR starter explicitly omits unused runtime UV attributes;
-the original .blend retains them and generic textured exports retain UVs.
+the editable .blend retains them and generic textured exports retain UVs.
 
 Once the original source is committed through verified GitHub LFS and hydrated,
 the normal qualification is:

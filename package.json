@@ -1,6 +1,6 @@
 {
   "name": "@democratizedspace/world",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "The immersive 3D world of DSPACE",
@@ -24,7 +24,9 @@
     "build:item-families": "node scripts/build-item-families.mjs",
     "test:item-families": "node --test tests/assets/item-family-export.test.mjs tests/assets/smart-plug-asset.test.mjs",
     "qualify:item-families": "node scripts/qualify-item-families.mjs",
-    "capture:items": "node scripts/capture-items.mjs"
+    "capture:items": "node scripts/capture-items.mjs",
+    "build:homestead-layout": "node scripts/build-homestead-layout.mjs",
+    "capture:homestead": "node scripts/capture-homestead.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
