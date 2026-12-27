@@ -11,6 +11,9 @@ permissions:
 jobs:
   design:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v6
         with:
@@ -22,15 +25,36 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm ci --ignore-scripts
-      - run: npm test
+      - name: Record exact tested source and toolchain
+        run: |
+          mkdir -p "$RUNNER_TEMP/world-ci"
+          {
+            git rev-parse HEAD
+            git rev-parse HEAD^{tree}
+            node --version
+            npm --version
+          } > "$RUNNER_TEMP/world-ci/source.log"
+      - name: Existing test suite with scoped Node V8 coverage
+        run: bash tests/node-coverage/run.sh "$RUNNER_TEMP/world-ci"
       - name: Verify exact PR base/head and World version contract
         if: github.event_name == 'pull_request'
         env:
           VERSION_BASE: ${{ github.event.pull_request.base.sha }}
           VERSION_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: npm run check:version -- --base "$VERSION_BASE" --head "$VERSION_HEAD"
+        run: npm run check:version -- --base "$VERSION_BASE" --head "$VERSION_HEAD" 2>&1 | tee "$RUNNER_TEMP/world-ci/version.log"
       - name: Verify pushed World version contract
         if: github.event_name == 'push'
         env:
           VERSION_HEAD: ${{ github.sha }}
-        run: npm run check:version -- --head "$VERSION_HEAD"
+        run: npm run check:version -- --head "$VERSION_HEAD" 2>&1 | tee "$RUNNER_TEMP/world-ci/version.log"
+
+      - name: Retain design test and coverage evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: world-design-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/world-ci/*.log
+            ${{ runner.temp }}/world-ci/coverage.lcov
+          retention-days: 7
+          if-no-files-found: warn

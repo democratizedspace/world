@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "nodeVersion": "v24.24.0",
+  "measuredAtRevision": "a6726f5e4ebdfd5bc29369bccb4538c77db52fd4",
+  "modules": {
+    "scripts/check-version.mjs": {
+      "lines": [
+        132,
+        142
+      ],
+      "branches": [
+        71,
+        76
+      ],
+      "functions": [
+        15,
+        17
+      ]
+    },
+    "scripts/proof-browser.mjs": {
+      "lines": [
+        19,
+        19
+      ],
+      "branches": [
+        10,
+        10
+      ],
+      "functions": [
+        3,
+        3
+      ]
+    },
+    "scripts/proof-server.mjs": {
+      "lines": [
+        45,
+        48
+      ],
+      "branches": [
+        8,
+        11
+      ],
+      "functions": [
+        7,
+        10
+      ]
+    },
+    "scripts/release-version.mjs": {
+      "lines": [
+        182,
+        187
+      ],
+      "branches": [
+        129,
+        141
+      ],
+      "functions": [
+        22,
+        22
+      ]
+    },
+    "scripts/validate-design.mjs": {
+      "lines": [
+        64,
+        72
+      ],
+      "branches": [
+        43,
+        44
+      ],
+      "functions": [
+        3,
+        3
+      ]
+    },
+    "scripts/validate-homestead-layout.mjs": {
+      "lines": [
+        108,
+        111
+      ],
+      "branches": [
+        51,
+        55
+      ],
+      "functions": [
+        14,
+        14
+      ]
+    },
+    "web/item-catalog.mjs": {
+      "lines": [
+        14,
+        14
+      ],
+      "branches": [
+        3,
+        3
+      ],
+      "functions": [
+        2,
+        2
+      ]
+    },
+    "web/semver.mjs": {
+      "lines": [
+        8,
+        8
+      ],
+      "branches": [
+        12,
+        12
+      ],
+      "functions": [
+        2,
+        2
+      ]
+    },
+    "web/starter-camera.mjs": {
+      "lines": [
+        41,
+        41
+      ],
+      "branches": [
+        13,
+        16
+      ],
+      "functions": [
+        10,
+        10
+      ]
+    }
+  }
+}

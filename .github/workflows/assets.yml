@@ -12,6 +12,9 @@ jobs:
   round-trip:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v6
         with:
@@ -44,10 +47,21 @@ jobs:
           mv "$partial" "$archive"
           tar -xJf "$archive" -C "$RUNNER_TEMP"
           printf '%s\n' "$RUNNER_TEMP/blender-5.2.2-linux-x64" >> "$GITHUB_PATH"
-      - run: npm run build:fixture
-      - run: npm run test:lfs
-      - run: npm run build:starter
-      - run: npm run test:starter-asset
+      - name: Record exact tested source, toolchain and asset hashes
+        run: |
+          mkdir -p "$RUNNER_TEMP/world-ci"
+          {
+            git rev-parse HEAD
+            git rev-parse HEAD^{tree}
+            node --version
+            npm --version
+            blender --version
+            sha256sum assets/blender/*.blend assets/manifests/*.json assets/runtime/*.glb
+          } > "$RUNNER_TEMP/world-ci/source.log"
+      - run: npm run build:fixture 2>&1 | tee "$RUNNER_TEMP/world-ci/fixture.log"
+      - run: npm run test:lfs 2>&1 | tee "$RUNNER_TEMP/world-ci/lfs.log"
+      - run: npm run build:starter 2>&1 | tee "$RUNNER_TEMP/world-ci/starter-build.log"
+      - run: npm run test:starter-asset 2>&1 | tee "$RUNNER_TEMP/world-ci/starter-tests.log"
       - uses: actions/checkout@v6
         with:
           repository: democratizedspace/dspace
@@ -55,9 +69,9 @@ jobs:
           path: .build/dspace-catalog
           persist-credentials: false
           lfs: false
-      - run: npm run test:item-families
-      - run: npm run build:homestead-layout
-      - run: npm run build:item-families
+      - run: npm run test:item-families 2>&1 | tee "$RUNNER_TEMP/world-ci/item-tests.log"
+      - run: npm run build:homestead-layout 2>&1 | tee "$RUNNER_TEMP/world-ci/layout.log"
+      - run: npm run build:item-families 2>&1 | tee "$RUNNER_TEMP/world-ci/item-build.log"
       - run: >-
           npm run qualify:item-families -- --catalog .build/dspace-catalog
           assets/manifests/wall-outlet.json
@@ -67,5 +81,19 @@ jobs:
           assets/manifests/solar-charge-controller.json
           assets/manifests/small-solar-enclosure.json
           assets/manifests/fused-cable-kit.json
+          2>&1 | tee "$RUNNER_TEMP/world-ci/item-qualification.log"
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser
+      - run: npm run test:browser 2>&1 | tee "$RUNNER_TEMP/world-ci/browser.log"
+
+      - name: Retain synthetic asset and browser qualification evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: world-assets-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/world-ci/*.log
+            test-results/junit.xml
+            test-results/**/*.png
+            test-results/**/trace.zip
+          retention-days: 7
+          if-no-files-found: warn
