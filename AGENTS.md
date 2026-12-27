@@ -9,7 +9,10 @@ affect its architecture, worldbuilding, asset format or gameplay integration.
 - Use a clean working branch, verify the actual repository and base commit, and preserve other
   contributors' changes. Use your own verified commit identity; never invent or overwrite it.
 - Make small, reviewable changes. Run `npm test` and `git diff --check` before requesting a PR
-  review. The same tests run in CI. Add focused regression tests for new contracts.
+  review. The same tests run in CI. Add focused regression tests for new contracts. Maintain the
+  [MVP acceptance matrix](docs/qa/mvp-acceptance.md) as behavior lands and qualify measured
+  coverage with `bash tests/node-coverage/run.sh`; never lower the baseline silently or
+  count unmeasured browser/Blender behavior as covered.
 - Keep design Markdown in `docs/design/` and register each document in `docs/design/index.json`.
   Missing or malformed index entries, missing documents or unregistered Markdown fail validation.
 - Do not claim a build, asset round trip, integration, release or deployment passed without actual

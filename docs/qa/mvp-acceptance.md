@@ -1,0 +1,77 @@
+# MVP acceptance and automated evidence
+
+This is a living coverage inventory, not a release receipt. Its initial audit is tied to
+World [main after PR #15](https://github.com/democratizedspace/world/tree/a6726f5e4ebdfd5bc29369bccb4538c77db52fd4),
+v0.5.0. See the [MVP design](../design/floating-homestead-mvp.md). A row qualifies only
+when the corresponding actual implementation and tests pass at the candidate's exact revision.
+The asset and inspection tests were established before playable state, quests or locomotion.
+
+## Acceptance matrix
+
+| Capability | Existing merged automated evidence at audit revision | Remaining acceptance (not yet qualified at audit revision) |
+| --- | --- | --- |
+| Asset pipeline / version | `tests/assets/starter-asset.test.mjs`: "independent cold starter export reproduces exact approved bytes"; `tests/assets/item-family-export.test.mjs`: scalar fixture, unused UV, packed texture negative cases; `tests/assets/smart-plug-asset.test.mjs`: variants preserve mesh/material identity and invalid material rejected; `tests/blender-download.test.mjs`: checksum before extraction; `tests/release-version.test.mjs`: exact version and changelog/PNG proof, history immutability; `npm run test:lfs`, cold item and module exports in Asset CI. | Continue source hash, LFS hydration, repeated deterministic export, real GLB/material/scale/pivot checks for every new family; exercise animations when introduced. Exact candidate version, image evidence and provenance stay mandatory. |
+| Connected layout, camera and ocean | `tests/homestead-layout.test.mjs`: "actual six-location technical layout, named ports, metre scale and independent runtime geometry", rejects bad connections/overlap; `tests/browser/homestead.spec.mjs`: "real modular layout and dock horizon render; waves pause and restart"; mobile compact layout/reduced motion. `tests/starter-camera.test.mjs`: isometric orientation, continuous projection, pan/zoom; `tests/browser/starter.spec.mjs`: actual authored starter, camera return, pinch, reduced motion, real pixel proof. | First-person spawn at bed; move across actual connected rooms to garage, desk and dock; physical player collision prevents wall/furniture/deck penetration, correct doorway clearance/steps, bounded elapsed time and normalized diagonal. God View reversible and interruptible, preserving exact player pose. Test deliberate threshold reveal if implemented (no early ocean spoiler, no progress mutation); future cinematic is not an MVP gate. |
+| Input / interaction accessibility | Existing starter inspection tests include pointer/keyboard, real browser multitouch pinch and screen-relative panning. No player interaction or gamepad tests in audited main. | Actual Play feature: WASD and yaw-relative movement, pointer lock/Escape/drag fallback, tab/blur/visibility releases held controls; independent touch move/look, pinch and pointer cancellation; standard Gamepad API deadzone, analog axes, disconnect/focus transitions and God View. Verify desktop and mobile interaction, accessible terminal controls/focus, reduced motion and returning camera pose. Emulation does not prove physical controller/device behavior; record focused device checks separately. |
+| Canonical asset identity and visual closure | `tests/item-catalog.test.mjs`: every item-family manifest and variant represented once in inspection registry; `npm run qualify:item-families` validates seven families/nine variants, canonical definitions/usage against pinned DSPACE, actual GLB bytes and dimensions; `tests/browser/items.spec.mjs`: all variants render, canonical mapping, smart plug mounted/loose. `tests/portable-solar-frame.test.mjs`: canonical item and geometry. | Derive required tangible/abstract/implied-machine classification and coverage from three quest graphs, check canonical IDs/counts, missing/unmapped/unknown assets and truthful placeholder, actual installed/loose states and support volumes; don't equate all catalog content with the three-quest MVP. |
+| Tutorial, Solar and Charge Controller quest progression | No merged gameplay/quest/host adapter tests. Existing art/ID validators are not quest proof. | Data-driven synthetic host based on exact pinned canonical quest graph, then real host at integration. Test `welcome/howtodoquests` ordinary and expert branches, smart plug grant/process `outlet-dWatt-1e3`, prerequisite/finish/reward counts; `energy/solar` locked until tutorial, four tangible grants, `setup-solar-enclosure-200Wh` and `solar-200Wh`; `energy/charge-controller-setup` locked until solar, canonical grants and `wire-portable-solar-kit`, `configure-charge-controller-profile`, `harvest-200Wh-portable`, rollback/recovery alternatives and finish. Verify available/active/locked/completed quest list, switching quests/reload, invalid actions and duplicate completion. These are simulated game actions, not physical instructions. |
+| Inventory, authoritative intents and placement | Starter tests verify real desk support and empty conservative volume, furniture proxies, physical door/deck bounds; item manifests have stable canonical IDs. No gameplay transactions, physics settling or per-instance persistence in audited main. | From authoritative synthetic state, create one stable instance per accepted tangible output, reject duplicate/retried/late/rejected action without new resource; abstract quantities do not become fictitious physical objects. Two identical items remain distinct, occupied space selects legal alternative or explicit pending/overflow, no first-frame clipping/fall-through, static installed fixtures immovable. Text/World actions converge at integration. |
+| Process timing and durable state | No merged state/persistence behavior. Ocean motion is visual and is not a process clock. | Host clock, finite process progress and completion/collection, no duplication from scene, camera, animation, visibility or reload. Switch quests, resume place/heading and host state; malformed/incompatible state safely rejected, valid schema restored; stale/gap updates resnapshot. Simulate time in tests, keep World free of a parallel gameplay ledger. |
+| Failure/resilience, accessibility and performance | `tests/browser/fixture.spec.mjs` rejects malformed/missing version and wrong geometry/material/pivot; `tests/proof-server.test.mjs` checks owned server startup and malformed URL; browser tests cover some responsive/reduced-motion behavior. | Missing/corrupt assets, WebGL failure/restore, slow/late loads, mount/dispose resource and listener lifecycle; text alternative, keyboard/touch access and measured desktop/mobile loading/rendering budgets. Tests must prove behavior, not merely DOM presence. Record performance baseline before enforcing budgets. |
+| DSPACE integration (separate gate) | [Integration design](../design/embeddable-world-integration.md) only, no package API or real host mount. | Packed package installation excludes Blender source and includes runtime manifest/resources; base path, full `/play` and compact read-only quest viewport, shared authoritative host snapshot and action outcomes, two concurrent independent mounts, stale/session updates, reload/rollback, original text routes and accessible fallback. Recheck canonical definitions against the integrated DSPACE revision. |
+
+Source for the three canonical quest contracts (not a supplied synthetic rule implementation):
+[DSPACE pinned catalog](https://github.com/democratizedspace/dspace/tree/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/quests/json).
+Do not certify user-created saves, physical hardware or live deployments with synthetic tests.
+Avatar creation, rendered humanoid, third person, cinematic reveal, recursive in-universe
+DSPACE and full game catalog parity are separate post-MVP work.
+
+## Node measurement and no-regression gate
+
+Run ordinary contributor checks with `npm test`. To execute those same stages once with
+coverage enabled (the Design workflow's entry point):
+
+```sh
+bash tests/node-coverage/run.sh
+```
+
+Node 24.24.0's built-in V8 runner produces LCOV data for authored JavaScript modules under
+`web/`, `scripts/` and future `src/`, including unexecuted files. No vendored dependencies,
+tests (including the standalone LFS test driver `scripts/test-lfs.mjs`) or generated assets are counted. The exact pinned Node version is required. This is
+**Node unit/contract-test coverage**, not browser execution, Blender Python coverage, or
+acceptance completeness. Separate actual browser and Blender suites remain mandatory; do
+not combine unlike percentages. Node does not instrument child processes in this mode.
+Its native report displays 100% branch/function for an unexecuted file whose V8 denominator
+is zero; the checked per-file summary explicitly calls these N/A, not full coverage.
+
+[Baseline](../../tests/node-coverage/baseline.json) was measured from two independent runs of
+the exact audited 52-test Node suite. Per-file line, branch and function hit/total counters were
+identical. Each directly measured module with nonzero counters has its exact measured ratios
+gated, not an aspirational whole-repo threshold. The checker compares ratios without rounding
+and rejects missing files, lost denominators, wrong pinned Node version and malformed evidence.
+Unexecuted modules are displayed as report-only and remain gaps; new modules are automatically
+included, but their floors must be established with their feature tests. No aggregate percentage
+constitutes an MVP gate. For a changed measured module, add tests to preserve or improve its
+baseline; if a deliberate removal or instrumentation change makes the old ratio inapplicable,
+explain it in the PR, measure again and review any baseline change explicitly, never silently
+lower it. Add measured floors as gameplay behavior lands. Negative controls for the gate
+exercise each metric, missing records and a zero denominator.
+
+## Evidence retention
+
+Existing Design and Asset CI still run the applicable validations, real Blender pinned cold
+build/LFS tests, asset qualifiers and Chromium suite once. Both workflows retain exact checked-out
+commit and tree, tool versions, test/build logs, plus LCOV/summary for Design and asset hashes,
+JUnit results, failed-test screenshots/traces for Asset. The public workflows use an immutable
+official upload-artifact action pin and seven-day retention. Failed checks are not converted into
+passes by log capture. Artifact identity includes the workflow SHA and run attempt; PR merge-test
+checkout can differ from the head, so use the recorded checked-out tree and exact version-contract
+base/head output. Existing hosted step conclusions remain authoritative, including if an early
+failure precludes an artifact.
+
+Only public repository/synthetic test evidence is retained. No credentials, actual player saves,
+environment dumps, complete checkout, raw browser profile, private image source or production
+traffic in artifacts. Do not add secret-bearing fixtures/traces to these workflows. Do not treat
+failure screenshots as visual release evidence; the genuine changelog captures and separate
+release qualification remain required. A new feature should add its focused acceptance tests
+alongside the implementation and update this matrix, without expanding unrelated scope.

@@ -75,6 +75,8 @@ Use `git status --short` to review changes before staging named files.
 See [AGENTS.md](AGENTS.md) for visual-tool and agent workflow. Design documents go in
 `docs/design/` and must be registered in [index.json](docs/design/index.json).
 `npm test` validates the index and its Markdown and exercises missing/malformed input cases.
+See the [MVP acceptance and coverage matrix](docs/qa/mvp-acceptance.md) for measured
+Node coverage, gameplay acceptance gaps and retained CI evidence.
 The first pipeline proof is a reproducible original deck-panel fixture, not the
 starter homestead. Install Blender 5.2.2 LTS, run the fixture build, and start the
 loopback-only preview to inspect it:
