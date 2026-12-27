@@ -369,7 +369,7 @@
     {
       "id": "release-0.7.0",
       "version": "0.7.0",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "feature",
       "visibility": "visible",
       "title": "World navigation, accessible Play settings and optional FPS display",
@@ -425,6 +425,59 @@
           "path": "docs/images/navigation-controls-mobile-v0.7.0.png",
           "caption": "Actual portrait Chromium Settings > Controls section opened by touch, with input instructions grouped by device.",
           "sha256": "9c2a6fab9e5766ea32de055c7ad83c76f9f4b8dfa4f4c437c0e16da82bad8d14"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-27T10:00:45Z",
+      "pullRequest": 19,
+      "mergeCommit": "34a995779a2a7f17fc94c59228c57844944493b9"
+    },
+    {
+      "id": "release-0.7.1",
+      "version": "0.7.1",
+      "state": "unreleased",
+      "kind": "fix",
+      "visibility": "visible",
+      "title": "Settings backdrop dismissal and frameless World favicon",
+      "changes": [
+        "Click or tap outside the Play Settings dialog to resume without moving the player, forwarding the gesture to gameplay, or capturing the mouse. Escape, button and gamepad dismissal remain.",
+        "Removes the outer badge from the original World icon, slightly enlarging the unchanged floating-house and waves artwork and retaining transparent native 16/32 pixel raster variants."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/backdrop-v070-stays-open-v0.7.1.png",
+          "caption": "Before: actual merged v0.7.0 browser screenshot after clicking outside the Settings dialog; the dialog incorrectly remained visible.",
+          "sha256": "6184caabe9cc139915744ba205a99488d09c57f543853f6f3ef6313090ff3703"
+        },
+        {
+          "path": "docs/images/backdrop-settings-before-click-v0.7.1.png",
+          "caption": "After fix: actual v0.7.1 Settings menu before backdrop click with updated resume guidance.",
+          "sha256": "1382ef43742c968733454c02b76d350e91b8f4b27b14824656d496e851cb257f"
+        },
+        {
+          "path": "docs/images/backdrop-settings-after-click-v0.7.1.png",
+          "caption": "After fix: actual v0.7.1 screenshot after backdrop click. Same position and view, no pointer capture or gameplay click-through.",
+          "sha256": "052573cb7c3161bec5ce2ca04f7e9be8b389af91c53bca2c040fce66903e6823"
+        },
+        {
+          "path": "docs/images/backdrop-settings-mobile-before-v0.7.1.png",
+          "caption": "Actual portrait Chromium Settings menu before tapping outside.",
+          "sha256": "d692038b8b6be10a11bb724c53aee6caa570b9b591881fde3cfc323d4eda0569"
+        },
+        {
+          "path": "docs/images/backdrop-settings-mobile-after-v0.7.1.png",
+          "caption": "Actual portrait Chromium after backdrop tap; original touch controls are restored, unchanged pose.",
+          "sha256": "bec69306e047546d2b4565ff4a8dfbf8edab94c9ef239fba687f192f72a4bc47"
+        },
+        {
+          "path": "docs/images/backdrop-icon-about-v0.7.1.png",
+          "caption": "Actual World About page with the unframed and slightly enlarged original house-on-waves icon.",
+          "sha256": "a60d4b4cb842402f2a442e4eed69023735071ec7c87b715c2da1e859f6b2264c"
+        },
+        {
+          "path": "docs/images/backdrop-icon-native-themes-v0.7.1.png",
+          "caption": "Actual Chromium test page renders the exact native transparent 16/32 px icon PNGs against dark and light browser-like chrome. Not a production screen.",
+          "sha256": "daf39d79e154fe0136ec7d147fcfa68dac5da3ea8dac318c6297d58b4ecc59a9"
         }
       ],
       "noScreenshotReason": null,

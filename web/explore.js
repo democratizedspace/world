@@ -102,10 +102,21 @@ try{
  fpsButton.onclick=()=>{fps.toggle(!menuOpen&&!document.hidden);request()};
  window.addEventListener('pagehide',()=>fps.suspend());
  window.addEventListener('pageshow',()=>{fps.sync(!menuOpen&&!document.hidden);request()});
- function openMenu(){if(menuOpen)return;menuOpen=true;fps.suspend();openedAt=pauseStart=performance.now();clearInput();exitLock();syncTouch();playMenu.showModal();document.querySelector('#play-return').focus({preventScroll:true});draw();request();}
+ function openMenu(){if(menuOpen)return;resetBackdrop();menuOpen=true;fps.suspend();openedAt=pauseStart=performance.now();clearInput();exitLock();syncTouch();playMenu.showModal();document.querySelector('#play-return').focus({preventScroll:true});draw();request();}
  document.querySelector('#play-menu-btn').onclick=openMenu;document.querySelector('#play-return').onclick=()=>playMenu.close();
+ // A native modal retargets backdrop events to the dialog itself. Require
+ // both ends of a primary pointer gesture outside its actual rectangle.
+ // Close only on click, after pointerup, so no press reaches gameplay.
+ let backdropPress=null,backdropRelease=false;
+ function resetBackdrop(){backdropPress=null;backdropRelease=false}
+ function isBackdrop(e){const r=playMenu.getBoundingClientRect();return e.target===playMenu&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)}
+ playMenu.addEventListener('pointerdown',e=>{resetBackdrop();if(menuOpen&&e.isPrimary&&e.button===0&&isBackdrop(e))backdropPress={id:e.pointerId,x:e.clientX,y:e.clientY}});
+ playMenu.addEventListener('pointerup',e=>{backdropRelease=!!backdropPress&&e.pointerId===backdropPress.id&&isBackdrop(e)&&Math.hypot(e.clientX-backdropPress.x,e.clientY-backdropPress.y)<=12;backdropPress=null});
+ playMenu.addEventListener('pointercancel',resetBackdrop);
+ playMenu.addEventListener('click',e=>{const dismiss=menuOpen&&backdropRelease&&isBackdrop(e);resetBackdrop();if(!dismiss)return;e.preventDefault();e.stopPropagation();playMenu.close()});
+
  playMenu.addEventListener('cancel',event=>{if(performance.now()-openedAt<180)event.preventDefault()});
- playMenu.addEventListener('close',()=>{if(transition)transition.start+=performance.now()-pauseStart;menuOpen=false;fps.sync(!document.hidden);clearInput();exitLock();syncTouch();viewport.focus({preventScroll:true});draw();request()});
+ playMenu.addEventListener('close',()=>{resetBackdrop();if(transition)transition.start+=performance.now()-pauseStart;menuOpen=false;fps.sync(!document.hidden);clearInput();exitLock();syncTouch();viewport.focus({preventScroll:true});draw();request()});
  function toggle(mode){if(mode===desired)return;clearInput();exitLock();desired=mode;const to=mode==='god'?1:0;buttons.first.setAttribute('aria-pressed',String(mode==='first'));buttons.god.setAttribute('aria-pressed',String(mode==='god'));syncTouch();if(reduced.matches){blend=to;transition=null;draw()}else{transition={from:blend,to,start:performance.now()};request()}}
  function interact(){if(interactionReady()){layout.door.gateOpen=true;revealed=true;draw();request();}}
  function requestLock(){if(menuOpen||desired!=='first'||transition||!windowActive||document.hidden||document.pointerLockElement===viewport||lockWanted)return;const attempt=++lockAttempt;lockWanted=true;const reject=()=>{if(lockAttempt===attempt)lockWanted=false};try{if(!viewport.requestPointerLock)return reject();const result=viewport.requestPointerLock();result?.catch?.(reject);}catch{reject()} }

@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title description">
   <title id="title">DSPACE World</title><desc id="description">A pale teal house on a floating deck above blue ocean waves.</desc>
-  <rect x="1" y="1" width="62" height="62" rx="12" fill="#102b37" stroke="#93dfd9" stroke-width="2"/>
+  <g transform="translate(32 32) scale(1.1) translate(-32 -32)">
   <path d="M11 44h42l-4 6H15z" fill="#f1c77d"/>
   <path d="M18 41V27l14-12 14 12v14z" fill="#b5f5e2"/>
   <path d="M14 28 32 11l18 17" fill="none" stroke="#59c4de" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
   <path d="M28 41V30h8v11" fill="#253d48"/>
   <path d="M8 55q6-5 12 0t12 0 12 0 12 0" fill="none" stroke="#59c4de" stroke-width="4" stroke-linecap="round"/>
+  </g>
 </svg>
