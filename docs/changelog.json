@@ -236,7 +236,7 @@
     {
       "id": "release-0.5.0",
       "version": "0.5.0",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "feature",
       "visibility": "visible",
       "title": "Connected modular layout and visual ocean",
@@ -265,6 +265,40 @@
           "path": "docs/images/starter-header-v0.5.0.png",
           "caption": "Actual World v0.5.0 starter-room God View showing the aligned front header seated over both teal posts; the rest of the bedroom geometry and anchors are unchanged.",
           "sha256": "d727d87f2aa134e7563ca5ccf0d07d48fd644751b515b30ceff899b1fab70ac9"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-27T00:59:07Z",
+      "pullRequest": 14,
+      "mergeCommit": "9b788e0b4e4b4c5c5e6733bd6d3712ee097afa41"
+    },
+    {
+      "id": "release-0.5.1",
+      "version": "0.5.1",
+      "state": "unreleased",
+      "kind": "fix",
+      "visibility": "visible",
+      "title": "Cleanly seated portable solar apex tie",
+      "changes": [
+        "Replace the two crossing rear extrusions with one transverse apex tie seated at the inward faces of the existing upper brackets.",
+        "Retain all 47 remaining mesh geometries and materials, original panel angle, canonical item ID, named anchors, side triangular support members, base rails, feet and conservative collision bounds.",
+        "Qualify exact editable Blender source, byte-identical cold GLB exports and genuine before/after inspection captures. Visual artwork only; no structural load certification or physics simulation."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/portable-solar-panel-crossing-before-v0.5.0.png",
+          "caption": "Actual merged World v0.5.0 item inspection showing the two prior crossing rear extrusions.",
+          "sha256": "72d1207bbfe698c598987c9e5eca53548c327d631e1dbd36bc0b16e2be5929b4"
+        },
+        {
+          "path": "docs/images/portable-solar-panel-apex-rear-v0.5.1.png",
+          "caption": "Actual World v0.5.1 rear inspection showing one apex tie seated across the existing brackets with both crossing middle members removed. The side triangles, joined base rails and feet remain.",
+          "sha256": "5cf8a8ed3f89ce055380bbdbe8023ca321a3c0007d6b6e58d0f2e90e6d42571e"
+        },
+        {
+          "path": "docs/images/portable-solar-panel-apex-front-v0.5.1.png",
+          "caption": "Actual World v0.5.1 front inspection: untouched original collector geometry and 58-degree deployed panel angle; the new apex tie is behind the panel.",
+          "sha256": "a7d5be893a6a068bde20218f4a91144330b14f91bc555b1d29cbdf76bf5948aa"
         }
       ],
       "noScreenshotReason": null,
