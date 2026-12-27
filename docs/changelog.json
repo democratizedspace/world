@@ -173,7 +173,7 @@
     {
       "id": "release-0.4.0",
       "version": "0.4.0",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "feature",
       "visibility": "visible",
       "title": "Original maintainer-authored smart plug",
@@ -192,6 +192,40 @@
           "path": "docs/images/smart-plug-loose-v0.4.0.png",
           "caption": "Actual World 0.4.0 browser capture of the same original smart plug in a side-resting loose placement pose. One canonical item ID, no duplicated inventory.",
           "sha256": "3af3c87b0c80554c97469967df6a8db400110f9ccad3c7c8682256b6899b7148"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-27T00:18:00Z",
+      "pullRequest": 12,
+      "mergeCommit": "6484ded141f47d2968276c5d54d5993aeff2dac8"
+    },
+    {
+      "id": "release-0.4.1",
+      "version": "0.4.1",
+      "state": "unreleased",
+      "kind": "fix",
+      "visibility": "visible",
+      "title": "Stronger-looking portable solar panel support frame",
+      "changes": [
+        "Replace isolated narrow kickstands with an aluminium-extrusion-style triangular frame, connected base rails, rear bracing, brackets and separate deck shoes.",
+        "Preserve the original panel geometry, 58-degree deployment angle, canonical DSPACE item ID and named anchors; update measured bounds and conservative collision box.",
+        "Qualify the original editable asset, byte-identical cold GLB exports, canonical mapping and real before/after inspection captures. Visual game art only: no load certification, assembly instructions, folded pose or physics simulation."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/portable-solar-panel-before-v0.4.0.png",
+          "caption": "Actual exact merged World v0.4.0 rear inspection, before this patch: two isolated rear kickstands and feet.",
+          "sha256": "3ee61bf8104dc484188101e6ac04ca87884b941699ad345c30638ef69dd4ec6c"
+        },
+        {
+          "path": "docs/images/portable-solar-panel-deployed-rear-v0.4.1.png",
+          "caption": "Actual World v0.4.1 rear inspection showing grooved aluminium-style triangular side frames, joined base rails, rear lateral brace and visible joint brackets.",
+          "sha256": "4e32f61639f80d4a9611b165e993b27ed2d444c97c5b32a3fa13e1696fe65b66"
+        },
+        {
+          "path": "docs/images/portable-solar-panel-deployed-front-v0.4.1.png",
+          "caption": "Actual World v0.4.1 front inspection: original photovoltaic collector art and 58-degree deployed angle unchanged, with new support frame visible behind.",
+          "sha256": "a88a2941f74d0512dad7426596e8fde7c83a02f1188fbb5cf0565195561fc169"
         }
       ],
       "noScreenshotReason": null,
