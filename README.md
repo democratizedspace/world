@@ -212,8 +212,7 @@ families represent five catalog items and one implied fixed outlet fixture, with
 seven static visual variants. The closed and open-empty enclosure share one
 canonical item ID and one editable source. All dimensions, anchors, hashes and
 conservative proxy descriptors are in `assets/manifests/`; they are not host
-collision simulation or a live electrical circuit. The smart plug authored by the
-maintainer is intentionally separate until its original source is qualified.
+collision simulation or a live electrical circuit. The separately qualified smart plug authored by the maintainer is documented below.
 
 ![Actual browser inspection of the first energy equipment asset](docs/images/wall-outlet-default-v0.3.0.png)
 ![Actual browser inspection of the open empty portable enclosure](docs/images/small-solar-enclosure-open-empty-v0.3.0.png)
@@ -221,3 +220,16 @@ maintainer is intentionally separate until its original source is qualified.
 The [structured changelog](docs/changelog.json) contains all seven genuine
 captures. See the [asset workflow](docs/design/asset-production-workflow.md)
 for exact source and export validation, including per-family UV policy.
+
+
+### Original smart plug (World 0.4.0)
+
+The maintainer's original Skydive-authored source is preserved byte for byte.
+The inspection gallery now presents the smart plug as the canonical tutorial
+item in two poses. The mounted view aligns the original `Outlet_mount` marker
+to the existing symbolic upper wall outlet marker; the loose view rests on a
+housing side with its prongs clear of the floor. Neither pose creates inventory
+or claims socket engineering, electrical safety, or running physics.
+
+![Actual mounted original smart plug in outlet context](docs/images/smart-plug-mounted-v0.4.0.png)
+![Actual loose original smart plug](docs/images/smart-plug-loose-v0.4.0.png)

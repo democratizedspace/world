@@ -1,6 +1,7 @@
 // Explicit, static inspection allowlist. These are geometry variants, not owned inventory.
 export const itemFamilies = Object.freeze([
   {id:'wall-outlet', label:'Wall outlet',variants:[['default','Wall-mounted']]},
+  {id:'smart-plug', label:'Smart plug',variants:[['mounted','Mounted'],['loose','Loose']]},
   {id:'battery-pack-200wh', label:'200 Wh battery pack',variants:[['default','Portable']]},
   {id:'portable-solar-panel', label:'Portable solar panel',variants:[['deployed','Deployed']]},
   {id:'solar-charge-controller', label:'Solar charge controller',variants:[['default','Mounted']]},

@@ -60,6 +60,7 @@ jobs:
       - run: >-
           npm run qualify:item-families -- --catalog .build/dspace-catalog
           assets/manifests/wall-outlet.json
+          assets/manifests/smart-plug.json
           assets/manifests/battery-pack-200wh.json
           assets/manifests/portable-solar-panel.json
           assets/manifests/solar-charge-controller.json
