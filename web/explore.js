@@ -111,7 +111,7 @@ try{
  // Browsers may expose an already connected pad only after its first gesture.
  // A low-frequency discovery check wakes the controller without idle rendering.
  setInterval(()=>{if(allowed()&&(gamepadPresent||standardPad()))request()},220);
- document.addEventListener('visibilitychange',()=>{clearInput();exitLock();if(frame!==null){cancelAnimationFrame(frame);frame=null}if(!document.hidden){if(transition){blend=transition.to;transition=null;}request()}});
+ document.addEventListener('visibilitychange',()=>{clearInput();exitLock();if(frame!==null){cancelAnimationFrame(frame);frame=null}if(!document.hidden){if(transition){blend=transition.to;transition=null;draw();}request()}});
  reduced.addEventListener('change',()=>{if(reduced.matches&&transition){blend=transition.to;transition=null;}draw();request()});
  if(!viewport.requestPointerLock)buttons.lock.hidden=true;syncTouch();new ResizeObserver(draw).observe(viewport);viewport.focus({preventScroll:true});draw();request();status.dataset.state='ready';status.textContent='Connected homestead locomotion prototype · static collision proxies';
 }catch(error){status.dataset.state='error';status.textContent='Homestead exploration unavailable';console.error(error);}

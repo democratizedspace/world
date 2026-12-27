@@ -62,3 +62,25 @@ test('reduced motion snaps mode, keyboard focus clears held movement and keyboar
  await page.mouse.move(mx+100,my+30);await page.mouse.up();await page.locator('#viewport').focus();await page.mouse.move(mx+140,my+45);await page.waitForTimeout(300);
  expect(await pose(page)).toEqual(dragPaused);expect(await page.evaluate(()=>document.pointerLockElement===null)).toBeTruthy();
 });
+
+test('restored pre-reveal visibility redraws the snapped camera without new input',async({page})=>{
+ test.setTimeout(90000);await page.emulateMedia({reducedMotion:'no-preference'});await ready(page);
+ const status=page.locator('#status'),canvas=page.locator('#viewport canvas'),before=await pose(page),initial=await canvas.screenshot();
+ // Deterministically model tab visibility in Chromium: hide synchronously
+ // after the transition is requested, before its next animation frame.
+ // This exercises the real visibility handler and WebGL render, without
+ // relying on headless Chromium's background-tab scheduling heuristics.
+ await page.evaluate(()=>{let hidden=false;Object.defineProperty(document,'hidden',{configurable:true,get:()=>hidden});
+ window.setTestVisibility=value=>{hidden=value;document.dispatchEvent(new Event('visibilitychange'))};
+ document.querySelector('#god').click();setTestVisibility(true);});
+ await expect(status).toHaveAttribute('data-projection','perspective');
+ await page.evaluate(()=>setTestVisibility(false));
+ // No pointer, keyboard, resize or camera button intervention after restore.
+ await expect(status).toHaveAttribute('data-projection','orthographic');
+ await expect(status).toHaveAttribute('data-visible-modules','1');await expect(status).toHaveAttribute('data-ocean','concealed');
+ expect(await pose(page)).toEqual(before);expect((await canvas.screenshot()).equals(initial)).toBe(false);
+ // Also restore an interrupted return to first person.
+ await page.evaluate(()=>{document.querySelector('#first').click();setTestVisibility(true);});
+ await expect(status).toHaveAttribute('data-projection','orthographic');await page.evaluate(()=>setTestVisibility(false));
+ await expect(status).toHaveAttribute('data-projection','perspective');expect(await pose(page)).toEqual(before);
+});
