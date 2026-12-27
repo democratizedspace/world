@@ -119,7 +119,7 @@
     {
       "id": "release-0.3.0",
       "version": "0.3.0",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "feature",
       "visibility": "visible",
       "title": "First physical energy equipment asset families",
@@ -163,6 +163,35 @@
           "path": "docs/images/wall-outlet-default-v0.3.0.png",
           "caption": "Actual World v0.3.0 Three.js inspection of wall outlet (default) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
           "sha256": "c20b220a6c8c8f79cdf8b5dd2a7961a058a846fd01114a1856bfa9cc6cd83313"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-26T23:52:27Z",
+      "pullRequest": 10,
+      "mergeCommit": "b523a201579f8e9d9ea6becdbc2b09d44fc7a4d5"
+    },
+    {
+      "id": "release-0.4.0",
+      "version": "0.4.0",
+      "state": "unreleased",
+      "kind": "feature",
+      "visibility": "visible",
+      "title": "Original maintainer-authored smart plug",
+      "changes": [
+        "Preserve the exact Skydive-authored Blender source via Git LFS and cold-export two presentation variants without saving or recreating the original art.",
+        "Register the canonical tutorial smart-plug item ID, source-cited quest and process, named pivots, measured bounds and conservative proxy metadata.",
+        "Show the mounted model aligned to the existing symbolic upper outlet marker and a loose side-resting pose in the actual item inspection route. No real connector fit, circuit, gameplay, collision simulation or extra owned item."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/smart-plug-mounted-v0.4.0.png",
+          "caption": "Actual World 0.4.0 browser capture of the original maintainer-authored smart plug, aligned to the existing upper symbolic wall outlet marker. Outlet is context, not a second granted item; no real electrical fit or physics claim.",
+          "sha256": "518c9a6d6a507d9cf89fc3ffd64c622030f08651d2cf4e02004a882ea14fc0d6"
+        },
+        {
+          "path": "docs/images/smart-plug-loose-v0.4.0.png",
+          "caption": "Actual World 0.4.0 browser capture of the same original smart plug in a side-resting loose placement pose. One canonical item ID, no duplicated inventory.",
+          "sha256": "3af3c87b0c80554c97469967df6a8db400110f9ccad3c7c8682256b6899b7148"
         }
       ],
       "noScreenshotReason": null,

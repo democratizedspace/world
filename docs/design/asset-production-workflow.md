@@ -430,3 +430,44 @@ not a connected circuit or proof of real-world electrical suitability.
 - Runtime bounds are computed from **actual transformed POSITION vertices**, not conservative transformed mesh bounding boxes. The solar deployed and open-empty enclosure loose boxes differed by millimeters; conservative physics proxy containment is verified independently. Mounted controller and outlet attachment poses are static metadata; loose controller/drop and folded-panel variants, assembly fit, usable electrical connection, host placement, collision resolution and gameplay remain unqualified.
 - `npm run build:item-families` repeats two cold exports per registered variant and compares both to the tracked GLB digest. `npm run test:item-families` tests positive packed textures, negative slot overrides, pose and manifest contracts. `npm run qualify:item-families -- --catalog <DSPACE checkout> assets/manifests/<family>.json ...` checks actual source, catalog, runtime geometry and image bytes. CI uses a separate read-only checkout of the exact catalog revision. Browser proof is the same `/items` route contributors can inspect locally; every variant must render actual geometry at the declared size.
 - The original maintainer-authored smart plug stays separate until its original editable source is safely hydrated and qualified. No substitute art is introduced.
+
+
+### Maintainer-authored smart plug source adapter (World 0.4.0 candidate)
+
+The source is the original owner-provided Skydive model, exact SHA-256
+`c99f82041cbac4c5a599baf7b7108b2cf36de480f8b9de1fac0580134deb1060`
+(124,313 bytes). The maintainer uploaded the object only and independently
+cold-hydrated it before a separate isolated cloud LFS cache retrieved the same
+bytes. No source resave, generated replacement or copied texture. The canonical
+[item ID](https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/inventory/json/items/misc.json)
+`a5395e29-1862-4eb7-8517-5d161635e032` is cited in the tutorial and
+`outlet-dWatt-1e3` process. The source contains four art meshes in one collection,
+`Outlet_mount`, an excluded hidden collision reference, and default stage
+camera/light. All four material graphs are scalar PBR; the housing's second
+material slot is empty and unused (all 142 polygons use slot zero).
+
+The narrow `export-smart-plug.py` adapter accepts only the exact original source,
+expected object/collection/slot structure and its explicit manifest. In an
+isolated cold Blender 5.2.2 process, it creates the identity root/required runtime
+collections and removes only the unused null material slot in memory. Every
+source vertex, polygon index and used material assignment is checked unchanged.
+It retains the authored mount reference, rotates the face toward glTF +Z and
+aligns the mounted root to the original attachment marker. Its loose pose
+translates the same rotated geometry to an actual housing-side floor contact
+with prongs parallel to and clear of the floor. Original stage and collision
+reference never enter GLB. The generic item-family exporter remains unchanged;
+its default retain-UV/textured positive path remains enforced.
+
+The original conservative authored collision box only encloses the housing. New
+manifest boxes cover the actual complete variant geometry, including prongs;
+the old source box remains preserved and excluded. The mounted preview uses the
+same exact registered outlet GLB, independently verifies symbolic marker
+alignment, checks housing clearance at the fixture face, and leaves the lower
+socket visually accessible. The smart plug housing overhangs the outlet plate
+by about 1.5 mm on one side, within the explicitly checked illustrative limit.
+The prongs occupy the symbolic socket insertion region; outlet recesses are
+not modeled as physical cavities, so this is not literal mesh/socket acceptance
+or an electrical engineering claim. Host collision and attachment-state handling
+remain separate future integration gates. The gallery shows the fixture only as
+context and reports the plug triangle count independently. The owner source
+remains one canonical item in both variants; there is no gameplay grant.

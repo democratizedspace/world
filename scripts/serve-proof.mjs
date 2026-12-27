@@ -9,6 +9,7 @@ const allowed = new Map([
   ['/items', 'web/items.html'],
   ['/web/items.js', 'web/items.js'],
   ['/web/item-catalog.mjs', 'web/item-catalog.mjs'],
+  ['/web/smart-plug-fit.mjs', 'web/smart-plug-fit.mjs'],
   ...itemVariants.flatMap(v=>[[`/${v.manifest}`,v.manifest],[`/${v.runtime}`,v.runtime]]),
   ['/web/starter.js', 'web/starter.js'],
   ['/web/starter-camera.mjs', 'web/starter-camera.mjs'],
