@@ -275,7 +275,7 @@
     {
       "id": "release-0.5.1",
       "version": "0.5.1",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "fix",
       "visibility": "visible",
       "title": "Cleanly seated portable solar apex tie",
@@ -299,6 +299,66 @@
           "path": "docs/images/portable-solar-panel-apex-front-v0.5.1.png",
           "caption": "Actual World v0.5.1 front inspection: untouched original collector geometry and 58-degree deployed panel angle; the new apex tie is behind the panel.",
           "sha256": "a7d5be893a6a068bde20218f4a91144330b14f91bc555b1d29cbdf76bf5948aa"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-27T03:33:17Z",
+      "pullRequest": 16,
+      "mergeCommit": "5aba0a51a42e11c07ccbe3593d78009141a6005d"
+    },
+    {
+      "id": "release-0.6.0",
+      "version": "0.6.0",
+      "state": "unreleased",
+      "kind": "feature",
+      "visibility": "visible",
+      "title": "Playable connected homestead exploration and geometric ocean waves",
+      "changes": [
+        "Enter Play from homestead inspection, spawn in the starter bedroom, walk the six authored connected modules with fixed conservative collision bounds, and return to inspection.",
+        "Use keyboard and mouse lock or drag, independent onscreen touch move/look, or standard Gamepad API axes and buttons. God View preserves the player pose; reduced motion snaps camera transitions. Physical controller and handset behavior remain unverified.",
+        "Keep the ocean and dock hidden from playable spawn and room-only God View until deliberate garage doorway interaction. No cinematic, avatar, quests, host-state mutation or dynamic item physics.",
+        "Replace subtle inspection waves with visible bounded tessellated vertex displacement, irregular coherent crossed components and varied color by elevation and slope. Calm and reduced motion are flat/static, deck stability unchanged; marine suspension is future work."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/play-entry-v0.6.0.png",
+          "caption": "Actual v0.6.0 technical homestead inspection, with the new Play entry. The overview is an explicit inspection view, not onboarding.",
+          "sha256": "363721eb892c50f6553ede9fc8ce5a3c03e1ca5ec6ce776aaf60d718328b15a6"
+        },
+        {
+          "path": "docs/images/play-spawn-v0.6.0.png",
+          "caption": "Actual v0.6.0 Play entry spawns in the furnished starter bedroom, showing keyboard/mouse controls without revealing the ocean.",
+          "sha256": "9663619f4b9e65735057b83238565a4f9d347b3ebd8c4f32fc9bc48547bfa70c"
+        },
+        {
+          "path": "docs/images/play-god-before-reveal-v0.6.0.png",
+          "caption": "Actual orthographic God View before exterior reveal, showing only the current bedroom and retaining the playable pose.",
+          "sha256": "14f41204c32cc697a8c6bdcd623839ccc339dfb073f9ac09a7b988bf9eef36c3"
+        },
+        {
+          "path": "docs/images/play-touch-controls-v0.6.0.png",
+          "caption": "Actual Chromium mobile viewport with separate touchscreen move and look pads. Device emulation, not a physical handset.",
+          "sha256": "5b92ef77b9d4228fb9b6c164c0abe45a588009b1b6e0cf465b8d4141aa73b9de"
+        },
+        {
+          "path": "docs/images/play-dock-reveal-v0.6.0.png",
+          "caption": "Technical spoiler: actual keyboard exploration through bedroom/common/garage, deliberate exterior door interaction, then dock horizon; no cinematic.",
+          "sha256": "ed3f508429977691b39ab56e724b544339a8f4c58c9afdc8091673fcd3be455e"
+        },
+        {
+          "path": "docs/images/play-god-after-reveal-v0.6.0.png",
+          "caption": "Technical spoiler: actual God View after reaching the dock; all six connected modules visible, with fixed living decks.",
+          "sha256": "9866c58be99a56d9df91271a2c84076895bbe8b06328aea85bcdf63e5b810f1a"
+        },
+        {
+          "path": "docs/images/waves-geometry-active-low-angle-v0.6.0.png",
+          "caption": "Actual near-water geometry with tessellated moving crests, crossed coherent wave components, varied turquoise faces and darker troughs; visual-only.",
+          "sha256": "1da5fb26f31f7a53c40d4df3409482a42251101556a8315c2d81aa308fc3e55b"
+        },
+        {
+          "path": "docs/images/waves-calm-low-angle-v0.6.0.png",
+          "caption": "Actual matched low-angle view with Waves disabled: flat, static water and unchanged dock geometry.",
+          "sha256": "62ae86a54bff53792f80d17ff6d0881cfe797634a7c4215385e07f665d810563"
         }
       ],
       "noScreenshotReason": null,

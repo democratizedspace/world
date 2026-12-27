@@ -1,0 +1,117 @@
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {parseVersion} from './semver.mjs';
+import {makePlayer,clearAt,step,look,getForward,viewMix,eyeHeight,radius,analog} from './explore-motion.mjs';
+import {connectedLayout,roomAt} from './explore-layout.mjs';
+import {defaults,setMode,cameraFrame} from './starter-camera.mjs';
+import {createVisualOcean} from './visual-ocean.mjs';
+const viewport=document.querySelector('#viewport'),status=document.querySelector('#status'),locationLabel=document.querySelector('#location');
+const buttons={first:document.querySelector('#first'),god:document.querySelector('#god'),action:document.querySelector('#action'),lock:document.querySelector('#lock'),touch:document.querySelector('#touch')},reticle=document.querySelector('#reticle'),touchpads=document.querySelector('#touchpads');
+try{
+ const [meta,m,homesteadResponse]=await Promise.all(['/.build/world-version.json','/assets/manifests/floating-homestead.json','/assets/manifests/homestead-layout.json'].map(url=>fetch(url,{cache:'no-store'})));
+ if(!meta.ok||!m.ok||!homesteadResponse.ok)throw Error('Missing prototype metadata');
+ const version=await meta.json(),manifest=await m.json(),homestead=await homesteadResponse.json();
+ if(version?.name!=='@democratizedspace/world'||Object.keys(version).length!==2)throw Error('Invalid version identity');parseVersion(version.version);
+ document.querySelector('#app-version').textContent='World v'+version.version;
+ const loader=new GLTFLoader(),source=await loader.loadAsync('/'+homestead.starter.runtime),loaded=new Map();
+ await Promise.all(homestead.modules.map(async mod=>{const g=await loader.loadAsync('/'+mod.runtime);let count=0;g.scene.traverse(o=>{if(o.isMesh)count++});if(count!==mod.meshCount||!g.scene.getObjectByName(mod.root)||!mod.anchors.every(a=>g.scene.getObjectByName(a.node)))throw Error('Module shape mismatch');g.scene.position.fromArray(mod.origin);g.scene.updateMatrixWorld(true);loaded.set(mod.id,g)}));
+ const layout=await connectedLayout(homestead,manifest,source,loaded,radius);let player=makePlayer(manifest.anchors.spawn);
+ if(!clearAt(player.x,player.z,layout))throw Error('Blocked spawn');
+ const scene=new THREE.Scene(),interiorBackground=new THREE.Color('#163642'),seaBackground=new THREE.Color('#86bdc9');scene.background=interiorBackground;const seaFog=new THREE.FogExp2('#a5c7cc',.0035);
+ const geometry=new Map([['bedroom',source.scene],...Array.from(loaded,([id,g])=>[id,g.scene])]);scene.add(...geometry.values());
+ scene.add(new THREE.HemisphereLight(0xe4fbff,0x62716b,2.3));const light=new THREE.DirectionalLight(0xffe2bb,2.9);light.position.set(4,9,6);scene.add(light);
+ const fill=new THREE.DirectionalLight(0x99ccff,1.5);fill.position.set(-5,4,-3);scene.add(fill);
+ // Temporary player-view infill follows actual room interiors and connector
+ // apertures. No mesh, placed item, source or canonical ID is edited.
+ const shell=new THREE.Group(),roomShells=new Map(),corridorShells=[],shellMaterial=new THREE.MeshStandardMaterial({color:0xc6d2c9,roughness:.8,transparent:true});
+ const box=(group,x,y,z,w,h,d,mat=shellMaterial)=>{if(w<=.02||d<=.02)return;const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);group.add(o)};
+ for(const r of layout.rooms){if(r.id==='dock')continue;const q=r.interior,group=new THREE.Group();roomShells.set(r.id,group);shell.add(group);
+  const edges=[['west','x',q.minX,q.minZ,q.maxZ],['east','x',q.maxX,q.minZ,q.maxZ],['north','z',q.minZ,q.minX,q.maxX],['south','z',q.maxZ,q.minX,q.maxX]];
+  for(const [side,axis,pos,min,max] of edges){const port=r.anchors.find(a=>a.id===side||(r.id==='bedroom'&&side==='north'&&a.id==='rear-door'));
+   const center=port?port.position[axis==='x'?2:0]+r.origin[axis==='x'?2:0]:0;const spans=port?[[min,center-port.clearWidth/2],[center+port.clearWidth/2,max]]:[[min,max]];
+   for(const [a,b] of spans){if(b<=a)continue;const inset=r.id==='bedroom'&&side==='north'?.27:.10;const outer=pos+(side==='west'||side==='north'?-inset:inset);axis==='x'?box(group,outer,1.55,(a+b)/2,.12,2.85,b-a):box(group,(a+b)/2,1.55,outer,b-a,2.85,.12)}
+  }
+  box(group,(q.minX+q.maxX)/2,3,(q.minZ+q.maxZ)/2,q.maxX-q.minX+.20,.12,q.maxZ-q.minZ+.20);
+ }
+ for(const c of layout.connections){const q={...c.region},axis=c.normal[0]?'x':'z',group=new THREE.Group();corridorShells.push(group);shell.add(group);
+  // The collision center corridor overlaps interiors; visual corridor walls
+  // stop at their physical edges so they do not cover authored jambs.
+  if(axis==='x'){q.minX+=radius+.025;q.maxX-=radius+.025;
+   box(group,(q.minX+q.maxX)/2,1.55,q.minZ-radius-.05,q.maxX-q.minX,2.85,.10);box(group,(q.minX+q.maxX)/2,1.55,q.maxZ+radius+.05,q.maxX-q.minX,2.85,.10)
+  }else{q.minZ+=radius+.025;q.maxZ-=radius+.025;
+   box(group,q.minX-radius-.05,1.55,(q.minZ+q.maxZ)/2,.10,2.85,q.maxZ-q.minZ);box(group,q.maxX+radius+.05,1.55,(q.minZ+q.maxZ)/2,.10,2.85,q.maxZ-q.minZ)
+  }box(group,(q.minX+q.maxX)/2,3,(q.minZ+q.maxZ)/2,q.maxX-q.minX+.12,.12,q.maxZ-q.minZ+.12);
+ }scene.add(shell);
+ const door=new THREE.Group(),gateMaterial=new THREE.MeshStandardMaterial({color:0x5b8989,roughness:.57});const [doorX,,doorZ]=layout.door.position;
+ box(door,doorX,1.55,doorZ,.12,2.85,2*(layout.door.width+radius+.08),gateMaterial);scene.add(door);
+ const sea=createVisualOcean(homestead);scene.add(...sea.objects);let revealed=false,seaTime=0;
+ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;viewport.prepend(renderer.domElement);
+ const pcam=new THREE.PerspectiveCamera(66,1,.05,2200),ocam=new THREE.OrthographicCamera(-1,1,1,-1,.05,2200),camera=new THREE.PerspectiveCamera(66,1,.05,2200);
+ const firstRotation=new THREE.Quaternion(),godRotation=new THREE.Quaternion(),fp=new THREE.Vector3(),gp=new THREE.Vector3(),target=new THREE.Vector3();
+ const keys=new Set(),moves=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
+ let desired='first',blend=0,transition=null,frame=null,previous=null,pointer=null,lastW=0,lastH=0,windowActive=true,lockWanted=false,lockAttempt=0;
+ let room='bedroom',moveTouch=null,lookTouch=null,touchEnabled=matchMedia('(pointer: coarse)').matches,gamepadArmed=false,gamepadPresent=false,gamepadNeedsNeutral=false,lastPadButtons=[];
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');const allowed=()=>windowActive&&!document.hidden&&(document.activeElement===viewport||document.pointerLockElement===viewport||moveTouch||lookTouch);
+ const interactionReady=()=>!revealed&&desired==='first'&&!transition&&Math.hypot(player.x-doorX,player.z-doorZ)<1.8;
+ function syncTouch(){touchpads.classList.toggle('visible',touchEnabled);touchpads.hidden=!touchEnabled||desired!=='first';buttons.touch.setAttribute('aria-pressed',String(touchEnabled));}
+ function draw(){
+  const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;if(w!==lastW||h!==lastH){renderer.setSize(w,h,false);lastW=w;lastH=h;}
+  room=roomAt(layout,player.x,player.z)||room;const focus=layout.rooms.find(r=>r.id===room)||layout.rooms[0];
+  const godPose=setMode(defaults(),'god');Object.assign(godPose,{x:revealed?4.8:focus.origin[0],z:revealed?-5.1:focus.origin[2],zoom:revealed?.36:1});
+  scene.background=revealed?seaBackground:interiorBackground;scene.fog=revealed?seaFog:null;
+  for(const [id,g] of geometry)g.visible=revealed||(id!=='dock'&&(blend===0||id===room));
+  for(const [id,g] of roomShells)g.visible=revealed||blend===0||id===room;for(const g of corridorShells)g.visible=revealed||blend===0;
+  for(const o of sea.objects)o.visible=revealed;for(const m of [sea.nearMaterial,sea.horizonMaterial]){m.uniforms.time.value=seaTime;m.uniforms.visualAmplitude.value=revealed&&!reduced.matches?homestead.ocean.maxVisualAmplitude:0;}door.visible=!revealed&&blend<.97;
+  pcam.aspect=w/h;pcam.updateProjectionMatrix();fp.set(player.x,player.y+eyeHeight,player.z);const f=getForward(player);pcam.position.copy(fp);pcam.lookAt(fp.x+f[0],fp.y+f[1],fp.z+f[2]);firstRotation.copy(pcam.quaternion);
+  const g=cameraFrame(godPose,w/h),half=g.height/2;gp.set(...g.position);target.set(...g.target);ocam.position.copy(gp);ocam.lookAt(target);godRotation.copy(ocam.quaternion);Object.assign(ocam,{left:-half*w/h,right:half*w/h,top:half,bottom:-half});ocam.updateProjectionMatrix();
+  camera.position.copy(fp).lerp(gp,blend);camera.quaternion.copy(firstRotation).slerp(godRotation,blend);for(let i=0;i<16;i++)camera.projectionMatrix.elements[i]=THREE.MathUtils.lerp(pcam.projectionMatrix.elements[i],ocam.projectionMatrix.elements[i],blend);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();shell.visible=blend<.97;shellMaterial.opacity=1-blend;shellMaterial.depthWrite=blend===0;
+  renderer.render(scene,blend===0?pcam:blend===1?ocam:camera);
+  status.dataset.pose=[player.x,player.y,player.z,player.yaw,player.pitch].map(x=>x.toFixed(5)).join(',');status.dataset.projection=blend===0?'perspective':blend===1?'orthographic':'transition';status.dataset.drawnTriangles=String(renderer.info.render.triangles);status.dataset.view=desired;status.dataset.room=room;status.dataset.ocean=sea.objects.some(o=>o.visible)?'revealed':'concealed';status.dataset.visibleModules=String([...geometry.values()].filter(o=>o.visible).length);status.dataset.mouse=document.pointerLockElement===viewport?'locked':'drag';status.dataset.gamepad=gamepadPresent?'connected':'disconnected';reticle.hidden=blend!==0;
+  buttons.action.disabled=!interactionReady();const label=interactionReady()?'Garage exterior doorway · E / Interact to open':focus.label;if(locationLabel.textContent!==label)locationLabel.textContent=label;
+ }
+ function request(){if(frame===null&&!document.hidden)frame=requestAnimationFrame(tick)}
+ function standardPad(){try{return Array.from(navigator.getGamepads?.()??[]).find(p=>p?.connected&&p.mapping==='standard')}catch{return undefined}}
+ function readGamepad(){const pad=standardPad(),wasPresent=gamepadPresent;gamepadPresent=!!pad;if(!pad){gamepadArmed=false;lastPadButtons=[];return {move:[0,0],turn:[0,0]}}const move=analog(pad.axes[0],pad.axes[1]),turn=analog(pad.axes[2],pad.axes[3]),pressed=[0,3].map(n=>!!pad.buttons[n]?.pressed);
+  if(!allowed()){gamepadArmed=false;gamepadNeedsNeutral=true;lastPadButtons=pressed;return {move:[0,0],turn:[0,0]}}
+  // A preconnected controller may become visible only on its first focused
+  // gesture. Do not require replug or discard that fresh first input. After
+  // any focus interruption, however, deliberately return through neutral.
+  if(!wasPresent&&!gamepadNeedsNeutral){gamepadArmed=true;lastPadButtons=[false,false]}
+  if(!gamepadArmed){gamepadArmed=!move.some(Boolean)&&!turn.some(Boolean)&&!pressed.some(Boolean);if(gamepadArmed)gamepadNeedsNeutral=false;lastPadButtons=pressed;return {move:[0,0],turn:[0,0]}}
+  const interactEdge=pressed[0]&&!lastPadButtons[0],viewEdge=pressed[1]&&!lastPadButtons[1];lastPadButtons=pressed;if(interactEdge)interact();if(viewEdge)toggle(desired==='first'?'god':'first');return {move,turn};
+ }
+ function tick(now){frame=null;const dt=previous===null?0:Math.min(.1,(now-previous)/1000);previous=now;const wasPad=gamepadPresent,oldPlayer=player,oldBlend=blend,pad=readGamepad();if(transition){const t=(now-transition.start)/650;blend=viewMix(transition.from,transition.to,t);if(t>=1)transition=null;}
+  if(allowed()&&desired==='first'&&!transition&&blend===0){const right=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))+(moveTouch?.x??0)+pad.move[0],forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS'))-(moveTouch?.y??0)-pad.move[1];if(right||forward)player=step(player,{right,forward},dt,layout);
+   const dx=((Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))+pad.turn[0])*420*dt,dy=((Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp')))+pad.turn[1])*420*dt;if(dx||dy)player=look(player,dx,dy);
+  }const waves=revealed&&!reduced.matches;if(waves)seaTime+=dt;
+  if(waves||oldPlayer!==player||oldBlend!==blend||wasPad!==gamepadPresent)draw();
+  if(transition||keys.size||moveTouch||gamepadPresent||waves)request();else previous=null;
+ }
+ function releaseCapture(element,id){if(id!==undefined&&element.hasPointerCapture(id))element.releasePointerCapture(id)}
+ function clearInput(){keys.clear();const captured=pointer?.id,m=moveTouch?.id,l=lookTouch?.id;pointer=null;moveTouch=null;lookTouch=null;previous=null;gamepadArmed=false;if(gamepadPresent)gamepadNeedsNeutral=true;lastPadButtons=[];releaseCapture(viewport,captured);releaseCapture(document.querySelector('#move-pad'),m);releaseCapture(document.querySelector('#look-pad'),l);document.querySelector('.knob').style.transform='translate(-50%,-50%)';}
+ function exitLock(){lockWanted=false;lockAttempt++;if(document.pointerLockElement===viewport)document.exitPointerLock?.()}
+ function toggle(mode){if(mode===desired)return;clearInput();exitLock();desired=mode;const to=mode==='god'?1:0;buttons.first.setAttribute('aria-pressed',String(mode==='first'));buttons.god.setAttribute('aria-pressed',String(mode==='god'));syncTouch();if(reduced.matches){blend=to;transition=null;draw()}else{transition={from:blend,to,start:performance.now()};request()}}
+ function interact(){if(interactionReady()){layout.door.gateOpen=true;revealed=true;draw();request();}}
+ function requestLock(){if(desired!=='first'||transition||!windowActive||document.hidden||document.pointerLockElement===viewport||lockWanted)return;const attempt=++lockAttempt;lockWanted=true;const reject=()=>{if(lockAttempt===attempt)lockWanted=false};try{if(!viewport.requestPointerLock)return reject();const result=viewport.requestPointerLock();result?.catch?.(reject);}catch{reject()} }
+ buttons.first.onclick=()=>{toggle('first');viewport.focus({preventScroll:true})};buttons.god.onclick=()=>{toggle('god');viewport.focus({preventScroll:true})};buttons.action.onclick=()=>{interact();viewport.focus({preventScroll:true})};buttons.lock.onclick=()=>{viewport.focus({preventScroll:true});if(document.pointerLockElement===viewport)exitLock();else requestLock()};buttons.touch.onclick=()=>{clearInput();touchEnabled=!touchEnabled;syncTouch();viewport.focus({preventScroll:true})};
+ document.querySelector('#reset').onclick=()=>{clearInput();exitLock();player=makePlayer(manifest.anchors.spawn);room='bedroom';revealed=false;seaTime=0;layout.door.gateOpen=false;draw();viewport.focus({preventScroll:true})};
+ viewport.addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat){e.preventDefault();toggle(desired==='first'?'god':'first');return}if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact();return}if(moves.has(e.code)&&desired==='first'&&!transition){e.preventDefault();if(e.repeat&&!keys.has(e.code))return;keys.add(e.code);request()}});
+ viewport.addEventListener('keyup',e=>keys.delete(e.code));viewport.addEventListener('blur',()=>{clearInput();exitLock()});window.addEventListener('blur',()=>{windowActive=false;clearInput();exitLock()});window.addEventListener('focus',()=>{windowActive=true;clearInput();request()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){clearInput();exitLock()}});
+ document.addEventListener('pointerlockchange',()=>{clearInput();const locked=document.pointerLockElement===viewport;if(locked&&(!lockWanted||!windowActive||document.hidden||desired!=='first'||transition)){exitLock();return}if(!locked)lockWanted=false;buttons.lock.setAttribute('aria-pressed',String(locked));buttons.lock.textContent=locked?'Release mouse':'Lock mouse';draw()});
+ document.addEventListener('pointerlockerror',()=>{lockWanted=false});
+ document.addEventListener('mousemove',e=>{if(document.pointerLockElement===viewport&&desired==='first'&&!transition&&windowActive){player=look(player,e.movementX,e.movementY);draw()}});
+ viewport.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||desired!=='first'||transition||document.pointerLockElement===viewport||e.target.closest('.pad'))return;viewport.focus({preventScroll:true});viewport.setPointerCapture(e.pointerId);pointer={id:e.pointerId,x:e.clientX,y:e.clientY,moved:0}});
+ viewport.addEventListener('pointermove',e=>{if(pointer?.id!==e.pointerId||desired!=='first'||transition)return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,moved:pointer.moved+Math.hypot(dx,dy)};player=look(player,dx,dy);draw()});
+ viewport.addEventListener('pointerup',e=>{if(pointer?.id!==e.pointerId)return;const click=pointer.moved<4;pointer=null;releaseCapture(viewport,e.pointerId);if(click)requestLock()});for(const event of ['pointercancel','lostpointercapture'])viewport.addEventListener(event,e=>{if(pointer?.id===e.pointerId)pointer=null});
+ const movePad=document.querySelector('#move-pad'),lookPad=document.querySelector('#look-pad'),knob=document.querySelector('.knob');
+ function moveSample(e){const r=movePad.getBoundingClientRect(),x=(e.clientX-r.x-r.width/2)/(r.width*.38),y=(e.clientY-r.y-r.height/2)/(r.height*.38),n=Math.max(1,Math.hypot(x,y));moveTouch={id:e.pointerId,x:x/n,y:y/n};knob.style.transform=`translate(calc(-50% + ${moveTouch.x*r.width*.28}px),calc(-50% + ${moveTouch.y*r.height*.28}px))`;request()}
+ for(const el of [movePad,lookPad]){el.addEventListener('pointerdown',e=>{if(desired!=='first'||transition||e.pointerType!=='touch')return;e.preventDefault();viewport.focus({preventScroll:true});if(el===movePad&&!moveTouch){el.setPointerCapture(e.pointerId);moveSample(e)}else if(el===lookPad&&!lookTouch){el.setPointerCapture(e.pointerId);lookTouch={id:e.pointerId,x:e.clientX,y:e.clientY}}});el.addEventListener('pointermove',e=>{if(el===movePad&&moveTouch?.id===e.pointerId)moveSample(e);else if(el===lookPad&&lookTouch?.id===e.pointerId){player=look(player,e.clientX-lookTouch.x,e.clientY-lookTouch.y);lookTouch={id:e.pointerId,x:e.clientX,y:e.clientY};draw()}});for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,e=>{if(moveTouch?.id===e.pointerId){moveTouch=null;knob.style.transform='translate(-50%,-50%)'}if(lookTouch?.id===e.pointerId)lookTouch=null})}
+ window.addEventListener('gamepadconnected',()=>{request()});window.addEventListener('gamepaddisconnected',()=>{gamepadArmed=false;gamepadNeedsNeutral=true;lastPadButtons=[];request()});
+ // Browsers may expose an already connected pad only after its first gesture.
+ // A low-frequency discovery check wakes the controller without idle rendering.
+ setInterval(()=>{if(allowed()&&(gamepadPresent||standardPad()))request()},220);
+ document.addEventListener('visibilitychange',()=>{clearInput();exitLock();if(frame!==null){cancelAnimationFrame(frame);frame=null}if(!document.hidden){if(transition){blend=transition.to;transition=null;}request()}});
+ reduced.addEventListener('change',()=>{if(reduced.matches&&transition){blend=transition.to;transition=null;}draw();request()});
+ if(!viewport.requestPointerLock)buttons.lock.hidden=true;syncTouch();new ResizeObserver(draw).observe(viewport);viewport.focus({preventScroll:true});draw();request();status.dataset.state='ready';status.textContent='Connected homestead locomotion prototype · static collision proxies';
+}catch(error){status.dataset.state='error';status.textContent='Homestead exploration unavailable';console.error(error);}

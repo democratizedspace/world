@@ -2,8 +2,8 @@
 
 Status: technical cutaway layout and visual environment prototype for the
 [floating homestead MVP](floating-homestead-mvp.md). The surrounding ocean belongs to
-the environment MVP. The player-initiated reveal and any cinematic are separate
-narrative work, not an additional MVP acceptance gate.
+the environment MVP. The Play prototype uses a provisional deliberate garage doorway action; the polished
+narrative reveal and any cinematic remain separate work, not an additional MVP acceptance gate.
 
 ## Layout and source contract
 
@@ -54,10 +54,13 @@ A rendered avatar is not a prerequisite for the MVP.
 
 ## Visual Pacific setting
 
-A browser-only water plane uses a small near-field visual shader and a surrounding
+A browser-only water plane uses a clearly visible near-field visual wave shader and a surrounding
 distant ring, both from the same scene; the ocean is not baked into any modular
-asset. The near field uses visual-only displacement bounded at 0.06 m, with a
-fade to the stationary horizon. No buoyancy, hydraulic simulation, real marine
+asset. The near field uses visual-only displacement bounded at 0.22 m, with a
+fade to the stationary horizon. Four nonparallel wave components include smaller wind chop,
+a bounded deterministic coherent domain warp and elevation/slope-based contrast. Calm mode
+sets displacement and moving-crest shading to zero; the ocean level and all connected deck
+poses remain fixed. No buoyancy, hydraulic simulation, real marine
 design or gameplay movement is simulated. The view provides a static fallback
 when reduced motion is requested, a pause toggle and stopped animation while
 the tab is hidden. The existing inspection fixtures and starter room remain

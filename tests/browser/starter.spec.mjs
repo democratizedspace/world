@@ -10,9 +10,12 @@ test('authored starter loads actual room, camera transition, orbit restoration a
   await expect(status).toHaveAttribute('data-drawn-triangles','35980');
   expect(await status.getAttribute('data-center-pixel')).not.toBe(await status.getAttribute('data-background-pixel'));
   const yaw=await status.getAttribute('data-yaw');
+  // Record the real transient rendered projection in-page. Polling from
+  // DevTools can miss it entirely when software WebGL delays the click reply.
+  await status.evaluate(element=>{window.starterProjections=[];const observer=new MutationObserver(records=>{for(const record of records)window.starterProjections.push(record.oldValue);window.starterProjections.push(element.dataset.projection);if(element.dataset.projection==='orthographic')observer.disconnect();});observer.observe(element,{attributes:true,attributeFilter:['data-projection'],attributeOldValue:true})});
   await page.getByRole('button',{name:'God View'}).click();
-  await expect(status).toHaveAttribute('data-projection','transition');
   await expect(status).toHaveAttribute('data-projection','orthographic');
+  expect(await page.evaluate(()=>window.starterProjections)).toContain('transition');
   await page.getByRole('button',{name:'Turn camera 90 degrees'}).click();
   await expect(status).toHaveAttribute('data-projection','orthographic');
   await page.getByRole('button',{name:'Orbit inspection'}).click();

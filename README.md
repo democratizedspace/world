@@ -121,7 +121,29 @@ module, quest workstation and character screenshots will be added as implemented
 
 ![Actual browser dock horizon](docs/images/homestead-dock-v0.5.0.png)
 
-*Technical cutaway, not playable onboarding. No collision or marine simulation, ownership or quests. The horizon is part of the environment MVP, while the player-triggered reveal and cinematic are later.*
+*Technical cutaway, not playable onboarding. No collision or marine simulation, ownership or quests. The horizon is part of the environment MVP. The separate Play prototype supports a deliberate exterior reveal; the actual cinematic remains future work.*
+
+## Play exploration prototype
+
+![Actual v0.6.0 first-person spawn with keyboard and mouse controls](docs/images/play-spawn-v0.6.0.png)
+
+*Starter bedroom spawn in the playable prototype; ocean intentionally concealed.*
+
+From the technical homestead inspection (`/homestead/`), select **Play** to spawn in the
+starter bedroom (`/explore/`). Walk the connected authored rooms without a rendered avatar.
+WASD and mouse lock/drag or keyboard look, onscreen dual-touch pads, and standard gamepad
+sticks are supported. Toggle orthographic God View with `V`, its button or gamepad Y/△;
+first-person return retains the logical player pose. Escape releases the mouse. Use E,
+Interact or gamepad A/✕ at the garage exterior doorway for the deliberate dock reveal.
+Return to inspection or reset the synthetic spawn at any time.
+
+Collision is limited to static conservative player-body bounds, real matched connector
+corridors and raised threshold support. Temporary room infill is prototype-only; there is
+no avatar, jumping, quest/monitor interaction, host-state integration or dynamic item
+physics. Mouse/keyboard and touch are browser-tested; gamepad tests use a virtual standard
+Gamepad API, not physical hardware. Visual ocean waves use bounded tessellated vertex
+displacement, coherent crossed components, and calm/reduced-motion mode; connected deck
+pose and collision remain fixed. Actual suspension and hydraulic stabilization are future lore.
 
 ## Status
 

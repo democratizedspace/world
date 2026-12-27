@@ -1,9 +1,21 @@
 import {test,expect} from '@playwright/test';
-test('real modular layout and dock horizon render; waves pause and restart',async({page})=>{
+async function waterDifference(page,first,second){
+ return page.evaluate(async ({first,second})=>{
+   async function decode(base64){const image=new Image();image.src='data:image/png;base64,'+base64;await image.decode();const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const ctx=c.getContext('2d');ctx.drawImage(image,0,0);return {w:c.width,h:c.height,data:ctx.getImageData(0,0,c.width,c.height).data};}
+   const a=await decode(first),b=await decode(second);if(a.w!==b.w||a.h!==b.h)throw Error('Capture size drift');
+   // Fixed dock camera: this rectangle is open water between horizon and rail;
+   // no button, sky, dock geometry or status text contributes to the score.
+   let changed=0,total=0,sum=0;for(let y=Math.floor(a.h*.45);y<Math.floor(a.h*.58);y++)for(let x=Math.floor(a.w*.15);x<Math.floor(a.w*.85);x++){
+     const i=(y*a.w+x)*4,d=(Math.abs(a.data[i]-b.data[i])+Math.abs(a.data[i+1]-b.data[i+1])+Math.abs(a.data[i+2]-b.data[i+2]))/3;sum+=d;total++;if(d>=10)changed++;
+   }return {fraction:changed/total,mean:sum/total};
+ },{first:first.toString('base64'),second:second.toString('base64')});
+}
+test('real modular layout and dock horizon render; waves visibly move, calm and restart',async({page})=>{
+  test.setTimeout(120000);await page.setViewportSize({width:1000,height:740});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.goto('/homestead');
   const status=page.locator('#status');
-  await expect(status).toHaveAttribute('data-state','ready');
+  await expect(status).toHaveAttribute('data-state','ready',{timeout:20000});
   await expect(status).toHaveAttribute('data-modules','6');await expect(status).toHaveAttribute('data-connections','5');
   await expect(status).toHaveAttribute('data-view','overview');
   expect(Number(await status.getAttribute('data-drawn-triangles'))).toBeGreaterThan(65000);
@@ -17,16 +29,20 @@ test('real modular layout and dock horizon render; waves pause and restart',asyn
   await page.getByRole('button',{name:'Dock horizon'}).click();
   await expect(status).toHaveAttribute('data-view','horizon');
   const dock=await page.locator('canvas').screenshot();expect(dock.equals(first)).toBe(false);
-  await page.getByRole('button',{name:'Waves'}).click();
-  await expect(status).toHaveAttribute('data-waves','animated');
-  await expect.poll(async()=>await status.getAttribute('data-wave-time')).not.toEqual(time);
+  await page.waitForTimeout(350);const calmAgain=await page.locator('canvas').screenshot();expect(await waterDifference(page,dock,calmAgain)).toEqual({fraction:0,mean:0});
+  await page.getByRole('button',{name:'Waves'}).click();await expect(status).toHaveAttribute('data-waves','animated');
+  const resumed=Number(await status.getAttribute('data-wave-time'));await page.waitForFunction(t=>Number(document.querySelector('#status').dataset.waveTime)>t+.3,resumed,{timeout:15000});
+  const activeA=await page.locator('canvas').screenshot(),phase=Number(await status.getAttribute('data-wave-time'));
+  await page.waitForFunction(t=>Number(document.querySelector('#status').dataset.waveTime)>t+.85,phase,{timeout:15000});
+  const activeB=await page.locator('canvas').screenshot(),motion=await waterDifference(page,activeA,activeB),contrast=await waterDifference(page,dock,activeA);
+  expect(motion.fraction).toBeGreaterThan(.08);expect(motion.mean).toBeGreaterThan(3);expect(contrast.fraction).toBeGreaterThan(.08);
   expect(errors).toEqual([]);
 });
 test('mobile compact inspection honors reduced motion without horizontal overflow',async({browser})=>{
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   try{
     const page=await ctx.newPage();await page.goto('/homestead');
-    const status=page.locator('#status');await expect(status).toHaveAttribute('data-state','ready');
+    const status=page.locator('#status');await expect(status).toHaveAttribute('data-state','ready',{timeout:20000});
     await expect(status).toHaveAttribute('data-waves','static');await expect(page.getByRole('button',{name:'Waves'})).toBeDisabled();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await page.getByRole('button',{name:'Dock horizon'}).tap();await expect(status).toHaveAttribute('data-view','horizon');

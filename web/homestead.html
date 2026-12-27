@@ -8,7 +8,7 @@ header{padding:18px 22px 12px;display:flex;gap:18px;flex-wrap:wrap;justify-conte
 h1{font-size:clamp(19px,3vw,29px);margin:0 0 4px}p{margin:4px 0;color:#b1cecc}
 #app-version{color:#91dfc7;font-weight:650}nav{display:flex;gap:8px;flex-wrap:wrap}
 button,a{font:inherit;color:#e1f4f0}button{background:#1a414b;border:1px solid #46716f;border-radius:9px;padding:9px 13px;cursor:pointer}
-button[aria-pressed=true]{background:#96dfc7;color:#102e33;border-color:#b6f1df}button:focus-visible,a:focus-visible{outline:3px solid #efca83;outline-offset:3px}
+button[aria-pressed=true],#play{background:#96dfc7;color:#102e33;border:1px solid #b6f1df}#play{font-weight:700;text-decoration:none;border-radius:9px;padding:9px 13px;display:inline-flex;align-items:center}button:focus-visible,a:focus-visible{outline:3px solid #efca83;outline-offset:3px}
 #viewport{height:min(70vh,900px);min-height:360px;position:relative;touch-action:none;overflow:hidden;border-block:1px solid #315966}
 canvas{width:100%;height:100%;display:block}
 #hint{padding:14px 22px;font-size:14px}#status{font-size:14px;color:#a8d4c8}
@@ -17,7 +17,7 @@ canvas{width:100%;height:100%;display:block}
 </style>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head>
 <body><main><header><div><a href="/">← Asset pipeline</a> · <a href="/starter">Starter room</a> · <a href="/items">Energy assets</a><h1>Floating homestead · Modular layout</h1><p id="app-version">Version loading…</p><div id="status" role="status">Loading authored modules…</div></div>
-<nav aria-label="Inspection controls"><button id="overview" aria-pressed="true">Overview</button><button id="horizon" aria-pressed="false">Dock horizon</button><button id="motion" aria-pressed="true">Waves</button><button id="reset">Reset</button></nav></header>
+<nav aria-label="Inspection controls"><a id="play" href="/explore/">▶ Play</a><button id="overview" aria-pressed="true">Overview</button><button id="horizon" aria-pressed="false">Dock horizon</button><button id="motion" aria-pressed="true">Waves</button><button id="reset">Reset</button></nav></header>
 <div id="viewport" tabindex="0" aria-label="3D technical homestead layout inspection viewport"><span id="module-label">Technical layout preview</span></div>
-<div id="hint"><strong>Technical inspection only, includes setting spoilers.</strong> Drag to orbit, scroll or pinch to zoom, or use the keyboard arrow keys to pan the inspection view. Six module locations: bedroom, living room, garage, gardening, maintenance and dock. Water movement is visual-only. No avatar, collision simulation, gameplay, or onboarding reveal yet.</div></main>
+<div id="hint"><strong>Technical inspection only, includes setting spoilers.</strong> Drag to orbit, scroll or pinch to zoom, or use the keyboard arrow keys to pan the inspection view. Six module locations: bedroom, living room, garage, gardening, maintenance and dock. Water movement is visual-only. Inspection mode has no collision simulation or gameplay. Play enters the separate first-person exploration prototype; no quests or avatar yet.</div></main>
 <script type="module" src="/web/homestead.js"></script></body></html>
