@@ -186,6 +186,9 @@ ownership or new capabilities. Interacting with the screen opens the same quest 
 and host actions available in text mode, with accessible keyboard/touch/controller paths.
 Preserve camera and selection on close; never require physical cursor precision for a
 game action.
+The [post-MVP recursive DSPACE terminal design](recursive-dspace-terminal.md) explores a
+separately unlocked, in-game Pi-hosted full DSPACE instance, including immersive
+`/play`; the starter quest terminal does not grant hosting or create a separate save.
 
 The MVP must complete the real `welcome/howtodoquests` quest, including ordinary dialogue,
 item grants, the existing smart-plug process `outlet-dWatt-1e3`, host prerequisite checks,

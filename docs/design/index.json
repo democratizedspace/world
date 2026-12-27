@@ -30,6 +30,12 @@
       "title": "Embeddable World integration",
       "path": "embeddable-world-integration.md",
       "status": "proposed"
+    },
+    {
+      "id": "recursive-dspace-terminal",
+      "title": "Recursive DSPACE terminal (post-MVP)",
+      "path": "recursive-dspace-terminal.md",
+      "status": "proposed"
     }
   ]
 }
