@@ -36,6 +36,12 @@
       "title": "Recursive DSPACE terminal (post-MVP)",
       "path": "recursive-dspace-terminal.md",
       "status": "proposed"
+    },
+    {
+      "id": "modular-homestead-layout",
+      "title": "Modular homestead layout",
+      "path": "modular-homestead-layout.md",
+      "status": "proposed"
     }
   ]
 }

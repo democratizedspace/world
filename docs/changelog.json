@@ -202,7 +202,7 @@
     {
       "id": "release-0.4.1",
       "version": "0.4.1",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "fix",
       "visibility": "visible",
       "title": "Stronger-looking portable solar panel support frame",
@@ -226,6 +226,45 @@
           "path": "docs/images/portable-solar-panel-deployed-front-v0.4.1.png",
           "caption": "Actual World v0.4.1 front inspection: original photovoltaic collector art and 58-degree deployed angle unchanged, with new support frame visible behind.",
           "sha256": "a88a2941f74d0512dad7426596e8fde7c83a02f1188fbb5cf0565195561fc169"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-27T00:37:36Z",
+      "pullRequest": 13,
+      "mergeCommit": "2842b199cdcb1c421e18eb0a9544a582079caf46"
+    },
+    {
+      "id": "release-0.5.0",
+      "version": "0.5.0",
+      "state": "unreleased",
+      "kind": "feature",
+      "visibility": "visible",
+      "title": "Connected modular layout and visual ocean",
+      "changes": [
+        "Compose the existing bedroom beside independently exported common living, garage, gardening, maintenance and dock blockouts with matching metre-scale connectors.",
+        "Add a technical scene inspection route and bounded visual-only ocean with dock horizon, reduced motion and wave control. No gameplay, collision, navigation or marine simulation; player-facing narrative reveal and future Raftshare arrival cinematic remain later work.",
+        "Align the front bedroom header across both supporting uprights without altering any other mesh, item placement or door anchor. Preserve the item gallery and qualify deterministic Blender 5.2.2 exports and topology/geometry checks."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/homestead-layout-v0.5.0.png",
+          "caption": "Actual World v0.5.0 browser technical cutaway overview with the connected bedroom, common room, garage, gardening, maintenance and dock and surrounding ocean.",
+          "sha256": "7b85e9e36562a6b8711f86def49a6c61b730f8620f018691aa4c72bfdcfb9204"
+        },
+        {
+          "path": "docs/images/homestead-dock-v0.5.0.png",
+          "caption": "Actual World v0.5.0 dock horizon in reduced-motion mode, with visual ocean and dock; no player or cinematic.",
+          "sha256": "f6d81135f32f33bd5d11cbf314a24719b6f5918362fbaf3891afe9ef8f142bd9"
+        },
+        {
+          "path": "docs/images/starter-header-before-v0.4.1.png",
+          "caption": "Actual same-camera browser view of the preceding v0.4.1 starter GLB before the header correction, showing the offset front header. The prior immutable GLB and version metadata were served to the unchanged starter viewer.",
+          "sha256": "70bfc57207d0347954dbae48c57b98e0fd9dd9256e50a0e3fd6e18ac24cf009a"
+        },
+        {
+          "path": "docs/images/starter-header-v0.5.0.png",
+          "caption": "Actual World v0.5.0 starter-room God View showing the aligned front header seated over both teal posts; the rest of the bedroom geometry and anchors are unchanged.",
+          "sha256": "d727d87f2aa134e7563ca5ccf0d07d48fd644751b515b30ceff899b1fab70ac9"
         }
       ],
       "noScreenshotReason": null,

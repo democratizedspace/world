@@ -78,7 +78,7 @@ for y in [-2.45,.25,2.45]:
 box('West bed privacy panel',(-3.24,1.28,1.59),(.18,2.1,1.75),white,shell,.035)
 for y in [-2.45,2.45]:
     box('East cutaway upright %.2f'%y,(3.23,y,1.46),(.19,.19,2.7),teal,door,.03)
-box('Open facade header',(0,-2.52,2.81),(6.62,.19,.26),teal,door,.035)
+box('Open facade header',(-.01,-2.45,2.81),(6.67,.23,.26),teal,door,.035)
 # Door opening is 1.65m wide and remains clear. Editable panel parked open against adjacent pier.
 for x in [.92,2.50]:box('Door jamb %.2f'%x,(x,2.47,1.35),(.1,.31,2.43),teal,door,.02)
 box('Door lintel',(1.71,2.47,2.57),(1.68,.31,.11),teal,door,.02)

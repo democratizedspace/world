@@ -1,0 +1,317 @@
+{
+  "schemaVersion": 1,
+  "id": "homestead-modular-blockout",
+  "unit": "meter",
+  "coordinateSystem": "glTF Y-up",
+  "floorY": 0.125,
+  "source": "assets/blender/homestead-module-family.blend",
+  "sourceSha256": "ce0c97c92932d135e57129ebac2add43d74fbe189d30bdc9b8d97f29ffbe2c89",
+  "generator": "scripts/blender/generate-module-family.py",
+  "generatorSha256": "a6e084105c64deb56ce119c884859e939bed8724351e8ce545c4027f7e9b5ecb",
+  "exporter": "scripts/blender/export-module-family.py",
+  "exporterSha256": "d7ef3c78da586b545e9dceb57cbcc2dbc5ec92c5fe5c6f6781c42c2b5e340375",
+  "blenderVersion": "5.2.2",
+  "exportTexcoords": false,
+  "starter": {
+    "id": "bedroom",
+    "label": "Starter bedroom",
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "deckSize": [
+      7.32,
+      6.12
+    ],
+    "runtime": "assets/runtime/floating_homestead.glb",
+    "manifest": "assets/manifests/floating-homestead.json",
+    "anchors": [
+      {
+        "id": "rear-door",
+        "position": [
+          1.71,
+          0.125,
+          -3.06
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ],
+        "clearWidth": 1.48
+      }
+    ]
+  },
+  "modules": [
+    {
+      "id": "common",
+      "label": "Common living room",
+      "origin": [
+        1.71,
+        0,
+        -6.12
+      ],
+      "deckSize": [
+        7.32,
+        6.12
+      ],
+      "kind": "authored-scenery",
+      "runtime": "assets/runtime/homestead-common.glb",
+      "root": "common_root",
+      "anchors": [
+        {
+          "id": "south",
+          "node": "common_port_south",
+          "position": [
+            0,
+            0.125,
+            3.06
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "clearWidth": 1.48
+        },
+        {
+          "id": "west",
+          "node": "common_port_west",
+          "position": [
+            -3.66,
+            0.125,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "clearWidth": 1.48
+        },
+        {
+          "id": "east",
+          "node": "common_port_east",
+          "position": [
+            3.66,
+            0.125,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "clearWidth": 1.48
+        },
+        {
+          "id": "north",
+          "node": "common_port_north",
+          "position": [
+            0,
+            0.125,
+            -3.06
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "clearWidth": 1.48
+        }
+      ],
+      "sha256": "d3ca13f2b0c8f63dd8c09f679e06013b001da33121d0543e864c8e3ee86f48b3",
+      "meshCount": 84,
+      "triangleCount": 9072
+    },
+    {
+      "id": "garage",
+      "label": "Garage",
+      "origin": [
+        9.03,
+        0,
+        -6.12
+      ],
+      "deckSize": [
+        7.32,
+        6.12
+      ],
+      "kind": "authored-scenery",
+      "runtime": "assets/runtime/homestead-garage.glb",
+      "root": "garage_root",
+      "anchors": [
+        {
+          "id": "west",
+          "node": "garage_port_west",
+          "position": [
+            -3.66,
+            0.125,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "clearWidth": 1.48
+        },
+        {
+          "id": "east",
+          "node": "garage_port_east",
+          "position": [
+            3.66,
+            0.125,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "clearWidth": 1.48
+        }
+      ],
+      "sha256": "95f1b5276b1ac49b81894f04764f0af04bb5bb104e83ffb6ea07abc51616c184",
+      "meshCount": 74,
+      "triangleCount": 7992
+    },
+    {
+      "id": "garden",
+      "label": "Gardening",
+      "origin": [
+        -5.61,
+        0,
+        -6.12
+      ],
+      "deckSize": [
+        7.32,
+        6.12
+      ],
+      "kind": "authored-scenery",
+      "runtime": "assets/runtime/homestead-garden.glb",
+      "root": "garden_root",
+      "anchors": [
+        {
+          "id": "east",
+          "node": "garden_port_east",
+          "position": [
+            3.66,
+            0.125,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "clearWidth": 1.48
+        }
+      ],
+      "sha256": "7cc2f5998287d8e08981f3d4247972450285f523ce2b4132420c8bbb95ffac60",
+      "meshCount": 138,
+      "triangleCount": 15768
+    },
+    {
+      "id": "maintenance",
+      "label": "Maintenance",
+      "origin": [
+        1.71,
+        0,
+        -12.24
+      ],
+      "deckSize": [
+        7.32,
+        6.12
+      ],
+      "kind": "authored-scenery",
+      "runtime": "assets/runtime/homestead-maintenance.glb",
+      "root": "maintenance_root",
+      "anchors": [
+        {
+          "id": "south",
+          "node": "maintenance_port_south",
+          "position": [
+            0,
+            0.125,
+            3.06
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "clearWidth": 1.48
+        }
+      ],
+      "sha256": "061c07109e830d10d9f65169ca5b5066fd7bc1a601809bfb4368633f2725b326",
+      "meshCount": 66,
+      "triangleCount": 7128
+    },
+    {
+      "id": "dock",
+      "label": "Dock",
+      "origin": [
+        16.35,
+        0,
+        -6.12
+      ],
+      "deckSize": [
+        7.32,
+        6.12
+      ],
+      "kind": "authored-scenery",
+      "runtime": "assets/runtime/homestead-dock.glb",
+      "root": "dock_root",
+      "anchors": [
+        {
+          "id": "west",
+          "node": "dock_port_west",
+          "position": [
+            -3.66,
+            0.125,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "clearWidth": 1.48
+        }
+      ],
+      "sha256": "d3ee3c8a10f2dc1b82e040f742d762f15ec21572ad81bf9cd17ba3189237da50",
+      "meshCount": 60,
+      "triangleCount": 6480
+    }
+  ],
+  "connections": [
+    [
+      "bedroom:rear-door",
+      "common:south"
+    ],
+    [
+      "common:east",
+      "garage:west"
+    ],
+    [
+      "common:west",
+      "garden:east"
+    ],
+    [
+      "common:north",
+      "maintenance:south"
+    ],
+    [
+      "garage:east",
+      "dock:west"
+    ]
+  ],
+  "ocean": {
+    "waterY": -0.88,
+    "maxVisualAmplitude": 0.06,
+    "nearSpan": 100,
+    "horizonSpan": 1800
+  },
+  "limitations": "Technical cutaway and module connector blockout only. No collision or traversal simulation, owned items, engineering, or player-facing ocean reveal."
+}
