@@ -30,6 +30,9 @@ affect its architecture, worldbuilding, asset format or gameplay integration.
 - Use module/asset-family Blender sources and a modular Three.js composition. Pin the export
   toolchain and verify a cold import, dimensions, pivots, materials, clip names and browser
   rendering. Don't recreate exported files by hand if a deterministic exporter is available.
+- Run the depth-conflict geometry audit and real browser suite for authored geometry, module
+  composition or camera changes. Fix exposed coincident/near-coincident surfaces; do not
+  silence conflicts with mesh-name allowlists or loosen depth precision thresholds.
 - Preserve canonical DSPACE entity IDs and per-instance identity. World renders state and sends
   intents; DSPACE owns rules, inventory, process timing, quests and persistence.
 - Use `npm run build:fixture`, `npm run test:lfs`, and `npm run test:browser` for the first asset pipeline proof. The local LFS round trip does not establish a GitHub upload; verify a cold authenticated clone before committing real art.

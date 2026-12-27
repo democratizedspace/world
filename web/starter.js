@@ -104,6 +104,6 @@ try {
     if(actions[e.key]){e.preventDefault();actions[e.key]();}
   });
   new ResizeObserver(draw).observe(viewport);
-  draw();status.dataset.meshes=String(meshes);status.dataset.state='ready';
+  draw();status.dataset.meshes=String(meshes);if(new URLSearchParams(location.search).has('depthAudit'))await (await import('./depth-diagnostics.mjs')).installDepthDiagnostics(scene,()=>pose.projection===0?perspective:pose.projection===1?orthographic:blended,renderer);status.dataset.state='ready';
   status.textContent='Authored room · 7.32 m × 6.12 m deck · 188 meshes';
 }catch(error){status.dataset.state='error';status.textContent='Starter inspection unavailable';console.error(error);}

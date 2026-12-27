@@ -6,6 +6,7 @@ import {connectedLayout,roomAt} from './explore-layout.mjs';
 import {defaults,setMode,cameraFrame} from './starter-camera.mjs';
 import {createVisualOcean} from './visual-ocean.mjs';
 import {createPerformanceOverlay} from './performance-overlay.mjs';
+import {createPlayerShell} from './explore-shell.mjs';
 const viewport=document.querySelector('#viewport'),status=document.querySelector('#status'),locationLabel=document.querySelector('#location');
 const buttons={first:document.querySelector('#first'),god:document.querySelector('#god'),action:document.querySelector('#action'),lock:document.querySelector('#lock'),touch:document.querySelector('#touch')},reticle=document.querySelector('#reticle'),touchpads=document.querySelector('#touchpads');
 try{
@@ -15,36 +16,15 @@ try{
  if(version?.name!=='@democratizedspace/world'||Object.keys(version).length!==2)throw Error('Invalid version identity');parseVersion(version.version);
  document.querySelector('#app-version').textContent='World v'+version.version;
  const loader=new GLTFLoader(),source=await loader.loadAsync('/'+homestead.starter.runtime),loaded=new Map();
- await Promise.all(homestead.modules.map(async mod=>{const g=await loader.loadAsync('/'+mod.runtime);let count=0;g.scene.traverse(o=>{if(o.isMesh)count++});if(count!==mod.meshCount||!g.scene.getObjectByName(mod.root)||!mod.anchors.every(a=>g.scene.getObjectByName(a.node)))throw Error('Module shape mismatch');g.scene.position.fromArray(mod.origin);g.scene.updateMatrixWorld(true);loaded.set(mod.id,g)}));
+ await Promise.all(homestead.modules.map(async mod=>{const g=await loader.loadAsync('/'+mod.runtime);let count=0;g.scene.traverse(o=>{if(o.isMesh)count++});if(count!==mod.meshCount||!g.scene.getObjectByName(mod.root)||!mod.anchors.every(a=>g.scene.getObjectByName(a.node)))throw Error('Module shape mismatch');g.scene.name=mod.id;g.scene.position.fromArray(mod.origin);g.scene.updateMatrixWorld(true);loaded.set(mod.id,g)}));
  const layout=await connectedLayout(homestead,manifest,source,loaded,radius);let player=makePlayer(manifest.anchors.spawn);
  if(!clearAt(player.x,player.z,layout))throw Error('Blocked spawn');
  const scene=new THREE.Scene(),interiorBackground=new THREE.Color('#163642'),seaBackground=new THREE.Color('#86bdc9');scene.background=interiorBackground;const seaFog=new THREE.FogExp2('#a5c7cc',.0035);
- const geometry=new Map([['bedroom',source.scene],...Array.from(loaded,([id,g])=>[id,g.scene])]);scene.add(...geometry.values());
+ source.scene.name='bedroom';const geometry=new Map([['bedroom',source.scene],...Array.from(loaded,([id,g])=>[id,g.scene])]);scene.add(...geometry.values());
  scene.add(new THREE.HemisphereLight(0xe4fbff,0x62716b,2.3));const light=new THREE.DirectionalLight(0xffe2bb,2.9);light.position.set(4,9,6);scene.add(light);
  const fill=new THREE.DirectionalLight(0x99ccff,1.5);fill.position.set(-5,4,-3);scene.add(fill);
- // Temporary player-view infill follows actual room interiors and connector
- // apertures. No mesh, placed item, source or canonical ID is edited.
- const shell=new THREE.Group(),roomShells=new Map(),corridorShells=[],shellMaterial=new THREE.MeshStandardMaterial({color:0xc6d2c9,roughness:.8,transparent:true});
- const box=(group,x,y,z,w,h,d,mat=shellMaterial)=>{if(w<=.02||d<=.02)return;const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);group.add(o)};
- for(const r of layout.rooms){if(r.id==='dock')continue;const q=r.interior,group=new THREE.Group();roomShells.set(r.id,group);shell.add(group);
-  const edges=[['west','x',q.minX,q.minZ,q.maxZ],['east','x',q.maxX,q.minZ,q.maxZ],['north','z',q.minZ,q.minX,q.maxX],['south','z',q.maxZ,q.minX,q.maxX]];
-  for(const [side,axis,pos,min,max] of edges){const port=r.anchors.find(a=>a.id===side||(r.id==='bedroom'&&side==='north'&&a.id==='rear-door'));
-   const center=port?port.position[axis==='x'?2:0]+r.origin[axis==='x'?2:0]:0;const spans=port?[[min,center-port.clearWidth/2],[center+port.clearWidth/2,max]]:[[min,max]];
-   for(const [a,b] of spans){if(b<=a)continue;const inset=r.id==='bedroom'&&side==='north'?.27:.10;const outer=pos+(side==='west'||side==='north'?-inset:inset);axis==='x'?box(group,outer,1.55,(a+b)/2,.12,2.85,b-a):box(group,(a+b)/2,1.55,outer,b-a,2.85,.12)}
-  }
-  box(group,(q.minX+q.maxX)/2,3,(q.minZ+q.maxZ)/2,q.maxX-q.minX+.20,.12,q.maxZ-q.minZ+.20);
- }
- for(const c of layout.connections){const q={...c.region},axis=c.normal[0]?'x':'z',group=new THREE.Group();corridorShells.push(group);shell.add(group);
-  // The collision center corridor overlaps interiors; visual corridor walls
-  // stop at their physical edges so they do not cover authored jambs.
-  if(axis==='x'){q.minX+=radius+.025;q.maxX-=radius+.025;
-   box(group,(q.minX+q.maxX)/2,1.55,q.minZ-radius-.05,q.maxX-q.minX,2.85,.10);box(group,(q.minX+q.maxX)/2,1.55,q.maxZ+radius+.05,q.maxX-q.minX,2.85,.10)
-  }else{q.minZ+=radius+.025;q.maxZ-=radius+.025;
-   box(group,q.minX-radius-.05,1.55,(q.minZ+q.maxZ)/2,.10,2.85,q.maxZ-q.minZ);box(group,q.maxX+radius+.05,1.55,(q.minZ+q.maxZ)/2,.10,2.85,q.maxZ-q.minZ)
-  }box(group,(q.minX+q.maxX)/2,3,(q.minZ+q.maxZ)/2,q.maxX-q.minX+.12,.12,q.maxZ-q.minZ+.12);
- }scene.add(shell);
- const door=new THREE.Group(),gateMaterial=new THREE.MeshStandardMaterial({color:0x5b8989,roughness:.57});const [doorX,,doorZ]=layout.door.position;
- box(door,doorX,1.55,doorZ,.12,2.85,2*(layout.door.width+radius+.08),gateMaterial);scene.add(door);
+ // Presentation shell shares the exact geometry builder with the depth audit.
+ const {shell,roomShells,corridorShells,shellMaterial,door,doorX,doorZ}=createPlayerShell(layout);scene.add(shell,door);
  const sea=createVisualOcean(homestead);scene.add(...sea.objects);let revealed=false,seaTime=0;
  const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;viewport.prepend(renderer.domElement);
  const pcam=new THREE.PerspectiveCamera(66,1,.05,2200),ocam=new THREE.OrthographicCamera(-1,1,1,-1,.05,2200),camera=new THREE.PerspectiveCamera(66,1,.05,2200);
@@ -140,5 +120,5 @@ try{
  setInterval(()=>{if(windowActive&&!document.hidden&&(gamepadPresent||standardPad()))request()},220);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){startNeedsRelease=true;fps.suspend()}else fps.sync(!menuOpen);clearInput();exitLock();if(frame!==null){cancelAnimationFrame(frame);frame=null}if(!document.hidden){if(transition){blend=transition.to;transition=null;draw();}request()}});
  reduced.addEventListener('change',()=>{if(reduced.matches&&transition){blend=transition.to;transition=null;}draw();request()});
- if(!viewport.requestPointerLock||matchMedia('(pointer: coarse)').matches)buttons.lock.hidden=true;fps.sync(!document.hidden);syncTouch();new ResizeObserver(draw).observe(viewport);draw();request();status.dataset.state='ready';status.textContent='Connected homestead locomotion prototype · static collision proxies';
+ if(!viewport.requestPointerLock||matchMedia('(pointer: coarse)').matches)buttons.lock.hidden=true;fps.sync(!document.hidden);syncTouch();new ResizeObserver(draw).observe(viewport);draw();request();if(new URLSearchParams(location.search).has('depthAudit'))await (await import('./depth-diagnostics.mjs')).installDepthDiagnostics(scene,()=>blend===0?pcam:blend===1?ocam:camera,renderer);status.dataset.state='ready';status.textContent='Connected homestead locomotion prototype · static collision proxies';
 }catch(error){status.dataset.state='error';status.textContent='Homestead exploration unavailable';console.error(error);}

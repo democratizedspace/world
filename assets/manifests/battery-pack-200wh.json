@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "assetId": "battery-pack-200wh",
-  "assetVersion": "0.3.0",
+  "assetVersion": "0.7.2",
   "mapping": {
     "kind": "item",
     "canonicalId": "cfe87611-623a-45b0-9243-422cd8a73a16",
@@ -46,11 +46,11 @@
   },
   "source": {
     "path": "assets/blender/battery-pack-200wh.blend",
-    "sha256": "52e3ffaea4ce824a0aad3d3efa8efbbd35579b4322ed2157b97a66f4f2698b33",
-    "authoringBlenderVersion": "4.3.2",
+    "sha256": "ca49a3c8ae696d3820a1bef46916823855f8f11f06a0710d35783df08dcd79fd",
+    "authoringBlenderVersion": "5.2.2",
     "generator": {
-      "path": "scripts/blender/generate-energy-family-a.py",
-      "sha256": "a68b72d62f0e2867195b8408e47a82b021bdf9d26e3f041280faa1247c08f94c"
+      "path": "scripts/blender/revise-depth-seams.py",
+      "sha256": "b8c578b195a6d6f1ea485c0de0d93c50e704255540183614efe158dea457994b"
     }
   },
   "export": {
@@ -72,7 +72,7 @@
         "id": "default",
         "runtime": {
           "path": "assets/runtime/battery-pack-200wh-default.glb",
-          "sha256": "7dee0e6adab0f557d198f9c08840fb4e3cddb535c7486b504682f5c6ffe4a165"
+          "sha256": "a3816cd17515ea09c925bfcbfe8b4a9119cdbd5343d5ac8fce2979ca5545adbb"
         },
         "dimensions": [
           0.2199999988079071,
@@ -152,7 +152,7 @@
           "meshes": 26,
           "materials": 7,
           "triangles": 3374,
-          "bytes": 122012
+          "bytes": 122156
         }
       }
     ]
@@ -161,9 +161,9 @@
     "limitations": "Dynamic portable storage case; visual terminal covers only, no battery simulation or live wiring. Conservative box proxy metadata only; no host gameplay, physics simulation, electrical function or fit qualification.",
     "screenshots": [
       {
-        "path": "docs/images/battery-pack-200wh-default-v0.3.0.png",
-        "caption": "Actual World v0.3.0 Three.js inspection of battery pack 200wh (default) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
-        "sha256": "bf19aa125e09a19cb9a2e1505149e51aecfe24462e07257895c0d527a8bb0cfd"
+        "path": "docs/images/battery-pack-200wh-default-v0.7.2.png",
+        "caption": "Actual v0.7.2 battery gallery after recessed overlapping case and face detail geometry; canonical item and dimensions are retained.",
+        "sha256": "94c9ab1eb066318ed400715575a13c1eb300d1d8facfe5bf8ed0e2257e877875"
       }
     ]
   }

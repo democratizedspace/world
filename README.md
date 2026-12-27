@@ -282,3 +282,14 @@ or claims socket engineering, electrical safety, or running physics.
 
 ![Actual mounted original smart plug in outlet context](docs/images/smart-plug-mounted-v0.4.0.png)
 ![Actual loose original smart plug](docs/images/smart-plug-loose-v0.4.0.png)
+
+### Depth-conflict repair
+
+The authored room surfaces and generated first-person doorway infill no longer overlap
+at the reproduced bedroom jamb. The same geometry-first regression covers the other
+five rooms, technical overview and all current item-gallery variants. See the
+[depth audit contract](docs/qa/mvp-acceptance.md#depth-conflict-regression-gate).
+The static captures illustrate the repair; real-camera movement and depth diagnostics
+are the regression evidence.
+
+![Actual v0.7.2 repaired doorway after mouse movement](docs/images/depth-doorway-oblique-v0.7.2.png)

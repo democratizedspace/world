@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {parseVersion} from './semver.mjs';
 import {createVisualOcean} from './visual-ocean.mjs';
+import {inspectionNear} from './depth-camera.mjs';
 
 const viewport=document.querySelector('#viewport'), status=document.querySelector('#status');
 const overviewButton=document.querySelector('#overview'),horizonButton=document.querySelector('#horizon'),
@@ -28,7 +29,7 @@ try {
   viewport.append(renderer.domElement);
   const loader=new GLTFLoader();
   const starter=(await loader.loadAsync('/'+layout.starter.runtime)).scene;
-  starter.position.fromArray(layout.starter.origin);scene.add(starter);
+  starter.name='bedroom';starter.position.fromArray(layout.starter.origin);scene.add(starter);
   let starterMeshes=0;starter.traverse(o=>{if(o.isMesh)starterMeshes++;});
   if(starterMeshes!==188||!starter.getObjectByName('Desk_top'))throw new Error('Original bedroom contract mismatch');
   const modules=await Promise.all(layout.modules.map(async module=>{
@@ -36,8 +37,9 @@ try {
     if(!model.getObjectByName(module.root))throw new Error('Module root not found: '+module.id);
     let meshes=0;model.traverse(o=>{if(o.isMesh)meshes++;});
     if(meshes!==module.meshCount||!module.anchors.every(a=>model.getObjectByName(a.node)))throw new Error('Module geometry/anchors mismatch: '+module.id);
-    model.position.fromArray(module.origin);scene.add(model);return model;
+    model.name=module.id;model.position.fromArray(module.origin);scene.add(model);return model;
   }));
+  const dryWorld=new THREE.Box3();for(const root of [starter,...modules])dryWorld.union(new THREE.Box3().setFromObject(root,true));
   const {nearMaterial,horizonMaterial,objects}=createVisualOcean(layout);scene.add(...objects);
   const camera=new THREE.PerspectiveCamera(48,1,.1,2200);
   const controls=new OrbitControls(camera,renderer.domElement);
@@ -69,6 +71,8 @@ try {
     if(lastWidth!==w||lastHeight!==h){
       lastWidth=w;lastHeight=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
     }
+    const near=inspectionNear(camera,dryWorld,layout.ocean.waterY,mode==='overview');
+    if(near!==camera.near){camera.near=near;camera.updateProjectionMatrix();}
     renderer.render(scene,camera);
     status.dataset.drawnTriangles=String(renderer.info.render.triangles);
     if(!sampled){
@@ -103,6 +107,7 @@ try {
   new ResizeObserver(draw).observe(viewport);
   reduced.addEventListener('change',syncMotion);document.addEventListener('visibilitychange',syncMotion);
   setView('overview');syncMotion();
+  if(new URLSearchParams(location.search).has('depthAudit'))await (await import('./depth-diagnostics.mjs')).installDepthDiagnostics(scene,()=>camera,renderer);
   status.dataset.modules=String(modules.length+1);status.dataset.connections=String(layout.connections.length);
   status.dataset.state='ready';status.textContent='Authored technical layout · 6 connected locations · visual Pacific horizon';
 }catch(error){status.dataset.state='error';status.textContent='Homestead inspection unavailable';console.error(error);}

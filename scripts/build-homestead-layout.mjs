@@ -12,6 +12,7 @@ if(m.source!=='assets/blender/homestead-module-family.blend'||realpathSync(sourc
    m.generator!=='scripts/blender/generate-module-family.py'||m.exporter!=='scripts/blender/export-module-family.py'||
    m.blenderVersion!=='5.2.2'||m.exportTexcoords!==false)throw Error('Invalid export contract');
 for(const key of ['source','generator','exporter'])if(sha(readFileSync(m[key]))!==m[key+'Sha256'])throw Error('Exact source/generator/exporter identity mismatch: '+key);
+if(m.sourceRevision&&(m.sourceRevision.path!=='scripts/blender/revise-depth-seams.py'||sha(readFileSync(m.sourceRevision.path))!==m.sourceRevision.sha256))throw Error('Module source revision digest mismatch');
 await validateGeometry(m);
 const build=resolve('.build');mkdirSync(build,{recursive:true});
 const work=mkdtempSync(join(build,'homestead-layout-'));

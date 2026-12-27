@@ -5,7 +5,7 @@
   "coordinateSystem": "glTF Y-up",
   "floorY": 0.125,
   "source": "assets/blender/homestead-module-family.blend",
-  "sourceSha256": "ce0c97c92932d135e57129ebac2add43d74fbe189d30bdc9b8d97f29ffbe2c89",
+  "sourceSha256": "57faf55d9d2ffdfcf98f4142a452df97c421336443799d24da2517e0ab7b9ce9",
   "generator": "scripts/blender/generate-module-family.py",
   "generatorSha256": "a6e084105c64deb56ce119c884859e939bed8724351e8ce545c4027f7e9b5ecb",
   "exporter": "scripts/blender/export-module-family.py",
@@ -121,9 +121,9 @@
           "clearWidth": 1.48
         }
       ],
-      "sha256": "d3ca13f2b0c8f63dd8c09f679e06013b001da33121d0543e864c8e3ee86f48b3",
+      "sha256": "f6c56d60511b1e941060594120f4514e1e1ee459e68fffafb4b6176e1988dff0",
       "meshCount": 84,
-      "triangleCount": 9072
+      "triangleCount": 9520
     },
     {
       "id": "garage",
@@ -172,9 +172,9 @@
           "clearWidth": 1.48
         }
       ],
-      "sha256": "95f1b5276b1ac49b81894f04764f0af04bb5bb104e83ffb6ea07abc51616c184",
+      "sha256": "e736b63abb47a27328051ebbc3dbb0fa2fb0819a98cec686b2e6ee69ae35fd12",
       "meshCount": 74,
-      "triangleCount": 7992
+      "triangleCount": 8216
     },
     {
       "id": "garden",
@@ -208,9 +208,9 @@
           "clearWidth": 1.48
         }
       ],
-      "sha256": "7cc2f5998287d8e08981f3d4247972450285f523ce2b4132420c8bbb95ffac60",
+      "sha256": "439800c9683de6c794e096ead51a7e32d97e786a654152d0d07f76c15d4e3286",
       "meshCount": 138,
-      "triangleCount": 15768
+      "triangleCount": 15880
     },
     {
       "id": "maintenance",
@@ -244,9 +244,9 @@
           "clearWidth": 1.48
         }
       ],
-      "sha256": "061c07109e830d10d9f65169ca5b5066fd7bc1a601809bfb4368633f2725b326",
+      "sha256": "56fe0cb9a29a88169c946827448f33cd80bc2cada233e7faf28042f28462f209",
       "meshCount": 66,
-      "triangleCount": 7128
+      "triangleCount": 7240
     },
     {
       "id": "dock",
@@ -280,9 +280,9 @@
           "clearWidth": 1.48
         }
       ],
-      "sha256": "d3ee3c8a10f2dc1b82e040f742d762f15ec21572ad81bf9cd17ba3189237da50",
+      "sha256": "b3c8d4f85561930b24845cbf6b4fc3dcc03d327d1fb51923032d14778656c82d",
       "meshCount": 60,
-      "triangleCount": 6480
+      "triangleCount": 7372
     }
   ],
   "connections": [
@@ -313,5 +313,9 @@
     "nearSpan": 100,
     "horizonSpan": 1800
   },
-  "limitations": "Technical cutaway and module connector blockout only. No collision or traversal simulation, owned items, engineering, or player-facing ocean reveal."
+  "limitations": "Technical cutaway and module connector blockout only. No collision or traversal simulation, owned items, engineering, or player-facing ocean reveal.",
+  "sourceRevision": {
+    "path": "scripts/blender/revise-depth-seams.py",
+    "sha256": "b8c578b195a6d6f1ea485c0de0d93c50e704255540183614efe158dea457994b"
+  }
 }
