@@ -1,8 +1,9 @@
 # Floating homestead MVP
 
 Status: proposed design for World and eventual DSPACE v3.3 or later. This is a design contract,
-not a deployed feature or release acceptance result. The existing DSPACE interfaces remain
-available until the separate integration and avatar migration have been qualified.
+not a deployed feature or release acceptance result. Existing DSPACE text interfaces remain
+available alongside World; existing avatar functionality remains until the separately qualified
+post-MVP avatar migration.
 
 ## Vision and scope
 
@@ -16,6 +17,12 @@ definitions and their state.
 The separate [embeddable World integration design](embeddable-world-integration.md) extends
 this presentation contract to selectively mounted views such as a read-only orthographic
 viewport in a text quest page; it does not expand the standalone MVP.
+
+The standalone MVP uses first-person exploration and interaction, with toggleable orthographic
+God View. The player has a logical position and collision representation, not a required rendered
+character, rig, customization flow or visible hands/body. Third-person/over-the-shoulder exploration
+and inclusive character creation remain post-MVP goals; they are not prerequisites for the three-quest
+playable slice or its host-authoritative state contract.
 
 The initial setting is a large modular floating homestead in the Pacific Ocean: an optimistic,
 roughly 2040s solarpunk future in which energy is inexpensive and abundant. This is a fictional
@@ -59,14 +66,22 @@ supply a 3D mesh, and generated geometry still requires visual review.
 Amazing is the existing fictional peer-to-peer, decentralized package-delivery system. Preserve
 that premise without assuming a blockchain or changing its game economics.
 
-## Onboarding and avatar creation
+## Onboarding and future avatar creation
 
-First load presents a character creator. The player chooses appearance, confirms one character,
-then wakes in a bed in the starting home. Returning players resume their existing character and
-saved location without restarting the tutorial. An appearance change is independent of item
+The first-person MVP begins in the starting bedroom at the designated player spawn near the bed.
+No character creator, rendered humanoid rig, customization or avatar migration is needed to start.
+Returning players resume the host-authorized saved location and existing progress without resetting
+the tutorial; standalone tests use synthetic state. A logical player collision representation is
+required for navigation, but rendering a body is not.
+
+### Character creation (post-MVP)
+
+A later first load can present a character creator. The player chooses appearance, confirms one
+character, then wakes in the starting home. Returning players resume their existing character
+and saved location without restarting the tutorial. An appearance change is independent of item
 ownership, quest rewards, skills and progression.
 
-The MVP can use a deliberately modest, original low-poly humanoid rig. Provide meaningful
+The later creator can start with a deliberately modest, original low-poly humanoid rig. Provide meaningful
 variation of skin tones and ethnic appearances without caricatures, hair types/textures and styles,
 body shapes and sizes, clothing and gender expression. Avoid forcing hairstyles, body shapes,
 colors or clothing into gender-locked bundles. Support combinations and readable labels rather
@@ -169,14 +184,33 @@ World renders a projection of DSPACE state and sends typed intents to a host ada
 - Animation represents actual authoritative process state. Render clock, frame rate, camera
   switching, browser suspension and reload must not advance or reset a process. Durable timing,
   inventory changes and idempotence remain host responsibilities.
-- Use top-down orthographic building mode, first-person inspection and third-person exploration,
-  with shared camera/character state. Keyboard and mouse, touch (including pinch), and gamepad
-  should be first-class; preserve predictable axis inversion options, keyboard focus, reduced
-  motion and accessible text alternatives for interactions. The existing text-based DSPACE
-  routes remain usable.
+- Default to first-person exploration, movement and inspection/action targeting in the MVP, with
+  a toggleable orthographic isometric God View for overview/placement. The current Orbit
+  inspection mode remains an interim technical art viewer, not a substitute for player movement.
+  Camera transitions preserve the same logical player position and heading, interaction context,
+  host progress and placed instances; returning to first person does not teleport the player or
+  reset the view. Use a walkable collision representation and prevent clipping through walls,
+  floors or fixtures. No visible avatar is necessary. Post-MVP, over-the-shoulder third-person
+  exploration can use the same player state and camera/interaction boundaries.
+- Keyboard/mouse, touch (including pinch), and gamepad should be first-class; preserve predictable
+  axis inversion options, keyboard focus, reduced motion and accessible text alternatives for
+  interactions. Entering or leaving monitor UI must not leave movement/look input stuck. The
+  existing text-based DSPACE routes remain usable.
 - Isolated browser development uses deterministic synthetic host fixtures. Production integration
   uses a versioned package and contract with compatible schema versions, error fallback,
   backwards-compatible save handling and separately verified release QA.
+
+### Future third-person camera transition (post-MVP)
+
+The eventual camera system supports first-person, over-the-shoulder third-person and a separate
+orthographic God View. In third person, scrolling the mouse wheel changes the camera distance
+behind the player; zooming fully inward transitions seamlessly to first person (inspired by
+Guild Wars 2), and scrolling outward reversibly brings the camera back to the over-the-shoulder
+view. Use synchronized, interruptible easing for position, orientation, distance and field of view
+so a camera does not reach its position while its attitude is still settling. The player position,
+heading and host interaction state remain continuous. God View is a distinct toggle, not the far
+end of the third-person zoom range. Design equivalent touch and gamepad gestures and reduced-motion
+behavior later. This is future camera behavior, not an MVP locomotion, avatar or transition gate.
 
 ## Starter quest station and multi-quest vertical slice
 
@@ -318,23 +352,28 @@ session or leave an interactive tool executing between discrete tasks.
 3. **Modular scene.** Build a bedroom, living space, garage, gardening and maintenance layout
    connected to shared paths and dock; representative fixtures remain stable through camera changes
    and reload. Establish initial performance budgets on desktop/mobile and screenshot coverage.
-4. **Avatar and onboarding.** One inclusive low-fidelity creator, named combinations, confirm and
-   spawn by bed; returning character reopens without reset. Browser keyboard, touch and controller
-   controls verified. No existing player data modified by the standalone fixture.
+4. **First-person locomotion and interaction.** Spawn at the designated bedroom point near the
+   bed with no avatar or creator dependency; navigate the connected rooms with a collision
+   representation, inspect fixtures and operate the desk UI. Toggle smoothly to orthographic
+   God View and back to the same player location/heading, with reduced-motion fallback. Verify
+   keyboard/mouse, touch and controller input, focus handoff at the monitor, wall/floor/fixture
+   collision, reload/resume and no progress reset or duplicate item placement from camera/input
+   changes. No existing player data modified by the standalone fixture.
 5. **Interactive vertical slice.** Map representative existing item/process/quest IDs to a
    visual action and synthetic state. Demonstrate a placed object or solar setup, an actual
    process-state animation, and a quest interaction with one authoritative transition, no
    duplication, and unchanged progress across camera transitions and reload. Verify text and 3D
    output creation converge on one stable placement, settled before presentation, and static
    installed fixtures remain immovable. Expand only after
-   this contract is proven.
+   this contract is proven. Complete the canonical `welcome/howtodoquests`, `energy/solar` and
+   `energy/charge-controller-setup` vertical slice; creator/rig/third-person work is not a gate.
 6. **Separate DSPACE integration.** After preceding release prerequisites, consume an exact
    version of World from DSPACE, exercise the actual host state and original text-based routes,
-   qualify the avatar migration separately and check compatibility across the full /play surface
+   keep the post-MVP avatar migration separate and check compatibility across the full /play surface
    and selectively mounted text-page viewports, accessibility, offline/reload, resource
    accounting and rollback. See the separate embeddable integration acceptance design above.
-   Do not replace the existing
-   avatar until the migration is accepted. Version target remains v3.3 or later.
+   Do not replace the existing avatar until the later migration is accepted. That migration is
+   not an MVP or initial World integration prerequisite. Version target remains v3.3 or later.
 
 Keep tested source/asset hashes, commands, browser evidence and limitations near acceptance
 records. Never treat a model rendering, a unit test, or a merge as proof of integrated live
@@ -344,7 +383,9 @@ behavior. No production deployment or real-world marine or rocketry engineering 
 
 - Initial home footprint, module interfaces, visual wave motion and camera framing; start with
   modular proportions and test them with a simple mockup before elaborate details.
-- Character data schema, legacy-avatar mapping, exact rig and accessible customization controls.
+- First-person controller, viewpoint and collision geometry, input focus and camera transitions.
+- Post-MVP: character data schema, legacy-avatar mapping, exact rig, third-person camera and
+  accessible customization controls.
 - Canonical host adapter methods, placement persistence and conflict/rejection handling.
 - Export pinned Blender version, material handling, GLB size budgets and artifact storage policy.
 - Raftshare rental costs, destinations and quest-by-quest adaptation; decide minimum visible

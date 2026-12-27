@@ -49,7 +49,8 @@ review, not validated accessible door geometry, an occupied-floor solve, or
 structural/marine engineering. The slight bedroom threshold height step and
 future solid player-facing walls/doors need later player-collision qualification.
 The simple locations establish the architectural and scale relationship before
-additional detailed art, physical item placement, avatar movement and quests.
+additional detailed art, physical item placement, first-person locomotion and quests.
+A rendered avatar is not a prerequisite for the MVP.
 
 ## Visual Pacific setting
 
