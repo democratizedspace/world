@@ -3,17 +3,18 @@ const status=page=>page.locator('#status');
 const pose=async page=>(await status(page).getAttribute('data-pose')).split(',').map(Number);
 async function ready(page){await page.goto('/explore/');await expect(status(page)).toHaveAttribute('data-state','ready',{timeout:20000});await page.locator('#viewport').focus()}
 async function waitChange(page,before){await page.waitForFunction(b=>{const [x,,z,yaw,pitch]=document.querySelector('#status').dataset.pose.split(',').map(Number);return Math.hypot(x-b[0],z-b[2])>.07&&Math.hypot(yaw-b[3],pitch-b[4])>.015},before)}
-test('click-to-lock when available, Escape releases without recapture; drag fallback works',async({page})=>{
+test('default free-cursor drag, explicit native lock when available, Escape releases without recapture',async({page})=>{
  test.setTimeout(90000);await page.setViewportSize({width:800,height:600});
  await ready(page);const v=page.locator('#viewport'),b=await v.boundingBox();
  // Wait for the actual browser decision; a slow successful request is not
  // evidence that pointer lock is unsupported (particularly software WebGL).
  await page.evaluate(()=>{const viewport=document.getElementById('viewport');window.lockOutcome=typeof viewport.requestPointerLock==='function'?'pending':'unsupported';document.addEventListener('pointerlockerror',()=>{window.lockOutcome='rejected'},{once:true});document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===viewport)window.lockOutcome='locked'})});
- await page.mouse.click(b.x+b.width/2,b.y+b.height/2);
+ await page.mouse.click(b.x+b.width/2,b.y+b.height/2);expect(await page.evaluate(()=>document.pointerLockElement===null)).toBe(true);await expect(status(page)).toHaveAttribute('data-mouse','drag');
+ await page.getByRole('button',{name:'Lock mouse'}).click();
  const outcome=await (await page.waitForFunction(()=>window.lockOutcome!=='pending'?window.lockOutcome:false,null,{timeout:20000})).jsonValue();
  expect(['locked','rejected','unsupported']).toContain(outcome);const locked=outcome==='locked';
  test.info().annotations.push({type:'pointer-lock',description:locked?'actual Chromium lock and Escape':outcome+' context; drag fallback verified'});
- if(locked){await expect(status(page)).toHaveAttribute('data-mouse','locked');await page.keyboard.press('Escape');await expect(status(page)).toHaveAttribute('data-mouse','drag');}
+ if(locked){await expect(status(page)).toHaveAttribute('data-mouse','locked');await expect(page.getByRole('button',{name:'Release mouse'})).toHaveAttribute('aria-pressed','true');await page.keyboard.press('Escape');await expect(status(page)).toHaveAttribute('data-mouse','drag');await expect(page.getByRole('dialog',{name:'Play menu'})).toBeVisible();await page.getByRole('button',{name:'Resume play'}).click();}
  else await expect(status(page)).toHaveAttribute('data-mouse','drag');
  const before=await pose(page);await v.focus();await page.mouse.move(b.x+b.width*.35,b.y+b.height*.45);await page.waitForTimeout(300);expect(await pose(page)).toEqual(before);expect(await page.evaluate(()=>document.pointerLockElement===null)).toBeTruthy();
  await page.mouse.down();await page.mouse.move(b.x+b.width*.45,b.y+b.height*.40);await page.mouse.up();expect((await pose(page))[3]).not.toEqual(before[3]);await expect(status(page)).toHaveAttribute('data-mouse','drag');
@@ -29,7 +30,7 @@ test('late pointer-lock grant after Escape or viewport blur is immediately relea
  });
  await ready(page);await page.getByRole('button',{name:'Lock mouse'}).click();await expect.poll(()=>page.evaluate(()=>delayedLock.requests)).toBe(1);
  await page.keyboard.press('Escape');await page.evaluate(()=>delayedLock.grant());
- await expect.poll(()=>page.evaluate(()=>delayedLock.releases)).toBe(1);await expect(status(page)).toHaveAttribute('data-mouse','drag');expect(await page.evaluate(()=>document.pointerLockElement===null)).toBe(true);
+ await expect.poll(()=>page.evaluate(()=>delayedLock.releases)).toBe(1);await expect(status(page)).toHaveAttribute('data-mouse','drag');expect(await page.evaluate(()=>document.pointerLockElement===null)).toBe(true);await expect(page.getByRole('dialog',{name:'Play menu'})).toBeVisible();await page.getByRole('button',{name:'Resume play'}).click();
  await page.getByRole('button',{name:'Lock mouse'}).click();await expect.poll(()=>page.evaluate(()=>delayedLock.requests)).toBe(2);
  await page.getByRole('button',{name:'God View'}).focus();await page.evaluate(()=>delayedLock.grant());
  await expect.poll(()=>page.evaluate(()=>delayedLock.releases)).toBe(2);await expect(status(page)).toHaveAttribute('data-mouse','drag');expect(await page.evaluate(()=>document.pointerLockElement===null)).toBe(true);
@@ -53,7 +54,7 @@ test('preconnected standard gamepad discovery, concurrent stick input, focus neu
 test('portrait real Chromium multitouch movement/look, independent pointer cancellation and exit/re-entry reset',async({browser})=>{
  test.setTimeout(90000);const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'});const page=await context.newPage();try{
   await page.addInitScript(()=>{window.touchIds={};document.addEventListener('pointerdown',e=>{const pad=e.target.closest?.('.pad');if(pad)window.touchIds[pad.id]=e.pointerId},true)});
-  await page.goto('/homestead/');await expect(status(page)).toHaveAttribute('data-state','ready',{timeout:20000});await page.getByRole('link',{name:'Play'}).tap();await expect(status(page)).toHaveAttribute('data-state','ready',{timeout:20000});
+  await page.goto('/homestead/');await expect(status(page)).toHaveAttribute('data-state','ready',{timeout:20000});await page.locator('.world-mobile>summary').tap();await page.getByRole('link',{name:'Play',exact:true}).tap();await expect(status(page)).toHaveAttribute('data-state','ready',{timeout:20000});
   const client=await context.newCDPSession(page);const move=page.locator('#move-pad'),turn=page.locator('#look-pad');await expect(move).toBeVisible();await expect(turn).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();const mb=await move.boundingBox(),tb=await turn.boundingBox(),x=mb.x+mb.width/2,y=mb.y+mb.height/2-29,tx=tb.x+tb.width/2,ty=tb.y+tb.height/2;
   const points=[{x,y,id:1},{x:tx,y:ty,id:2}],before=await pose(page);
@@ -70,7 +71,7 @@ test('portrait real Chromium multitouch movement/look, independent pointer cance
   // Exit with both pointers active, then reenter. The new scene must start
   // neutral even though the test previously held both contacts.
   await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[points[0]]});await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});
-  await page.evaluate(()=>document.getElementById('exit').click());await expect(page).toHaveURL(/\/homestead\/$/);await expect(status(page)).toHaveAttribute('data-state','ready',{timeout:20000});await client.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]}).catch(()=>{});
-  await page.getByRole('link',{name:'Play'}).tap();await expect(status(page)).toHaveAttribute('data-state','ready',{timeout:20000});await page.waitForTimeout(350);expect(await pose(page)).toEqual([0,.125,1.25,0,0]);
+  await page.getByRole('button',{name:'Open settings menu'}).tap();await page.getByRole('link',{name:'Return to homestead inspection'}).tap();await expect(page).toHaveURL(/\/homestead\/$/);await expect(status(page)).toHaveAttribute('data-state','ready',{timeout:20000});await client.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]}).catch(()=>{});
+  await page.locator('.world-mobile>summary').tap();await page.getByRole('link',{name:'Play',exact:true}).tap();await expect(status(page)).toHaveAttribute('data-state','ready',{timeout:20000});await page.waitForTimeout(350);expect(await pose(page)).toEqual([0,.125,1.25,0,0]);
  }finally{await context.close()}
 });

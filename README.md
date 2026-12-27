@@ -131,11 +131,19 @@ module, quest workstation and character screenshots will be added as implemented
 
 From the technical homestead inspection (`/homestead/`), select **Play** to spawn in the
 starter bedroom (`/explore/`). Walk the connected authored rooms without a rendered avatar.
-WASD and mouse lock/drag or keyboard look, onscreen dual-touch pads, and standard gamepad
+WASD and free-cursor drag or keyboard look (explicit Lock mouse is optional), onscreen dual-touch pads, and standard gamepad
 sticks are supported. Toggle orthographic God View with `V`, its button or gamepad Y/△;
-first-person return retains the logical player pose. Escape releases the mouse. Use E,
+first-person return retains the logical player pose. Escape, gamepad Start/Menu, or the gear button opens the settings menu and releases mouse lock. Resume preserves the pose and requires a fresh lock gesture. The default free-cursor drag mode supports mouse use without capturing the pointer. Recognized unmodified gameplay shortcuts work across the active Play page without focusing the canvas; interactive controls, text entry and native shortcuts retain their normal behavior. Press `M` in Play to release optional mouse lock without the pause overlay for screenshots; modifier shortcuts are left to the browser or OS. Use E,
 Interact or gamepad A/✕ at the garage exterior doorway for the deliberate dock reveal.
-Return to inspection or reset the synthetic spawn at any time.
+Return to inspection from the settings menu or reset the synthetic spawn at any time. The menu also toggles touch controls and an opt-in FPS panel using the pinned MIT-licensed [stats.js 0.17.0](docs/licenses/stats.js.txt); FPS reflects actual rendered frames, not a simulated value. The preference persists locally; the panel is hidden during pause and off by default.
+
+![Actual Play settings over the bedroom](docs/images/navigation-play-settings-v0.7.0.png)
+
+*Settings are accessible via gear, Escape or standard gamepad Start/Menu.*
+
+![Actual free mouse cursor Play HUD](docs/images/navigation-free-cursor-v0.7.0.png)
+
+*Free cursor mode with the explicit Lock mouse control; the screenshot uses a deterministic simulated lock/release in real Chromium.*
 
 Collision is limited to static conservative player-body bounds, real matched connector
 corridors and raised threshold support. Temporary room infill is prototype-only; there is

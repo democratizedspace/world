@@ -35,7 +35,7 @@ test('homestead Play, all connected rooms, deliberate exterior doorway and pose-
  const before=await pose(page);expect(before[3]).not.toBe(0);expect(before[4]).not.toBe(0);
  await page.getByRole('button',{name:'God View'}).click();await expect(page.locator('#status')).toHaveAttribute('data-projection','orthographic');expect(await pose(page)).toEqual(before);
  await page.getByRole('button',{name:'First person'}).click();await expect(page.locator('#status')).toHaveAttribute('data-projection','perspective');expect(await pose(page)).toEqual(before);
- await page.getByRole('link',{name:'Return to homestead inspection'}).click();await expect(page).toHaveURL(/\/homestead\/$/);await expect(page.locator('#status')).toHaveAttribute('data-state','ready',{timeout:20000});await expect(page.getByRole('button',{name:'Overview'})).toHaveAttribute('aria-pressed','true');expect(errors).toEqual([]);
+ await page.getByRole('button',{name:'Open settings menu'}).click();await page.getByRole('link',{name:'Return to homestead inspection'}).click();await expect(page).toHaveURL(/\/homestead\/$/);await expect(page.locator('#status')).toHaveAttribute('data-state','ready',{timeout:20000});await expect(page.getByRole('button',{name:'Overview'})).toHaveAttribute('aria-pressed','true');expect(errors).toEqual([]);
 });
 test('reduced motion snaps mode, keyboard focus clears held movement and keyboard view toggle preserves pose',async({page})=>{
  test.setTimeout(90000);await page.emulateMedia({reducedMotion:'reduce'});await ready(page);
