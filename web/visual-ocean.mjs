@@ -100,6 +100,7 @@ export function createVisualOcean(layout){
   const ring=new THREE.Shape();ring.moveTo(-outer,-outer);ring.lineTo(outer,-outer);ring.lineTo(outer,outer);ring.lineTo(-outer,outer);ring.closePath();
   const hole=new THREE.Path();hole.moveTo(-half,-half);hole.lineTo(-half,half);hole.lineTo(half,half);hole.lineTo(half,-half);hole.closePath();ring.holes.push(hole);
   const objects=[new THREE.Mesh(new THREE.PlaneGeometry(layout.ocean.nearSpan,layout.ocean.nearSpan,nearSegments,nearSegments),nearMaterial),new THREE.Mesh(new THREE.ShapeGeometry(ring),horizonMaterial)];
+  objects[0].name='ocean-near';objects[1].name='ocean-horizon';
   for(const o of objects){o.rotation.x=-Math.PI/2;o.position.y=layout.ocean.waterY;}
   return {nearMaterial,horizonMaterial,objects};
 }

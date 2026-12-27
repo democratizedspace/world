@@ -13,6 +13,7 @@ const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
 if(hash(source)!==manifest.sourceSha256)throw new Error('Starter source missing hydration or exact source digest mismatch');
 if(hash(runtime)!==manifest.glbSha256)throw new Error('Tracked starter runtime digest mismatch');
 if(hash(manifest.generator)!==manifest.generatorSha256)throw new Error('Original generator digest mismatch');
+if(manifest.sourceRevision&&(manifest.sourceRevision.path!=='scripts/blender/revise-depth-seams.py'||hash(manifest.sourceRevision.path)!==manifest.sourceRevision.sha256))throw new Error('Starter source revision digest mismatch');
 rmSync(output,{force:true});
 const result=spawnSync(process.env.BLENDER_BIN||'blender',[
   '--background','--factory-startup','--disable-autoexec','--python-exit-code','1',source,

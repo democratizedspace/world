@@ -38,3 +38,5 @@ status.textContent=`${manifest.mapping.kind==='item'?'Canonical item':'Implied f
 select.addEventListener('change',()=>load(select.value));
 const initial=new URLSearchParams(location.search).get('asset');select.value=entries.has(initial)?initial:itemVariants[0].key;load(select.value);
 try{const response=await fetch('/.build/world-version.json');if(!response.ok)throw Error('Version unavailable');const {version}=await response.json();parseVersion(version);document.querySelector('#app-version').textContent='World v'+version;}catch{document.querySelector('#app-version').textContent='World version unavailable';}
+
+if(new URLSearchParams(location.search).has('depthAudit'))await (await import('./depth-diagnostics.mjs')).installDepthDiagnostics(scene,()=>camera,renderer);

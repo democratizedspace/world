@@ -18,6 +18,8 @@ const allowed = new Map([
   ['/web/explore.js','web/explore.js'],
   ['/web/explore-motion.mjs','web/explore-motion.mjs'],
   ['/web/explore-layout.mjs','web/explore-layout.mjs'],
+  ['/web/explore-shell.mjs','web/explore-shell.mjs'],
+  ...['depth-audit','depth-camera','depth-diagnostics'].map(id=>['/web/'+id+'.mjs','web/'+id+'.mjs']),
   ['/assets/manifests/floating-homestead.json','assets/manifests/floating-homestead.json'],
   ['/items', 'web/items.html'],
   ['/homestead', 'web/homestead.html'],
@@ -62,6 +64,8 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404).end(); }
 });
 // Captures use a child-owned ephemeral port; the interactive preview keeps 4173.
-server.listen(process.argv.includes('--ephemeral') ? 0 : 4173, '127.0.0.1', () => {
+const port=process.env.WORLD_PROOF_PORT===undefined?4173:Number(process.env.WORLD_PROOF_PORT);
+if(!Number.isInteger(port)||port<1024||port>65535)throw Error('Invalid WORLD_PROOF_PORT');
+server.listen(process.argv.includes('--ephemeral') ? 0 : port, '127.0.0.1', () => {
   process.send?.({ type: 'proof-listening', port: server.address().port });
 });

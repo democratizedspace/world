@@ -28,6 +28,28 @@ Do not certify user-created saves, physical hardware or live deployments with sy
 Avatar creation, rendered humanoid, third person, cinematic reveal, recursive in-universe
 DSPACE and full game catalog parity are separate post-MVP work.
 
+## Depth-conflict regression gate
+
+`tests/depth-audit.test.mjs` audits all six authored room GLBs, the actual generated first-person
+infill/gate, sealed and revealed visibility, static and sampled animated ocean, and all nine item
+variants including the installed smart plug/outlet pair. It checks transformed triangles and
+positive projected overlap (not just shared edges), with spatial broad-phase and a conservative
+0.25 mm floor, enlarged for two quantized depth bins at the tested camera range. Opposing outward
+faces of genuinely closed opaque solids and overlaps strictly enclosed inside a third closed convex
+opaque solid are reported separately; neither is a mesh-name exemption. Negative controls reject
+open, translucent and exposed variants, duplicate and near planes, shallow tilted overlaps,
+non-indexed and instanced transformed geometry. Failure identifies the pair, material, area,
+depth gap and world location. The original bedroom doorway overlap is a dedicated positive fixture.
+
+`tests/browser/depth-audit.spec.mjs` runs the same geometry audit against the composed visible scene
+and actual WebGL camera/depth buffer, not a parallel mock scene. Camera movement and inspection
+mode changes use real input and failure screenshots are retained. The browser-only hook is enabled
+by an explicit test query parameter; the ordinary render loop does not run this exhaustive audit.
+Adaptive clipping improves technical overview depth resolution without clipping close player views.
+The audit is deterministic sampled evidence, not a proof of every possible grazing angle or future
+shader, animated mesh, decal, or renderer. Extend the audit with explicit material/deformation
+handling when introducing those features; do not waive unresolved overlaps with a name list.
+
 ## Node measurement and no-regression gate
 
 Run ordinary contributor checks with `npm test`. To execute those same stages once with

@@ -388,7 +388,7 @@
         },
         {
           "path": "docs/images/navigation-mobile-v0.7.0.png",
-          "caption": "Actual portrait Chromium viewport with the World › location disclosure expanded; device emulation, not a physical handset.",
+          "caption": "Actual portrait Chromium viewport with the World \u203a location disclosure expanded; device emulation, not a physical handset.",
           "sha256": "668abcb7d586fd7152349e8faf56539ff768dcc24ee58b34951bf30c922ed858"
         },
         {
@@ -408,7 +408,7 @@
         },
         {
           "path": "docs/images/navigation-captured-cursor-v0.7.0.png",
-          "caption": "Actual Chromium HUD showing Captured · Release after a deterministic simulated standard pointer-lock grant; not a physical OS capture.",
+          "caption": "Actual Chromium HUD showing Captured \u00b7 Release after a deterministic simulated standard pointer-lock grant; not a physical OS capture.",
           "sha256": "75aa4f6144ade23bc76aefcb1cde94f5a1faacc6dd037db8bdfea1b48a7023ab"
         },
         {
@@ -435,7 +435,7 @@
     {
       "id": "release-0.7.1",
       "version": "0.7.1",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "fix",
       "visibility": "visible",
       "title": "Settings backdrop dismissal and frameless World favicon",
@@ -478,6 +478,60 @@
           "path": "docs/images/backdrop-icon-native-themes-v0.7.1.png",
           "caption": "Actual Chromium test page renders the exact native transparent 16/32 px icon PNGs against dark and light browser-like chrome. Not a production screen.",
           "sha256": "daf39d79e154fe0136ec7d147fcfa68dac5da3ea8dac318c6297d58b4ecc59a9"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-27T23:18:21Z",
+      "pullRequest": 20,
+      "mergeCommit": "0299afcda02ed2d53edb3789d1fae8b654aa0480"
+    },
+    {
+      "id": "release-0.7.2",
+      "version": "0.7.2",
+      "state": "unreleased",
+      "kind": "fix",
+      "visibility": "visible",
+      "title": "Eliminate exposed depth conflicts throughout the homestead",
+      "changes": [
+        "Correct coincident or near-coincident authored trim, floor/base and item surfaces in five editable Blender sources and ten deterministic GLB outputs. Preserve the approved room layouts, traversal and canonical item IDs.",
+        "Inset generated player corridor infill without changing navigation or collision. Improve distant technical camera depth precision while retaining close player framing.",
+        "Add geometry-first regression checks for the actual six-room layout, first-person and inspection cameras, visibility modes, sampled ocean and every gallery variant, including the known original doorway overlap and adversarial negative controls."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/depth-doorway-original-v0.6.0.png",
+          "caption": "Before: original World v0.6.0 browser capture of the bedroom doorway, with the unstable straight seam on the left jamb. This older UI is historical repro context, not the release target.",
+          "sha256": "468adb8a97545901f2a875854299cc49e7bb0df0586836d66cf95d29687011b1"
+        },
+        {
+          "path": "docs/images/depth-doorway-front-v0.7.2.png",
+          "caption": "After: actual World v0.7.2 first-person doorway at the original conflict area; generated infill is inset and authored jamb faces are no longer coincident.",
+          "sha256": "ac34095a5149b5e15e02b17c8a844510072cfc00d2a196e85f81cdfd82007c96"
+        },
+        {
+          "path": "docs/images/depth-doorway-oblique-v0.7.2.png",
+          "caption": "After: actual v0.7.2 first-person doorway after real mouse yaw/pitch movement. The depth audit separately verifies transformed geometry, not merely these still frames.",
+          "sha256": "a7bac330707a739916d244bca4600b821b6c1b652b72f042c0b1f632fa8fe53a"
+        },
+        {
+          "path": "docs/images/battery-pack-200wh-default-v0.7.2.png",
+          "caption": "Actual v0.7.2 battery gallery after recessed overlapping case and face detail geometry; canonical item and dimensions are retained.",
+          "sha256": "94c9ab1eb066318ed400715575a13c1eb300d1d8facfe5bf8ed0e2257e877875"
+        },
+        {
+          "path": "docs/images/portable-solar-panel-deployed-v0.7.2.png",
+          "caption": "Actual v0.7.2 portable solar panel gallery after surface seam correction; the prior reinforced apex and stand silhouette remain.",
+          "sha256": "63da4828a8766c82afeb7e33d6a59051d47f5357c377e0aee7ac0e0a3d8eea12"
+        },
+        {
+          "path": "docs/images/small-solar-enclosure-closed-v0.7.2.png",
+          "caption": "Actual v0.7.2 approved portable enclosure, closed, after recessed coincident base surfaces.",
+          "sha256": "44aa09654c54896d5e0b2165bfc0b5f9ae1b5f98da056481a2285512fa861b43"
+        },
+        {
+          "path": "docs/images/small-solar-enclosure-open-empty-v0.7.2.png",
+          "caption": "Actual v0.7.2 empty open enclosure using the same corrected Blender source.",
+          "sha256": "722221bce5fcae8e5826418b5975010a542e82957fec8feaf38619ca15c02aa2"
         }
       ],
       "noScreenshotReason": null,

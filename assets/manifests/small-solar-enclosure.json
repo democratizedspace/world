@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "assetId": "small-solar-enclosure",
-  "assetVersion": "0.3.0",
+  "assetVersion": "0.7.2",
   "mapping": {
     "kind": "item",
     "canonicalId": "3720a674-e205-4950-aa1d-b10dca1885ca",
@@ -34,11 +34,11 @@
   },
   "source": {
     "path": "assets/blender/small-solar-enclosure.blend",
-    "sha256": "460a3fa3af793519ca95b40c0fbdb672ca13b517d8a86a9a90e6a5c403d7e0e1",
-    "authoringBlenderVersion": "4.3.2",
+    "sha256": "e96739db401b04073e11ffdcc83cdc81ca590611dae01308426978491ae7b133",
+    "authoringBlenderVersion": "5.2.2",
     "generator": {
-      "path": "scripts/blender/generate-portable-enclosure.py",
-      "sha256": "10ad8cf3289688d981a286ccb6cda1961c7d690233196f197252c4589dd5896f"
+      "path": "scripts/blender/revise-depth-seams.py",
+      "sha256": "b8c578b195a6d6f1ea485c0de0d93c50e704255540183614efe158dea457994b"
     }
   },
   "export": {
@@ -60,7 +60,7 @@
         "id": "closed",
         "runtime": {
           "path": "assets/runtime/small-solar-enclosure-closed.glb",
-          "sha256": "93345636538c792ae0b9d0c89a73301b52f8eb4decf47b7f05df33b4c1ac6760"
+          "sha256": "4d9557858def8cc396ea29d1b8b5083caa121c881a0add112a97b34a00fa65ab"
         },
         "dimensions": [
           0.5519999861717224,
@@ -140,14 +140,14 @@
           "meshes": 35,
           "materials": 4,
           "triangles": 4132,
-          "bytes": 153204
+          "bytes": 153684
         }
       },
       {
         "id": "open-empty",
         "runtime": {
           "path": "assets/runtime/small-solar-enclosure-open-empty.glb",
-          "sha256": "aa5cae30bd0b5c6d45003d8a3341d80e1f6ced47893c08a0bf331097d6233b89"
+          "sha256": "28a71e62c181ea7eb30181ff5d7ce60a6c2612d11f6681fe373ed20221864b47"
         },
         "dimensions": [
           0.5519999861717224,
@@ -227,7 +227,7 @@
           "meshes": 35,
           "materials": 4,
           "triangles": 4132,
-          "bytes": 153260
+          "bytes": 153736
         },
         "sourcePose": [
           {
@@ -247,14 +247,14 @@
     "limitations": "Empty shell only. No fit, safety, weatherproofing, electrical function, animation or gameplay claims. Variant is the same canonical item, not new inventory ID. Conservative box proxy metadata only; no host gameplay, physics simulation, electrical function or fit qualification.",
     "screenshots": [
       {
-        "path": "docs/images/small-solar-enclosure-closed-v0.3.0.png",
-        "caption": "Actual World v0.3.0 Three.js inspection of small solar enclosure (closed) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
-        "sha256": "9121df4b897bd1676728dde0ccad275739a5d90281014ca9a163fa2aff27e095"
+        "path": "docs/images/small-solar-enclosure-closed-v0.7.2.png",
+        "caption": "Actual v0.7.2 approved portable enclosure, closed, after recessed coincident base surfaces.",
+        "sha256": "44aa09654c54896d5e0b2165bfc0b5f9ae1b5f98da056481a2285512fa861b43"
       },
       {
-        "path": "docs/images/small-solar-enclosure-open-empty-v0.3.0.png",
-        "caption": "Actual World v0.3.0 Three.js inspection of small solar enclosure (open empty) from the qualified Blender 5.2.2 GLB. No inventory ownership or gameplay state.",
-        "sha256": "1c934de4917b625118b09abab2ed3c62d7b1d5bdb5c12a3dcd4ec56a270023c4"
+        "path": "docs/images/small-solar-enclosure-open-empty-v0.7.2.png",
+        "caption": "Actual v0.7.2 empty open enclosure using the same corrected Blender source.",
+        "sha256": "722221bce5fcae8e5826418b5975010a542e82957fec8feaf38619ca15c02aa2"
       }
     ]
   }

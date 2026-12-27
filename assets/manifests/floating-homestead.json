@@ -7,9 +7,9 @@
   "blenderVersion": "5.2.2",
   "sourceAuthoringBlenderVersion": "5.2.2",
   "exportTexcoords": false,
-  "sourceSha256": "889cfd0fadacb8aa34b081b5fe06ca2168aae0d81a500b7dbaec6d0699095457",
+  "sourceSha256": "03a1dbeeb1d994b252b18130da3181d61ec78d43c6a5097b2a47fae8c2b237d9",
   "generatorSha256": "400300c21293dba694c17f813df200a7b7f2b160c4522aaaee4335bcfccd8a05",
-  "glbSha256": "a24f1e091d4a6a236c16ef1000aba0716b39c553d70febb4b4a18041e8a7add3",
+  "glbSha256": "24e7f5d57263051692a6b7aa815f2c7444287f046ef94d352e82d1b6932b4211",
   "meshCount": 188,
   "materialCount": 21,
   "triangleCount": 35980,
@@ -38,7 +38,7 @@
     "doorApproach": [
       1.71,
       0.125,
-      -2.0
+      -2
     ],
     "deskPlacement": [
       2.06,
@@ -91,5 +91,9 @@
     }
   ],
   "limitations": "Authored scenery and inspection coordinates only. No owned items, avatar, collision engine or DSPACE progression.",
-  "runtime": "assets/runtime/floating_homestead.glb"
+  "runtime": "assets/runtime/floating_homestead.glb",
+  "sourceRevision": {
+    "path": "scripts/blender/revise-depth-seams.py",
+    "sha256": "b8c578b195a6d6f1ea485c0de0d93c50e704255540183614efe158dea457994b"
+  }
 }

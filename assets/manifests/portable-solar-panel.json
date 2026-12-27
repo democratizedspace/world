@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "assetId": "portable-solar-panel",
-  "assetVersion": "0.5.1",
+  "assetVersion": "0.7.2",
   "mapping": {
     "kind": "item",
     "canonicalId": "02b32152-a7b2-458e-9643-7b754c722165",
@@ -46,11 +46,11 @@
   },
   "source": {
     "path": "assets/blender/portable-solar-panel.blend",
-    "sha256": "ec600b51d11429ac0ec48fcc01e53b995e734e8a736cea217cdf48a3dbb70a5a",
+    "sha256": "2c396fe268951b9f1c198e5e454d31afd6c8fad7bef1f08e2a6496e886be0218",
     "authoringBlenderVersion": "5.2.2",
     "generator": {
-      "path": "scripts/blender/revise-portable-solar-apex-tie.py",
-      "sha256": "adbd9756ddbcf57d14aae39ed06dd6833cfdbe34e64d5ab0e9e8878feff4dfe6"
+      "path": "scripts/blender/revise-depth-seams.py",
+      "sha256": "b8c578b195a6d6f1ea485c0de0d93c50e704255540183614efe158dea457994b"
     }
   },
   "export": {
@@ -72,7 +72,7 @@
         "id": "deployed",
         "runtime": {
           "path": "assets/runtime/portable-solar-panel-deployed.glb",
-          "sha256": "71ec63405bc5b930f366c9adb50c2f16acc9d887debc185c1a5fe9401ffd4fef"
+          "sha256": "b868ce20e06f1552e4a574d90021df05acc2e136a1f341a548141f49e27927b1"
         },
         "dimensions": [
           1.2200000286102295,
@@ -152,7 +152,7 @@
           "meshes": 48,
           "materials": 6,
           "triangles": 8208,
-          "bytes": 341420
+          "bytes": 339496
         }
       }
     ]
@@ -161,14 +161,9 @@
     "limitations": "Deployed two-leaf portable panel with one seated rear apex tie instead of crossing middle members. Original panel angle and geometry, side braces, base and feet retained; conservative collision box metadata only. No folded variant, structural engineering or load certification, assembly instructions, electrical behavior, physics simulation or gameplay.",
     "screenshots": [
       {
-        "path": "docs/images/portable-solar-panel-apex-rear-v0.5.1.png",
-        "caption": "Actual World v0.5.1 rear inspection showing one apex tie seated across the existing brackets with both crossing middle members removed. The side triangles, joined base rails and feet remain.",
-        "sha256": "5cf8a8ed3f89ce055380bbdbe8023ca321a3c0007d6b6e58d0f2e90e6d42571e"
-      },
-      {
-        "path": "docs/images/portable-solar-panel-apex-front-v0.5.1.png",
-        "caption": "Actual World v0.5.1 front inspection: untouched original collector geometry and 58-degree deployed panel angle; the new apex tie is behind the panel.",
-        "sha256": "a7d5be893a6a068bde20218f4a91144330b14f91bc555b1d29cbdf76bf5948aa"
+        "path": "docs/images/portable-solar-panel-deployed-v0.7.2.png",
+        "caption": "Actual v0.7.2 portable solar panel gallery after surface seam correction; the prior reinforced apex and stand silhouette remain.",
+        "sha256": "63da4828a8766c82afeb7e33d6a59051d47f5357c377e0aee7ac0e0a3d8eea12"
       }
     ]
   }
