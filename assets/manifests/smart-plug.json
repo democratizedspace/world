@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 1,
+  "assetId": "smart-plug",
+  "assetVersion": "0.4.0",
+  "mapping": {
+    "kind": "item",
+    "canonicalId": "a5395e29-1862-4eb7-8517-5d161635e032",
+    "dspaceRevision": "f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282",
+    "definition": {
+      "kind": "item",
+      "id": "a5395e29-1862-4eb7-8517-5d161635e032",
+      "path": "frontend/src/pages/inventory/json/items/misc.json",
+      "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/inventory/json/items/misc.json"
+    },
+    "usage": [
+      {
+        "kind": "quest",
+        "id": "welcome/howtodoquests",
+        "path": "frontend/src/pages/quests/json/welcome/howtodoquests.json",
+        "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/quests/json/welcome/howtodoquests.json"
+      },
+      {
+        "kind": "process",
+        "id": "outlet-dWatt-1e3",
+        "path": "frontend/src/pages/processes/base.json",
+        "url": "https://github.com/democratizedspace/dspace/blob/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/processes/base.json"
+      }
+    ]
+  },
+  "provenance": {
+    "authorOrTool": "Original maintainer-authored Blender asset using Skydive",
+    "rights": "Original maintainer-provided art; repository MIT on acceptance; no copied textures",
+    "textureSources": []
+  },
+  "source": {
+    "path": "assets/blender/smart-plug.blend",
+    "sha256": "c99f82041cbac4c5a599baf7b7108b2cf36de480f8b9de1fac0580134deb1060",
+    "authoringBlenderVersion": "5.2.2"
+  },
+  "export": {
+    "blenderVersion": "5.2.2",
+    "exporter": {
+      "path": "scripts/blender/export-smart-plug.py",
+      "sha256": "2b668e36bf6439a50036eb48cbf014d4fe88931c43b46d9b6a7a1380ae2155a6"
+    },
+    "runtimeCollection": "Smart plug runtime geometry",
+    "anchorCollection": "Smart plug runtime anchors",
+    "root": "smart-plug-root",
+    "uvPolicy": "omit-unused"
+  },
+  "geometry": {
+    "units": "meter",
+    "coordinateSystem": "glTF Y-up",
+    "variants": [
+      {
+        "id": "mounted",
+        "runtime": {
+          "path": "assets/runtime/smart-plug-mounted.glb",
+          "sha256": "5492a7d0d1101876594b68a57e877b135131330172c751e677fac236d8d3db53"
+        },
+        "dimensions": [
+          0.06500005722045898,
+          0.044000039506465166,
+          0.0528999697664065
+        ],
+        "bounds": {
+          "min": [
+            -0.024500028230249882,
+            -0.025000022197769006,
+            -0.015999984086648874
+          ],
+          "max": [
+            0.0405000289902091,
+            0.01900001730869616,
+            0.03689998567975763
+          ]
+        },
+        "pivot": {
+          "kind": "attachment",
+          "anchor": "Outlet_mount"
+        },
+        "anchors": [
+          {
+            "name": "smart-plug-root",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "purpose": "Identity runtime root"
+          },
+          {
+            "name": "Outlet_mount",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "purpose": "Original authored outlet attachment marker"
+          }
+        ],
+        "proxy": {
+          "name": "smart-plug-mounted-bounds",
+          "body": "static",
+          "shape": "box",
+          "min": [
+            -0.025000028230249882,
+            -0.025500022197769007,
+            -0.016499984086648874
+          ],
+          "max": [
+            0.0410000289902091,
+            0.01950001730869616,
+            0.03739998567975763
+          ]
+        },
+        "counts": {
+          "meshes": 4,
+          "materials": 4,
+          "triangles": 1098,
+          "bytes": 57396
+        }
+      },
+      {
+        "id": "loose",
+        "runtime": {
+          "path": "assets/runtime/smart-plug-loose.glb",
+          "sha256": "e4d060dfaae4c68417c7c20ff4122ef704e0eb729dcbd1ae03f72906c686e1a6"
+        },
+        "dimensions": [
+          0.06500005722045898,
+          0.044000039506465166,
+          0.052899969766406506
+        ],
+        "bounds": {
+          "min": [
+            -0.03250002861022949,
+            -7.389740069863038e-09,
+            -0.033999983311788495
+          ],
+          "max": [
+            0.03250002861022949,
+            0.044000032116725096,
+            0.01889998645461801
+          ]
+        },
+        "pivot": {
+          "kind": "floor-contact",
+          "anchor": "Floor_contact"
+        },
+        "anchors": [
+          {
+            "name": "smart-plug-root",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "purpose": "Identity runtime root"
+          },
+          {
+            "name": "Outlet_mount",
+            "position": [
+              -0.00800000037997961,
+              0.025000015273690224,
+              -0.017999999225139618
+            ],
+            "purpose": "Original authored outlet attachment marker"
+          },
+          {
+            "name": "Floor_contact",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "purpose": "Loose placement floor pivot"
+          }
+        ],
+        "proxy": {
+          "name": "smart-plug-loose-bounds",
+          "body": "dynamic",
+          "shape": "box",
+          "min": [
+            -0.03300002861022949,
+            0,
+            -0.034499983311788496
+          ],
+          "max": [
+            0.03300002861022949,
+            0.0445000321167251,
+            0.01939998645461801
+          ]
+        },
+        "counts": {
+          "meshes": 4,
+          "materials": 4,
+          "triangles": 1098,
+          "bytes": 57508
+        }
+      }
+    ]
+  },
+  "evidence": {
+    "limitations": "Original owner art is unchanged. Mounted and loose are presentation variants of one canonical item. Conservative proxy includes visual prongs; socket anchor is symbolic and insertion overlap is expected. No real electrical, connector engineering, physics, ownership or gameplay qualification.",
+    "screenshots": [
+      {
+        "path": "docs/images/smart-plug-mounted-v0.4.0.png",
+        "caption": "Actual World 0.4.0 browser capture of the original maintainer-authored smart plug, aligned to the existing upper symbolic wall outlet marker. Outlet is context, not a second granted item; no real electrical fit or physics claim.",
+        "sha256": "518c9a6d6a507d9cf89fc3ffd64c622030f08651d2cf4e02004a882ea14fc0d6"
+      },
+      {
+        "path": "docs/images/smart-plug-loose-v0.4.0.png",
+        "caption": "Actual World 0.4.0 browser capture of the same original smart plug in a side-resting loose placement pose. One canonical item ID, no duplicated inventory.",
+        "sha256": "3af3c87b0c80554c97469967df6a8db400110f9ccad3c7c8682256b6899b7148"
+      }
+    ]
+  }
+}
