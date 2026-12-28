@@ -1,23 +1,33 @@
 import * as THREE from 'three';
-// The phase constants drive both GPU vertex displacement and the CPU sample
-// used to qualify the geometry envelope on the actual tessellated mesh.
-export const visualWaveTerms=Object.freeze([
- {x:.89,z:.56,time:-1.42,weight:.40,phase:.72},
- {x:.23,z:-1.17,time:1.03,weight:.25,phase:2.17},
- {x:-1.41,z:.79,time:-1.86,weight:.21,phase:4.31},
- {x:2.31,z:1.53,time:-2.35,weight:.14,phase:1.37}
+// Three independently rotated and advected noise scales. The gently elongated
+// swell and shorter wind chop are never locked to a repeated sine crest or grid.
+export const noiseOctaves=Object.freeze([
+ {xx:.24,xz:.10,zx:-.11,zz:.185,vx:.47,vz:-.21,weight:.66,seed:3},
+ {xx:.63,xz:-.79,zx:.79,zz:.63,vx:-.30,vz:.53,weight:.24,seed:7},
+ {xx:1.29,xz:1.11,zx:-1.11,zz:1.29,vx:.62,vz:.36,weight:.10,seed:11}
 ].map(Object.freeze));
 export const nearSegments=160,compactNearSegments=120,outerSegments=24;
 export const oceanTriangleBudget=Object.freeze({desktop:86528,mobile:56448});
 const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
-// Coherent, deterministic, slow varying domain warp. The envelope is always
-// between .86 and 1; phases do not jump from frame to frame.
-const warpTerms=Object.freeze([{x:.119,z:.083,time:.27},{x:-.076,z:.102,time:-.19},{x:.156,z:-.091,time:.21}].map(Object.freeze));
-function waveField(x,z,time){
- const [a,b,c]=warpTerms.map(w=>Math.sin(x*w.x+z*w.z+time*w.time));
- const px=x+.84*a+.31*b,pz=z+.72*b+.25*c;
- const envelope=.93+.07*Math.sin(.17*x-.11*z+.25*time+.63*b);
- return envelope*visualWaveTerms.reduce((height,w)=>height+Math.sin(px*w.x+pz*w.z+time*w.time+w.phase)*w.weight,0);
+const quintic=t=>t*t*t*(t*(t*6-15)+10);
+const mix=(a,b,t)=>a+(b-a)*t;
+const mod=(x,n)=>x-n*Math.floor(x/n);
+// Exact small-integer arithmetic in both JS and highp GLSL, no sine hash
+// precision differences. The noise lattice period lies beyond active waves.
+function lattice(x,z,seed){
+ x=mod(x+seed*17,251);z=mod(z+seed*29,251);
+ const n=mod(x*73+z*149,251);
+ return mod(n*n+x*31+z*47+19,251)*.008-1;
+}
+function valueNoise(x,z,seed){
+ const a=Math.floor(x),b=Math.floor(z),u=quintic(x-a),v=quintic(z-b);
+ return mix(mix(lattice(a,b,seed),lattice(a+1,b,seed),u),mix(lattice(a,b+1,seed),lattice(a+1,b+1,seed),u),v);
+}
+// Quintic interpolation is C2 across cell boundaries. A smooth bounded
+// remapping restores broad crests/troughs without hard clipping.
+export function waveField(x,z,time){
+ const h=noiseOctaves.reduce((sum,w)=>sum+w.weight*valueNoise(x*w.xx+z*w.xz+w.vx*time,x*w.zx+z*w.zz+w.vz*time,w.seed),0);
+ return Math.sin(h*Math.PI/2);
 }
 export function foundationResponse(x,z,envelope){
  if(!envelope)return 1;
@@ -31,16 +41,21 @@ export function sampleVisualHeight(x,z,time,amplitude,span,envelope){
  return amplitude*fade*waveField(x,z,time)*foundationResponse(x,z,envelope);
 }
 const literal=n=>Number.isInteger(n)?n.toFixed(1):String(n);
-const phase=(term,x,z)=>`${x}*(${literal(term.x)})+${z}*(${literal(term.z)})+time*(${literal(term.time)})`+(term.phase===undefined?'':`+${literal(term.phase)}`);
-// Both GPU vertex heights and fragment shading use the exact same field.
+// Same lattice hash, quintic interpolation and advected octaves as CPU.
 const fieldGLSL=`
+ float valueNoise(vec2 p,float seed){
+   vec2 i=floor(p),f=fract(p);
+   vec2 u=f*f*f*(f*(f*6.0-15.0)+10.0);
+   // Evaluate the four exact lattice corners together; no texture or extra draw.
+   vec4 x=mod(i.x+vec4(0.0,1.0,0.0,1.0)+seed*17.0,251.0);
+   vec4 z=mod(i.y+vec4(0.0,0.0,1.0,1.0)+seed*29.0,251.0);
+   vec4 n=mod(x*73.0+z*149.0,251.0);
+   vec4 h=mod(n*n+x*31.0+z*47.0+19.0,251.0)*.008-1.0;
+   return mix(mix(h.x,h.y,u.x),mix(h.z,h.w,u.x),u.y);
+ }
  float waveField(vec2 p){
-   float a=sin(${phase(warpTerms[0],'p.x','p.y')});
-   float b=sin(${phase(warpTerms[1],'p.x','p.y')});
-   float c=sin(${phase(warpTerms[2],'p.x','p.y')});
-   vec2 warped=p+vec2(.84*a+.31*b,.72*b+.25*c);
-   float envelope=.93+.07*sin(.17*p.x-.11*p.y+.25*time+.63*b);
-   return envelope*(${visualWaveTerms.map(w=>`sin(${phase(w,'warped.x','warped.y')})*${literal(w.weight)}`).join('+')});
+   float h=${noiseOctaves.map(w=>`valueNoise(vec2(p.x*(${literal(w.xx)})+p.y*(${literal(w.xz)}),p.x*(${literal(w.zx)})+p.y*(${literal(w.zz)}))+time*vec2(${literal(w.vx)},${literal(w.vz)}),${literal(w.seed)})*${literal(w.weight)}`).join('+')};
+   return sin(h*1.5707963267948966);
  }
 `;
 // Render-only damping uses the six actual transformed module bounds, not a
@@ -88,9 +103,10 @@ function waterMaterial(span,envelope) {
       float edgeFade(vec2 p){return 1.0-smoothstep(nearSpan*.32,nearSpan*.70,length(p));}
       void main(){
         vec4 p=modelMatrix*vec4(position,1.0);
-        float base=waveField(p.xz);
+        float fade=edgeFade(p.xz);
+        float base=visualAmplitude*fade>0.0?waveField(p.xz):0.0;
         waterDamping=foundationResponse(p.xz);
-        p.y+=visualAmplitude*base*edgeFade(p.xz)*waterDamping;
+        p.y+=visualAmplitude*base*fade*waterDamping;
         wpos=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;
       }
     `,
@@ -103,13 +119,14 @@ function waterMaterial(span,envelope) {
       ${fieldGLSL}
       void main(){
         float fade=1.0-smoothstep(nearSpan*.32,nearSpan*.70,length(wpos.xz));
-        float elevation=waveField(wpos.xz);
         float waveStrength=clamp(visualAmplitude/.22,0.0,1.0)*fade*waterDamping;
-        // Actual displaced triangle normals reveal geometric wave faces and
-        // small wind-chop facets, rather than a regular bright-dot mask.
-        vec3 meshNormal=normalize(cross(dFdx(wpos),dFdy(wpos)));
-        if(meshNormal.y<0.0)meshNormal=-meshNormal;
-        vec3 n=waveStrength>0.0?meshNormal:vec3(0.0,1.0,0.0);
+        float elevation=waveStrength>0.0?waveField(wpos.xz):0.0;
+        // Shade the smooth continuous field rather than triangle-plane normals,
+        // which were exposing the regular tessellation in overhead views.
+        vec3 surface=vec3(wpos.x,visualAmplitude*elevation*fade*waterDamping,wpos.z);
+        vec3 fieldNormal=normalize(cross(dFdx(surface),dFdy(surface)));
+        if(fieldNormal.y<0.0)fieldNormal=-fieldNormal;
+        vec3 n=waveStrength>0.0?fieldNormal:vec3(0.0,1.0,0.0);
         vec3 view=normalize(cameraPosition-wpos);
         float horizon=pow(1.0-clamp(dot(view,n),0.0,1.0),2.4);
         float dist=length(cameraPosition-wpos);

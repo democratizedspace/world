@@ -310,6 +310,18 @@ pose. God View shows the connected interior without revealing the dock or ocean.
 ![Actual garage threshold after the deliberate F reveal](docs/images/garage-door-open-v0.8.0.png)
 ![Actual revealed Play dock and adaptive Pacific horizon](docs/images/adaptive-play-dock-v0.8.0.png)
 
+World 0.8.1 broadens the irregular swell patches while retaining smaller wind chop
+and the same amplitude, adaptive mesh budget, and all-phase foundation clearance.
+
+![Actual v0.8.1 broad irregular ocean overview](docs/images/ocean-broad-swells-overview-v0.8.1.png)
+![Actual v0.8.1 rotated dock horizon](docs/images/ocean-broad-swells-horizon-v0.8.1.png)
+
+The same sliding leaf now remains visibly engaged in its open pocket. The actual
+dock-side interaction and collision remain reversible.
+
+![Actual open exterior sliding door from the dock](docs/images/dock-door-visible-open-v0.8.1.png)
+![Actual same exterior door closed from the dock](docs/images/dock-door-visible-closed-v0.8.1.png)
+
 </details>
 
 The visual water surface adapts mesh density for desktop and compact screens, and

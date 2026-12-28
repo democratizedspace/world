@@ -90,7 +90,7 @@ export function createDoorVisuals(doors){
   const root=new THREE.Group(),leaf=new THREE.Mesh(leafGeometry(d),leafMaterial);
   root.name='interactive-door:'+d.id;leaf.name='sliding-leaf';root.position.set(d.position[0],0,d.position[2]);
   root.rotation.y=Math.atan2(-d.tangent[1],d.tangent[0]);root.add(leaf);
-  const p=doorPose(d),pocketWidth=d.travel+.045,pocketX=d.width/2+.045+pocketWidth/2,offset=d.depth/2+.032;
+  const p=doorPose(d),pocketWidth=d.travel+.005,pocketX=d.width/2+.085+pocketWidth/2,offset=d.depth/2+.032;
   for(const sign of [-1,1])box(root,'pocket-panel-'+sign,pocketX,p.y,sign*offset,pocketWidth,d.height+.025,.025);
   // Nonoverlapping ends and trim; no same-facing planar overlap at joints.
   box(root,'pocket-end',pocketX+pocketWidth/2+.019,p.y,0,.036,d.height+.025,2*offset+.025);
