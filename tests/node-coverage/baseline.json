@@ -213,6 +213,20 @@
         2
       ]
     },
+    "web/shell-presentation.mjs": {
+      "lines": [
+        142,
+        142
+      ],
+      "branches": [
+        115,
+        119
+      ],
+      "functions": [
+        35,
+        36
+      ]
+    },
     "web/starter-camera.mjs": {
       "lines": [
         41,

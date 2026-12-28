@@ -8,6 +8,7 @@ import {createVisualOcean} from './visual-ocean.mjs';
 import {createPerformanceOverlay} from './performance-overlay.mjs';
 import {createPlayerShell,syncDoorVisuals,exteriorMeshesFor,setPlayRevealVisibility} from './explore-shell.mjs';
 import {doorTarget,advanceDoor,toggleDoor,resetDoor,overviewFrame} from './door-motion.mjs';
+import {createShellPresentation,labelShellMode,readShellMode,writeShellMode,shellModeStorage,reportShellPresentation} from './shell-presentation.mjs';
 const viewport=document.querySelector('#viewport'),status=document.querySelector('#status'),locationLabel=document.querySelector('#location');
 const buttons={first:document.querySelector('#first'),god:document.querySelector('#god'),action:document.querySelector('#action'),lock:document.querySelector('#lock'),touch:document.querySelector('#touch')},reticle=document.querySelector('#reticle'),prompt=document.querySelector('#interaction-prompt'),touchpads=document.querySelector('#touchpads');
 try{
@@ -25,7 +26,11 @@ try{
  scene.add(new THREE.HemisphereLight(0xe4fbff,0x62716b,2.3));const light=new THREE.DirectionalLight(0xffe2bb,2.9);light.position.set(4,9,6);scene.add(light);
  const fill=new THREE.DirectionalLight(0x99ccff,1.5);fill.position.set(-5,4,-3);scene.add(fill);
  // Presentation shell shares the exact geometry builder with the depth audit.
- const {shell,roomShells,corridorShells,shellMaterial,doorGroups}=createPlayerShell(layout);scene.add(shell,...[...doorGroups.values()].map(g=>g.root));
+ const {shell,roomShells,corridorShells,doorGroups}=createPlayerShell(layout);scene.add(shell,...[...doorGroups.values()].map(g=>g.root));
+ const shellPresentation=createShellPresentation({shell,geometry,rooms:layout.rooms,floorY:layout.floorY});
+ const shellStorage=shellModeStorage(),shellButton=document.querySelector('#shell-mode');let shellMode=readShellMode(shellStorage);labelShellMode(shellButton,shellMode);
+ shellButton.onclick=()=>{shellMode=shellMode==='cutaway'?'full':'cutaway';writeShellMode(shellStorage,shellMode);labelShellMode(shellButton,shellMode);draw()};
+ const dockConnection=layout.connections.find(c=>c.a==='dock'||c.b==='dock')?.id;
  const raycaster=new THREE.Raycaster(),rayOrigin=new THREE.Vector3(),rayDirection=new THREE.Vector3();let targetKey='',targetDoor=null;
  const sea=createVisualOcean(homestead,{roots:[...geometry.values()],compact:matchMedia('(max-width: 700px), (pointer: coarse)').matches});status.dataset.oceanProfile=sea.profile;status.dataset.oceanTriangles=String(sea.triangleCount);scene.add(...sea.objects);let revealed=false,seaTime=0;
  const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;viewport.prepend(renderer.domElement);
@@ -64,11 +69,11 @@ try{
   const godPose=setMode(defaults(),'god');Object.assign(godPose,overviewFrame(layout.rooms,revealed,w/h,godPose.yaw,godPose.pitch));
   scene.background=revealed?seaBackground:interiorBackground;scene.fog=revealed?seaFog:null;
   setPlayRevealVisibility(geometry,exteriorMeshes,revealed);
-  for(const g of roomShells.values())g.visible=true;for(const g of corridorShells)g.visible=true;
+  for(const g of roomShells.values())g.visible=true;for(const g of corridorShells)g.visible=revealed||blend===0||g.name!==dockConnection;
   for(const o of sea.objects)o.visible=revealed;sea.material.uniforms.time.value=seaTime;sea.material.uniforms.visualAmplitude.value=revealed&&!reduced.matches?homestead.ocean.maxVisualAmplitude:0;syncDoorVisuals(doorGroups,layout.doors);
   pcam.aspect=w/h;pcam.updateProjectionMatrix();fp.set(player.x,player.y+eyeHeight,player.z);const f=getForward(player);pcam.position.copy(fp);pcam.lookAt(fp.x+f[0],fp.y+f[1],fp.z+f[2]);firstRotation.copy(pcam.quaternion);
   const g=cameraFrame(godPose,w/h),half=g.height/2;gp.set(...g.position);target.set(...g.target);ocam.position.copy(gp);ocam.lookAt(target);godRotation.copy(ocam.quaternion);Object.assign(ocam,{left:-half*w/h,right:half*w/h,top:half,bottom:-half});ocam.updateProjectionMatrix();
-  camera.position.copy(fp).lerp(gp,blend);camera.quaternion.copy(firstRotation).slerp(godRotation,blend);for(let i=0;i<16;i++)camera.projectionMatrix.elements[i]=THREE.MathUtils.lerp(pcam.projectionMatrix.elements[i],ocam.projectionMatrix.elements[i],blend);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();shell.visible=blend<.97;shellMaterial.opacity=1-blend;shellMaterial.depthWrite=blend===0;
+  camera.position.copy(fp).lerp(gp,blend);camera.quaternion.copy(firstRotation).slerp(godRotation,blend);for(let i=0;i<16;i++)camera.projectionMatrix.elements[i]=THREE.MathUtils.lerp(pcam.projectionMatrix.elements[i],ocam.projectionMatrix.elements[i],blend);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();reportShellPresentation(status,shellMode,shellPresentation.update({mode:shellMode,camera:ocam,blend}));
   renderer.render(scene,blend===0?pcam:blend===1?ocam:camera);
   status.dataset.pose=[player.x,player.y,player.z,player.yaw,player.pitch].map(x=>x.toFixed(5)).join(',');status.dataset.projection=blend===0?'perspective':blend===1?'orthographic':'transition';status.dataset.drawnTriangles=String(renderer.info.render.triangles);status.dataset.view=desired;status.dataset.room=room;status.dataset.ocean=sea.objects.some(o=>o.visible)?'revealed':'concealed';status.dataset.visibleWaterTriangles=String(sea.objects.some(o=>o.visible)?sea.triangleCount:0);status.dataset.waves=sea.material.uniforms.visualAmplitude.value>0?'animated':'static';status.dataset.visibleModules=String([...geometry.values()].filter(o=>o.visible).length);status.dataset.exteriorMeshes=String(exteriorMeshes.filter(o=>o.visible).length);status.dataset.mouse=document.pointerLockElement===viewport?'locked':'drag';status.dataset.gamepad=gamepadPresent?'connected':'disconnected';status.dataset.menu=menuOpen?'open':'closed';reticle.hidden=blend!==0||menuOpen;
   const aimed=lookedDoor(),action=aimed?(aimed.target===1?'Close door':'Open door'):null;

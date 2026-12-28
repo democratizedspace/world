@@ -28,6 +28,25 @@ Do not certify user-created saves, physical hardware or live deployments with sy
 Avatar creation, rendered humanoid, third person, cinematic reveal, recursive in-universe
 DSPACE and full game catalog parity are separate post-MVP work.
 
+## Camera cutaway presentation
+
+The cutaway feature reuses the existing authored-geometry-derived player wall/ceiling infill in
+technical overview and God View. A shared camera-ray classifier culls only enclosing panels
+that obstruct sampled interior points, retaining non-obstructing far walls; first person is
+always enclosed, and a separate Full shell preference restores all enclosing surfaces in inspection
+without moving the player or bypassing the exterior reveal. Maintenance cabinet supports and
+original furnishings are not shell-classified. Node tests verify direction, top-down,
+cross-room occlusion, grazing stability, explicit infill candidates and preference lifecycle;
+actual browser tests exercise opposite orbit views, top-down, full/cutaway, keyboard/touch,
+pose and spoiler boundaries and the unchanged depth tolerance. This is render-only: no collision,
+source geometry, door state, placement or player ownership changes.
+The canonical shell material is opaque DoubleSide (one pass); only transition
+clones are transparent. Technical inspection clones its starter presentation and
+removes exactly zero-area triangle indices only, preserving every nonzero
+triangle and authoritative source/collision geometry. The actual source currently
+contains 128 zero-area soil triangles; the absolute desktop/mobile draw budgets
+remain unchanged in both technical Full and Cutaway views.
+
 ## Depth-conflict regression gate
 
 `tests/depth-audit.test.mjs` audits all six authored room GLBs, the actual generated first-person
