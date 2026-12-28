@@ -48,7 +48,11 @@ test('preconnected standard gamepad discovery, concurrent stick input, focus neu
  await page.evaluate(()=>virtualPad.disconnect());await expect(status(page)).toHaveAttribute('data-gamepad','disconnected');const disconnected=await pose(page);await page.waitForTimeout(400);expect(await pose(page)).toEqual(disconnected);
  await page.evaluate(()=>virtualPad.set([0,0,0,0]));await expect(status(page)).toHaveAttribute('data-gamepad','connected');await page.waitForTimeout(300);
  await page.evaluate(()=>virtualPad.button(3,true));await expect(status(page)).toHaveAttribute('data-projection','orthographic');await page.waitForTimeout(500);await expect(status(page)).toHaveAttribute('data-projection','orthographic');expect(await pose(page)).toEqual(disconnected);
- await page.evaluate(()=>virtualPad.button(3,false));await page.waitForTimeout(300);await page.evaluate(()=>virtualPad.button(3,true));await expect(status(page)).toHaveAttribute('data-projection','perspective');expect(await pose(page)).toEqual(disconnected);
+ await page.evaluate(()=>virtualPad.button(3,false));await page.waitForTimeout(300);
+ await page.evaluate(()=>virtualPad.set([0,-.65,.9,0]));await page.waitForFunction(before=>{const p=document.querySelector('#status').dataset.pose.split(',').map(Number);return Math.hypot(p[0]-before[0],p[2]-before[2])>.08},disconnected);
+ await page.evaluate(()=>virtualPad.set([0,0,0,0]));await page.waitForTimeout(300);const godMoved=await pose(page);expect(godMoved.slice(3)).toEqual(disconnected.slice(3));
+ await expect(status(page)).toHaveAttribute('data-god-marker','visible');
+ await page.evaluate(()=>virtualPad.button(3,true));await expect(status(page)).toHaveAttribute('data-projection','perspective');expect(await pose(page)).toEqual(godMoved);await expect(status(page)).toHaveAttribute('data-god-marker','hidden');
  await page.evaluate(()=>virtualPad.button(3,false));
 });
 test('portrait real Chromium multitouch movement/look, independent pointer cancellation and exit/re-entry reset',async({browser})=>{
@@ -66,8 +70,13 @@ test('portrait real Chromium multitouch movement/look, independent pointer cance
   const paused=await pose(page);await page.waitForTimeout(350);const afterCancel=await pose(page);expect(afterCancel.slice(0,3)).toEqual(paused.slice(0,3));
   await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[points[0],{x:tx+43,y:ty-18,id:2}]});await page.waitForFunction(yaw=>Number(document.querySelector('#status').dataset.pose.split(',')[3])!==yaw,afterCancel[3]);expect((await pose(page)).slice(0,3)).toEqual(afterCancel.slice(0,3));
   await client.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});const allPaused=await pose(page);await page.waitForTimeout(300);expect(await pose(page)).toEqual(allPaused);
-  await page.getByRole('button',{name:'God View'}).tap();await expect(status(page)).toHaveAttribute('data-projection','orthographic');await expect(move).toBeHidden();expect(await pose(page)).toEqual(allPaused);
-  await page.getByRole('button',{name:'First person'}).tap();await expect(status(page)).toHaveAttribute('data-projection','perspective');await expect(move).toBeVisible();
+  await page.getByRole('button',{name:'God View'}).tap();await expect(status(page)).toHaveAttribute('data-projection','orthographic');await expect(move).toBeVisible();await expect(turn).toBeHidden();expect(await pose(page)).toEqual(allPaused);
+  const godPad=await move.boundingBox(),godPoint={x:godPad.x+godPad.width/2,y:godPad.y+godPad.height/2-28,id:3};
+  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[godPoint]});
+  await page.waitForFunction(before=>{const p=document.querySelector('#status').dataset.pose.split(',').map(Number);return Math.hypot(p[0]-before[0],p[2]-before[2])>.08},allPaused);
+  await client.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});const godPaused=await pose(page);expect(godPaused.slice(3)).toEqual(allPaused.slice(3));await page.waitForTimeout(350);expect(await pose(page)).toEqual(godPaused);
+  await expect(status(page)).toHaveAttribute('data-god-marker','visible');
+  await page.getByRole('button',{name:'First person'}).tap();await expect(status(page)).toHaveAttribute('data-projection','perspective');await expect(move).toBeVisible();expect(await pose(page)).toEqual(godPaused);await expect(turn).toBeVisible();
   // Exit with both pointers active, then reenter. The new scene must start
   // neutral even though the test previously held both contacts.
   await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[points[0]]});await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});

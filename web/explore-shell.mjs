@@ -114,3 +114,19 @@ export function setPlayRevealVisibility(geometry,exteriors,revealed){
  for(const [id,g] of geometry)g.visible=revealed||id!=='dock';
  for(const o of exteriors)o.visible=revealed;
 }
+
+// Nonphysical God View location marker. It intentionally stays legible above
+// the full shell as a map marker; neither core nor glow writes depth, casts
+// shadows, participates in collision or illuminates the authored scene.
+export function createGodMarker(){
+ const root=new THREE.Group();root.name='god-player-marker';root.visible=false;root.userData.nonPhysical=true;
+ const core=new THREE.Mesh(new THREE.SphereGeometry(.22,12,8),new THREE.MeshBasicMaterial({color:0x8affd9,toneMapped:false,depthTest:false,depthWrite:false}));core.name='god-player-nonphysical-sphere';core.renderOrder=100;
+ const size=32,data=new Uint8Array(size*size*4);for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const d=Math.hypot((x+.5-size/2)/(size/2),(y+.5-size/2)/(size/2)),i=(y*size+x)*4;
+  data[i]=data[i+1]=data[i+2]=255;data[i+3]=Math.round(128*Math.max(0,1-d)**2);
+ }
+ const tex=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);tex.needsUpdate=true;tex.magFilter=THREE.LinearFilter;
+ const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0x49ffc5,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));glow.name='god-player-marker-halo';glow.scale.set(1.15,1.15,1);glow.renderOrder=101;
+ root.add(core,glow);
+ return {root,update(player,visible){root.position.set(player.x,player.y+.32,player.z);root.visible=visible;},dispose(){core.geometry.dispose();core.material.dispose();glow.material.dispose();tex.dispose();}};
+}

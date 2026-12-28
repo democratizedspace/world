@@ -15,12 +15,12 @@ export function clearAt(x,z,layout){
  const blockedGate=layout.doors?.some(door=>doorBlocks(door,x,z,radius));
  return inside&&!blockedGate&&!layout.blockers.some(b=>x>b.minX-radius&&x<b.maxX+radius&&z>b.minZ-radius&&z<b.maxZ+radius);
 }
-export function step(player,input,dt,layout){
+export function step(player,input,dt,layout,movementYaw=player.yaw){
  // Clamp suspended/background gaps and normalize diagonal motion.
  const seconds=clamp(dt,0,.1),length=Math.hypot(input.forward,input.right);
- if(!Number.isFinite(length)||!Number.isFinite(seconds))throw Error('Invalid movement sample');
+ if(!Number.isFinite(length)||!Number.isFinite(seconds)||!Number.isFinite(movementYaw))throw Error('Invalid movement sample');
  if(length===0||seconds===0)return {...player};
- const scale=speed*seconds/Math.max(1,length),c=Math.cos(player.yaw),s=Math.sin(player.yaw);
+ const scale=speed*seconds/Math.max(1,length),c=Math.cos(movementYaw),s=Math.sin(movementYaw);
  const dx=(input.right*c-input.forward*s)*scale,dz=(-input.right*s-input.forward*c)*scale;
  // Axial sliding in small swept steps prevents crossing a narrow obstacle on
  // fast frames; this is a static room proxy controller, not a rigid-body solver.

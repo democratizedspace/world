@@ -140,3 +140,36 @@ maintenance triangles remain. The original absolute desktop/mobile draw
 budgets and independent ocean triangle counts remain unchanged.
 The existing full depth audit still measures all six rooms and actual browser
 views with no new exemptions or loosened tolerances.
+
+### God View player locomotion and physical interaction
+
+The Play God View candidate uses the same real player position and swept
+collision controller as first person, with movement aligned to the fixed
+isometric camera rather than the suspended first-person yaw. WASD / arrow keys,
+standard left stick and the touch movement pad move the same body. A small
+glowing sphere and halo track that body only when the God View transition has
+settled; this is a nonphysical map marker, not a character asset, inventory
+item, light source or extra collider. Full shell intentionally keeps the
+marker legible over roofs without changing actual walls or colliders. God View
+does not implement camera rotation, avatar progression or quests.
+
+F, standard gamepad A/✕ and the touch action choose the nearest unobstructed
+door within the same physical range. The real eye-height scene ray includes
+presentation-hidden wall panels, and excludes concealed exterior geometry;
+opening still uses the existing swept leaf and deliberate garage reveal. No
+remote door control, no Q/E aliases and no automatic ocean unlock. First
+person retains gaze targeting and previous yaw/pitch, including after moving,
+modal pause, native capture release, or reduced-motion view changes.
+
+Acceptance evidence: `tests/explore-motion.test.mjs` tests camera-relative
+movement with unchanged first-person orientation and actual closed/open dock
+collision; `tests/door-motion.test.mjs` tests nearby, distant, occluded and
+deterministically tied portals; `tests/shell-presentation.test.mjs` proves hidden
+panel physical occlusion and the bounded nonphysical sphere/halo.
+`tests/browser/god-locomotion.spec.mjs` exercises the visible marker, real
+bedroom → common → garage → dock path, intentional F reveal, full-shell marker,
+modal neutralization and return to first person. Existing
+`explore-inputs.spec.mjs` and `door-inputs.spec.mjs` extend virtual standard
+controller and actual Chromium touch tests to both views and preserve
+first-person regression cases. Physical controller acceptance remains
+version/device-specific; simulation tests are not hardware acceptance.

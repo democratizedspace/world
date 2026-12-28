@@ -131,16 +131,16 @@
     },
     "web/door-motion.mjs": {
       "lines": [
-        93,
-        93
+        109,
+        109
       ],
       "branches": [
-        62,
-        62
+        74,
+        74
       ],
       "functions": [
-        21,
-        21
+        28,
+        28
       ]
     },
     "web/explore-layout.mjs": {
@@ -163,26 +163,26 @@
         45
       ],
       "branches": [
-        38,
-        41
+        46,
+        47
       ],
       "functions": [
-        12,
-        12
+        13,
+        13
       ]
     },
     "web/explore-shell.mjs": {
       "lines": [
-        116,
-        116
+        132,
+        132
       ],
       "branches": [
-        81,
-        86
+        88,
+        92
       ],
       "functions": [
-        17,
-        17
+        20,
+        20
       ]
     },
     "web/item-catalog.mjs": {
@@ -215,16 +215,16 @@
     },
     "web/shell-presentation.mjs": {
       "lines": [
-        142,
-        142
+        144,
+        144
       ],
       "branches": [
-        115,
-        119
+        119,
+        123
       ],
       "functions": [
-        35,
-        36
+        36,
+        37
       ]
     },
     "web/starter-camera.mjs": {

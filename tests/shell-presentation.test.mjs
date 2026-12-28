@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {readFileSync} from 'node:fs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createPlayerShell} from '../web/explore-shell.mjs';
+import {createPlayerShell,createGodMarker} from '../web/explore-shell.mjs';
 import {createShellPresentation,cloneTechnicalPresentation,cutawayRays,isAuthoredWall,normalizeShellMode,occludesInterior,protectedInteriorPoints,readShellMode,segmentHitsPanel,writeShellMode,shellModeKey,labelShellMode,reportShellPresentation,shellModeStorage} from '../web/shell-presentation.mjs';
 const room=(id='bedroom',offset=0)=>({id,origin:[0,0,offset],interior:{minX:-2,maxX:2,minZ:offset-2,maxZ:offset+2},anchors:[]});
 const layout=(rooms=[room()])=>({rooms,connections:[],doors:[]});
@@ -53,7 +53,7 @@ test('authored infill fades only in God transition; structural and reveal visibi
  assert.equal(wall.visible,true);assert.notEqual(wall.material,material);assert.equal(wall.material.opacity,.5);
  assert.equal(material.opacity,1);assert.equal(desk.material,material);assert.equal(exterior.visible,false);assert.equal(dock.visible,false);
  const end=controller.update({mode:'cutaway',camera,blend:1});
- assert.ok(end.hidden.includes('bedroom:Back wall lower left'));assert.equal(end.authoredHidden,1);assert.equal(wall.visible,false);
+ assert.ok(end.hidden.includes('bedroom:Back wall lower left'));assert.equal(end.authoredHidden,1);assert.equal(wall.visible,false);assert.equal(controller.isPhysicalVisible(wall),true);assert.equal(controller.isPhysicalVisible(desk),true);assert.equal(controller.isPhysicalVisible(exterior),false);assert.equal(controller.isPhysicalVisible(dock),false);
  const fp=controller.update({mode:'cutaway',camera,blend:0});
  assert.equal(fp.mode,'full');assert.equal(wall.visible,true);assert.equal(wall.material,material);
  assert.equal(exterior.visible,false);assert.equal(dock.visible,false);assert.equal(desk.visible,true);
@@ -129,4 +129,19 @@ test('actual starter technical clone drops precisely 128 zero-area soil triangle
   assert.equal(removed,64);assert.equal(index.count,1140);assert.deepEqual([...copy.geometry.index.array],expected);assert.equal(copy.geometry.index.count,948);
   for(const key of Object.keys(g.attributes))assert.deepEqual(copy.geometry.attributes[key].array,g.attributes[key].array);
  });assert.deepEqual(changed.sort(),['Desk_planter_soil','Floor_planter_soil']);
+});
+
+test('physical occlusion retains actual cutaway-hidden generated panels but not hidden ancestors',()=>{
+ const {shell,controller}=setup(),panel=shell.getObjectByName('south-0'),camera=look([0,2,7]);
+ controller.update({mode:'cutaway',camera});assert.equal(panel.visible,false);assert.equal(controller.isPhysicalVisible(panel),true);
+ panel.parent.visible=false;assert.equal(controller.isPhysicalVisible(panel),false);panel.parent.visible=true;
+ controller.update({mode:'full',camera});assert.equal(controller.isPhysicalVisible(panel),true);controller.dispose();
+});
+test('God sphere and radial halo share real player position, remain bounded and have no physical depth or scene-light contribution',()=>{
+ const marker=createGodMarker(),[core,halo]=marker.root.children;assert.equal(marker.root.visible,false);assert.equal(marker.root.userData.nonPhysical,true);
+ assert.ok(core.isMesh&&halo.isSprite);assert.equal(core.geometry.parameters.radius,.22);assert.ok(core.geometry.index.count/3<=192);
+ for(const o of [core,halo]){assert.equal(o.material.depthTest,false);assert.equal(o.material.depthWrite,false);assert.equal(o.castShadow,false);assert.equal(o.material.toneMapped,false);}
+ const image=halo.material.map.image;assert.equal(image.width,32);assert.equal(image.height,32);assert.equal(image.data[3],0);assert.ok(image.data[(16*32+16)*4+3]>100);
+ const player={x:1.5,y:.22,z:-3,yaw:1,pitch:.3};marker.update(player,true);assert.equal(marker.root.visible,true);assert.deepEqual(marker.root.position.toArray(),[1.5,.54,-3]);assert.deepEqual(player,{x:1.5,y:.22,z:-3,yaw:1,pitch:.3});
+ marker.update({...player,x:-4},false);assert.equal(marker.root.visible,false);assert.equal(marker.root.position.x,-4);marker.dispose();
 });

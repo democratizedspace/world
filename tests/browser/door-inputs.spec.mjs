@@ -16,16 +16,16 @@ async function bedroomApproach(page){
  await page.locator('#viewport').focus();await expect(status(page)).toHaveAttribute('data-door-target','');await expect(page.locator('#action')).toBeDisabled();
  await walkTo(page,'w',2,-2.2,-1.85);await walkTo(page,'d',0,1.57,1.88);await expect(status(page)).toHaveAttribute('data-door-target',id);await expect(page.locator('#location')).toContainText('Close door [F]');await expect(page.locator('#interaction-prompt')).toHaveText('Close door [F]');
 }
-test('standard virtual gamepad A targets the same door and rejects held repeat; reduced motion still sweeps obstruction',async({page})=>{
+test('standard virtual gamepad A targets a nearby God View door and rejects held repeat; first-person reduced motion still sweeps obstruction',async({page})=>{
  test.setTimeout(120000);await page.setViewportSize({width:800,height:600});await page.emulateMedia({reducedMotion:'reduce'});
  await page.addInitScript(()=>{let exposed=false;const p={connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>exposed?[p]:[]});window.doorPad={show(){exposed=true},press(on){p.buttons[0]={pressed:on,value:Number(on)}}}});
- await bedroomApproach(page);
+ await bedroomApproach(page);await page.keyboard.press('v');await expect(status(page)).toHaveAttribute('data-projection','orthographic');await expect(status(page)).toHaveAttribute('data-door-target',id);
  await page.evaluate(()=>doorPad.show());await expect(status(page)).toHaveAttribute('data-gamepad','connected');
  await page.evaluate(()=>doorPad.press(true));await expect.poll(async()=> (await door(page)).progress).toBe(0);
  await page.waitForTimeout(500);expect((await door(page)).progress).toBe(0);
  await page.evaluate(()=>doorPad.press(false));await page.waitForTimeout(300);
  await page.evaluate(()=>doorPad.press(true));await expect.poll(async()=> (await door(page)).progress).toBe(1);
- await page.evaluate(()=>doorPad.press(false));await page.waitForTimeout(300);
+ await page.evaluate(()=>doorPad.press(false));await page.waitForTimeout(300);await page.keyboard.press('v');await expect(status(page)).toHaveAttribute('data-projection','perspective');
  // The capsule overlaps the closing path while still facing the open aperture.
  await walkTo(page,'w',2,-3.04,-2.79);await expect(status(page)).toHaveAttribute('data-door-target',id);
  const before=await status(page).getAttribute('data-pose');
@@ -36,15 +36,15 @@ test('standard virtual gamepad A targets the same door and rejects held repeat; 
  expect(await page.evaluate(()=>window.doorSamples.some(d=>d.obstructed))).toBe(true);
  await walkTo(page,'w',2,-4.5,-4.15);await expect(status(page)).toHaveAttribute('data-room','common');
 });
-test('phone touch action uses contextual door target and returns focus, while God View suppresses interaction',async({browser})=>{
+test('phone touch action uses the same nearby physical door target in both views, returns focus and preserves reveal',async({browser})=>{
  test.setTimeout(120000);const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
  try{
   const page=await context.newPage();await bedroomApproach(page);
   await page.getByRole('button',{name:'Close door',exact:true}).tap();await expect.poll(async()=> (await door(page)).progress).toBe(0);
   await page.getByRole('button',{name:'God View'}).tap();await expect(status(page)).toHaveAttribute('data-projection','orthographic');
-  await expect(status(page)).toHaveAttribute('data-visible-modules','5');await expect(status(page)).toHaveAttribute('data-exterior-meshes','0');await expect(page.locator('#action')).toBeDisabled();
-  await page.getByRole('button',{name:'First person'}).tap();await expect(page.getByRole('button',{name:'Open door',exact:true})).toBeEnabled();
+  await expect(status(page)).toHaveAttribute('data-visible-modules','5');await expect(status(page)).toHaveAttribute('data-exterior-meshes','0');await expect(status(page)).toHaveAttribute('data-door-target',id);
   await page.getByRole('button',{name:'Open door',exact:true}).tap();await expect.poll(async()=> (await door(page)).progress).toBe(1);
+  await page.getByRole('button',{name:'First person'}).tap();await expect(page.getByRole('button',{name:'Close door',exact:true})).toBeEnabled();
   await walkTo(page,'w',2,-4.5,-4.15);await expect(status(page)).toHaveAttribute('data-room','common');
   await expect(status(page)).toHaveAttribute('data-ocean-profile','mobile');await expect(status(page)).toHaveAttribute('data-ocean-triangles','56448');await expect(status(page)).toHaveAttribute('data-visible-water-triangles','0');
   await walkTo(page,'w',2,-6.25,-5.98);await walkTo(page,'d',0,11.4,11.8);await expect(status(page)).toHaveAttribute('data-room','garage');await walkTo(page,'ArrowRight',3,-1.63,-1.52);

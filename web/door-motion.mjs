@@ -77,6 +77,20 @@ export function doorTarget(doors,origin,direction,isOccluded=()=>false,range=doo
  // An occluded nearest candidate must not allow selecting a farther door.
  const hit=hits[0];return hit&&!isOccluded(hit)?hit.door:null;
 }
+// God View is a spatial overview, not a remote control. Find the nearest
+// reachable portal along a real eye-height ray from the shared player body.
+// The caller tests actual physical occluders, including cutaway-hidden panels.
+export function nearbyDoorTarget(doors,origin,isOccluded=()=>false,range=doorRange){
+ const candidates=doors.map(door=>({door,dx:door.position[0]-origin[0],dz:door.position[2]-origin[2]}))
+  .map(c=>({...c,distance:Math.hypot(c.dx,c.dz)}))
+  .filter(c=>c.distance>.01&&c.distance<=range).sort((a,b)=>a.distance-b.distance||a.door.id.localeCompare(b.door.id));
+ for(const c of candidates){
+  const direction=[c.dx/c.distance,0,c.dz/c.distance];
+  const found=doorTarget(doors,origin,direction,hit=>isOccluded(hit,direction),range);
+  if(found===c.door)return found;
+ }
+ return null;
+}
 // Frame connected interior room footprints together; no room-fog mechanic.
 // Use projected actual bounds at the isometric yaw/pitch for portrait and wide viewports.
 export function overviewFrame(rooms,revealed,aspect,yaw,pitch){
