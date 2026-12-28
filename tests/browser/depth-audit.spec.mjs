@@ -47,13 +47,13 @@ test('actual first-person traversal, oblique perturbation and all-interior God V
  await move(page,'a',0,-4.1,-3.7);await expect(status(page)).toHaveAttribute('data-room','garden');await check(page,'play-garden');
  await move(page,'d',0,1.55,1.90);await move(page,'w',2,-10.7,-10.3);await expect(status(page)).toHaveAttribute('data-room','maintenance');await check(page,'play-maintenance');
  await move(page,'s',2,-6.25,-5.98);await move(page,'d',0,11.4,11.8);await expect(status(page)).toHaveAttribute('data-room','garage');await check(page,'play-garage');
- await page.keyboard.press('v');await expect(status(page)).toHaveAttribute('data-projection','orthographic');const god=await check(page,'concealed-garage-god');expect(god.meshCount).toBe(582+await shellMeshDelta(page));await expect(status(page)).toHaveAttribute('data-visible-modules','5');await expect(status(page)).toHaveAttribute('data-exterior-meshes','0');
+ await page.keyboard.press('v');await expect(status(page)).toHaveAttribute('data-projection','orthographic');const god=await check(page,'concealed-garage-god');expect(god.meshCount).toBe(583+await shellMeshDelta(page));await expect(status(page)).toHaveAttribute('data-visible-modules','5');await expect(status(page)).toHaveAttribute('data-exterior-meshes','0');
  await page.keyboard.press('v');await expect(status(page)).toHaveAttribute('data-projection','perspective');
  // Do not fake the reveal. Approach the actual gate and interact.
  await move(page,'ArrowRight',3,-1.63,-1.52);await expect(page.getByRole('button',{name:'Open door',exact:true})).toBeEnabled();await check(page,'closed-garage-door');
  await page.keyboard.press('f');await expect(status(page)).toHaveAttribute('data-ocean','revealed');
  await page.locator('#viewport').focus();await move(page,'w',0,14.1,14.6);await expect(status(page)).toHaveAttribute('data-room','dock');await check(page,'play-dock-revealed');
- await page.getByRole('button',{name:'God View'}).click();await expect(status(page)).toHaveAttribute('data-projection','orthographic');const revealed=await check(page,'revealed-god');expect(revealed.meshCount).toBe(653+await shellMeshDelta(page));
+ await page.getByRole('button',{name:'God View'}).click();await expect(status(page)).toHaveAttribute('data-projection','orthographic');const revealed=await check(page,'revealed-god');expect(revealed.meshCount).toBe(654+await shellMeshDelta(page));
 });
 
 test('maintenance supports remain depth-clean in direct and oblique first-person and all-interior God View',async({page})=>{
@@ -70,6 +70,6 @@ test('maintenance supports remain depth-clean in direct and oblique first-person
  await check(page,'maintenance-cabinets-oblique');expect((await canvas.screenshot()).equals(before)).toBe(false);
  await page.getByRole('button',{name:'God View'}).click();await expect(status(page)).toHaveAttribute('data-projection','orthographic');
  const result=await check(page,'maintenance-cabinets-all-interior-god');
- expect(result.meshCount).toBe(582+await shellMeshDelta(page));await expect(status(page)).toHaveAttribute('data-visible-modules','5');
+ expect(result.meshCount).toBe(583+await shellMeshDelta(page));await expect(status(page)).toHaveAttribute('data-visible-modules','5');
  await expect(status(page)).toHaveAttribute('data-exterior-meshes','0');await expect(status(page)).toHaveAttribute('data-visible-water-triangles','0');
 });

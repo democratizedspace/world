@@ -680,7 +680,7 @@
     {
       "id": "release-0.9.0",
       "version": "0.9.0",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "feature",
       "visibility": "visible",
       "title": "Camera-aware homestead cutaway and full-shell views",
@@ -720,6 +720,60 @@
           "path": "docs/images/cutaway-overview-topdown-v0.9.0.png",
           "caption": "Actual near-top-down technical camera cuts away obstructing ceilings. Setting spoilers.",
           "sha256": "eed7fa0c0ebb23dae687dc1ac5529dce3cab245efe54ea128328324330ceea8f"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-28T05:56:31Z",
+      "pullRequest": 27,
+      "mergeCommit": "d4835e87623a6aed5fd162df910f645ea209e303"
+    },
+    {
+      "id": "release-0.10.0",
+      "version": "0.10.0",
+      "state": "unreleased",
+      "kind": "feature",
+      "visibility": "visible",
+      "title": "Walk the homestead in God View",
+      "changes": [
+        "Move the same real metre-scale player using camera-relative WASD and arrow keys, standard gamepad left stick, or touch movement pad in settled God View. Preserve first-person yaw/pitch and existing collision, door and reduced-motion behavior.",
+        "Display a glowing nonphysical sphere and halo as the player stand-in, visible only in settled God View, including Full shell. No avatar model, new collider or light source.",
+        "Interact locally using F, gamepad A or the touch button with the nearest physical unobstructed door; no cutaway-hidden wall bypass, distant interaction or automatic exterior reveal."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/god-marker-bedroom-v0.10.0.png",
+          "caption": "Actual Play God View with a glowing nonphysical sphere at the shared player position. All five indoor rooms and no exterior spoiler.",
+          "sha256": "2a352ec7b212337817df1d38376dfaf473aab636a5637d40fc775a37c19d9321"
+        },
+        {
+          "path": "docs/images/god-closed-bedroom-door-v0.10.0.png",
+          "caption": "God View physical door targeting at the closed bedroom portal; contextual F interaction and real swept collider.",
+          "sha256": "dc99d465a1db3a7c8d6ef7357d7a1df45dbdfb2b9f06ef10df2cb1945729d968"
+        },
+        {
+          "path": "docs/images/god-marker-common-v0.10.0.png",
+          "caption": "The same player marker after actual camera-relative navigation into the common room.",
+          "sha256": "baee1b06a4c86ff63350cdb50a47cfe128678d585851a871064b2b97efc57866"
+        },
+        {
+          "path": "docs/images/god-marker-garage-concealed-v0.10.0.png",
+          "caption": "Player marker in the garage before deliberate exterior door interaction; no ocean or dock.",
+          "sha256": "f27788024e56ff0d5eabc120b2184f18d3ff4a07c17828271e5c70424e586e2a"
+        },
+        {
+          "path": "docs/images/god-marker-dock-revealed-v0.10.0.png",
+          "caption": "After actual F interaction and physical door traversal, the same marker on the dock. Setting spoilers.",
+          "sha256": "26066b2de87583e5fca38aa87ffc0af45cd701a21a3ff536d77f71cdadb18131"
+        },
+        {
+          "path": "docs/images/first-person-dock-return-v0.10.0.png",
+          "caption": "First-person view returns at the exact shared dock body pose, with preserved prior heading and no marker. Setting spoilers.",
+          "sha256": "442bcbedd5e667354d2db97caa805804df1ed807f51c11ec42f27d5f1955b905"
+        },
+        {
+          "path": "docs/images/god-marker-full-shell-v0.10.0.png",
+          "caption": "Full shell still shows the nonphysical map marker through the roofs, preserving underlying collision and spoiler gate.",
+          "sha256": "f4961b2943a68481629c05ddc91c4fb15990411d42576cf7559dcf98faa621ab"
         }
       ],
       "noScreenshotReason": null,

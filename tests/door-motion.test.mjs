@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeDoor,doorPose,doorBlocks,sweptDoorBlocks,toggleDoor,advanceDoor,doorTarget,resetDoor,overviewFrame} from '../web/door-motion.mjs';
+import {makeDoor,doorPose,doorBlocks,sweptDoorBlocks,toggleDoor,advanceDoor,doorTarget,nearbyDoorTarget,resetDoor,overviewFrame} from '../web/door-motion.mjs';
 const r=.23;
 const make=(x=0,z=0,exterior=true,normal=[1,0,0])=>makeDoor({id:'door'+x+','+z,a:'garage',b:exterior?'dock':'common',position:[x,.125,z],normal,width:.74-r,clearWidth:1.48},[{floorY:.166,headY:2.53},{floorY:.22,headY:null}]);
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} != ${b}`);
@@ -70,4 +70,15 @@ test('continuous swept leaf detects a body between clear endpoint poses, rejects
  const c={id:'bad',a:'a',b:'b',position:[0,0,0],normal:[1,0,0],clearWidth:1.48};
  assert.throws(()=>makeDoor(c,[{floorY:.2,headY:null}]),/dimensions/);
  assert.throws(()=>makeDoor({...c,normal:[.5,0,.5]},[{floorY:.2,headY:2.5}]),/normal/);
+});
+
+test('God door interaction targets nearest physical visible aperture, never distant or occluded candidates',()=>{
+ const origin=[0,1.6,0],a=make(1),b=make(1.8),c=make(0,1.5,false,[0,0,1]);
+ assert.equal(nearbyDoorTarget([b,a,c],origin),a);
+ assert.equal(nearbyDoorTarget([b,a,c],origin,({door},ray)=>{near(Math.hypot(...ray),1);return door===a}),c);
+ assert.equal(nearbyDoorTarget([b,a],origin,()=>true),null);
+ assert.equal(nearbyDoorTarget([make(3),make(0)],origin),null);
+ assert.equal(nearbyDoorTarget([c],[0,4,0]),null);
+ a.progress=a.target=1;assert.equal(nearbyDoorTarget([a],origin),a);
+ const tie=make(-1);assert.equal(nearbyDoorTarget([a,tie],origin),tie);
 });

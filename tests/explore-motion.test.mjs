@@ -52,3 +52,16 @@ test('invalid and neutral movement samples cannot bypass exact door collision or
  assert.deepEqual(step(p,{right:0,forward:0},.05,connected),p);
  assert.deepEqual(step(p,{right:1,forward:0},0,connected),p);
 });
+
+test('God movement uses screen heading independent of preserved first-person yaw and pitch, with real collision',()=>{
+ const p={...start(),yaw:-.91,pitch:.47},heading=Math.PI/4;
+ const up=step(p,{right:0,forward:1},.1,connected,heading);
+ near(up.x-p.x,-speed*.1/Math.sqrt(2));near(up.z-p.z,-speed*.1/Math.sqrt(2));near(up.yaw,p.yaw);near(up.pitch,p.pitch);
+ const right=step(p,{right:1,forward:0},.1,connected,heading);near(right.x-p.x,speed*.1/Math.sqrt(2));near(right.z-p.z,-speed*.1/Math.sqrt(2));
+ const east={right:1,forward:-1};let q={...p,x:11.6,z:-6.12};
+ for(let i=0;i<150;i++){q=step(q,east,.1,connected,heading);assert.ok(clearAt(q.x,q.z,connected));}
+ assert.ok(q.x<12.69);near(q.yaw,p.yaw);near(q.pitch,p.pitch);
+ const opened={...connected,doors:connected.doors.map(d=>d.exterior?{...d,progress:1,target:1}:d)};
+ for(let i=0;i<15;i++){q=step(q,east,.1,opened,heading);assert.ok(clearAt(q.x,q.z,opened));}
+ assert.equal(roomAt(opened,q.x,q.z),'dock');assert.throws(()=>step(p,east,.05,connected,NaN),/Invalid movement/);
+});

@@ -86,12 +86,12 @@ export function cloneTechnicalPresentation(original){
 }
 
 export function createShellPresentation({shell,geometry,rooms,floorY}){
- const panels=[],hidden=new Set(),ghosts=new Map();
+ const panels=[],hidden=new Set(),ghosts=new Map(),physicalVisibility=new Map();
  const points=protectedInteriorPoints(rooms,floorY);
  const collect=(mesh,kind,id)=>{
   const box=new Box3().setFromObject(mesh,true);
   if(box.isEmpty())throw Error('Empty shell panel '+id);
-  panels.push({mesh,kind,id,bounds:coordinates(box),material:mesh.material,visible:mesh.visible});
+  panels.push({mesh,kind,id,bounds:coordinates(box),material:mesh.material,visible:mesh.visible});physicalVisibility.set(mesh,mesh.visible);
  };
  shell.updateWorldMatrix(true,true);
  shell.traverse(o=>{if(o.isMesh)collect(o,'generated',o.parent.name+':'+o.name)});
@@ -131,7 +131,9 @@ export function createShellPresentation({shell,geometry,rooms,floorY}){
    authoredHidden:panels.filter(p=>p.kind==='authored'&&p.visible&&!p.mesh.visible).length,
    visible:visible.map(p=>p.id),hidden:panels.filter(p=>!p.mesh.visible).map(p=>p.id)};
  }
- return {update,dispose(){
+ // Preserve physical ray occlusion independent of a camera-hidden panel.
+ function isPhysicalVisible(mesh){for(let o=mesh;o;o=o.parent)if(!(physicalVisibility.get(o)??o.visible))return false;return true;}
+ return {update,isPhysicalVisible,dispose(){
   for(const p of panels){p.mesh.material=p.material;p.mesh.visible=p.visible;}
   for(const ghost of ghosts.values())ghost.dispose();ghosts.clear();
  }};

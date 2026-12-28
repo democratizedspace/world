@@ -6,8 +6,8 @@ import {connectedLayout,roomAt} from './explore-layout.mjs';
 import {defaults,setMode,cameraFrame} from './starter-camera.mjs';
 import {createVisualOcean} from './visual-ocean.mjs';
 import {createPerformanceOverlay} from './performance-overlay.mjs';
-import {createPlayerShell,syncDoorVisuals,exteriorMeshesFor,setPlayRevealVisibility} from './explore-shell.mjs';
-import {doorTarget,advanceDoor,toggleDoor,resetDoor,overviewFrame} from './door-motion.mjs';
+import {createPlayerShell,syncDoorVisuals,exteriorMeshesFor,setPlayRevealVisibility,createGodMarker} from './explore-shell.mjs';
+import {doorTarget,nearbyDoorTarget,advanceDoor,toggleDoor,resetDoor,overviewFrame} from './door-motion.mjs';
 import {createShellPresentation,labelShellMode,readShellMode,writeShellMode,shellModeStorage,reportShellPresentation} from './shell-presentation.mjs';
 const viewport=document.querySelector('#viewport'),status=document.querySelector('#status'),locationLabel=document.querySelector('#location');
 const buttons={first:document.querySelector('#first'),god:document.querySelector('#god'),action:document.querySelector('#action'),lock:document.querySelector('#lock'),touch:document.querySelector('#touch')},reticle=document.querySelector('#reticle'),prompt=document.querySelector('#interaction-prompt'),touchpads=document.querySelector('#touchpads');
@@ -28,6 +28,7 @@ try{
  // Presentation shell shares the exact geometry builder with the depth audit.
  const {shell,roomShells,corridorShells,doorGroups}=createPlayerShell(layout);scene.add(shell,...[...doorGroups.values()].map(g=>g.root));
  const shellPresentation=createShellPresentation({shell,geometry,rooms:layout.rooms,floorY:layout.floorY});
+ const marker=createGodMarker();scene.add(marker.root);const godHeading=setMode(defaults(),'god').yaw;
  const shellStorage=shellModeStorage(),shellButton=document.querySelector('#shell-mode');let shellMode=readShellMode(shellStorage);labelShellMode(shellButton,shellMode);
  shellButton.onclick=()=>{shellMode=shellMode==='cutaway'?'full':'cutaway';writeShellMode(shellStorage,shellMode);labelShellMode(shellButton,shellMode);draw()};
  const dockConnection=layout.connections.find(c=>c.a==='dock'||c.b==='dock')?.id;
@@ -48,21 +49,22 @@ try{
  const allowed=()=>!menuOpen&&windowActive&&!document.hidden&&(!uiControl(document.activeElement)||document.pointerLockElement===viewport||moveTouch||lookTouch);
 
  function lookedDoor(){
-  if(menuOpen||!windowActive||document.hidden||desired!=='first'||transition||blend!==0)return null;
+  if(menuOpen||!windowActive||document.hidden||transition||(blend!==0&&blend!==1))return null;
   const origin=[player.x,player.y+eyeHeight,player.z],direction=getForward(player);
-  const key=[...origin,...direction,...layout.doors.map(d=>d.progress),revealed].join(',');
+  const key=[desired,...origin,...direction,...layout.doors.map(d=>d.progress),revealed].join(',');
   if(key===targetKey)return targetDoor;
   targetKey=key;
-  targetDoor=doorTarget(layout.doors,origin,direction,({door,distance})=>{
-   rayOrigin.set(...origin);rayDirection.set(...direction);raycaster.set(rayOrigin,rayDirection);raycaster.far=Math.max(0,distance-.018);
+  const occluded=({door,distance},ray)=>{
+   rayOrigin.set(...origin);rayDirection.set(...ray);raycaster.set(rayOrigin,rayDirection);raycaster.far=Math.max(0,distance-.018);
    scene.updateMatrixWorld(true);
    const roots=[...geometry.values(),shell,...[...doorGroups].filter(([id])=>id!==door.id).map(([,g])=>g.root)].filter(o=>o.visible);
    const visible=o=>{for(let x=o;x;x=x.parent)if(!x.visible)return false;return true};
-   return raycaster.intersectObjects(roots,true).some(hit=>visible(hit.object));
-  });
+   return raycaster.intersectObjects(roots,true).some(hit=>desired==='god'?shellPresentation.isPhysicalVisible(hit.object):visible(hit.object));
+  };
+  targetDoor=desired==='god'?nearbyDoorTarget(layout.doors,origin,occluded):doorTarget(layout.doors,origin,direction,hit=>occluded(hit,direction));
   return targetDoor;
  }
- function syncTouch(){touchpads.classList.toggle('visible',touchEnabled);touchpads.hidden=menuOpen||!touchEnabled||desired!=='first';buttons.touch.setAttribute('aria-pressed',String(touchEnabled));buttons.touch.textContent=touchEnabled?'Touch controls: on':'Touch controls: off';}
+ function syncTouch(){touchpads.classList.toggle('visible',touchEnabled);touchpads.hidden=menuOpen||!touchEnabled;document.querySelector('#look-pad').hidden=desired==='god';buttons.touch.setAttribute('aria-pressed',String(touchEnabled));buttons.touch.textContent=touchEnabled?'Touch controls: on':'Touch controls: off';}
  function draw(){
   const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;if(w!==lastW||h!==lastH){renderer.setSize(w,h,false);lastW=w;lastH=h;}
   room=roomAt(layout,player.x,player.z)||room;const focus=layout.rooms.find(r=>r.id===room)||layout.rooms[0];
@@ -74,7 +76,9 @@ try{
   pcam.aspect=w/h;pcam.updateProjectionMatrix();fp.set(player.x,player.y+eyeHeight,player.z);const f=getForward(player);pcam.position.copy(fp);pcam.lookAt(fp.x+f[0],fp.y+f[1],fp.z+f[2]);firstRotation.copy(pcam.quaternion);
   const g=cameraFrame(godPose,w/h),half=g.height/2;gp.set(...g.position);target.set(...g.target);ocam.position.copy(gp);ocam.lookAt(target);godRotation.copy(ocam.quaternion);Object.assign(ocam,{left:-half*w/h,right:half*w/h,top:half,bottom:-half});ocam.updateProjectionMatrix();
   camera.position.copy(fp).lerp(gp,blend);camera.quaternion.copy(firstRotation).slerp(godRotation,blend);for(let i=0;i<16;i++)camera.projectionMatrix.elements[i]=THREE.MathUtils.lerp(pcam.projectionMatrix.elements[i],ocam.projectionMatrix.elements[i],blend);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();reportShellPresentation(status,shellMode,shellPresentation.update({mode:shellMode,camera:ocam,blend}));
+  marker.update(player,blend===1&&desired==='god'&&!transition);buttons.lock.disabled=desired!=='first'||blend!==0||!!transition;
   renderer.render(scene,blend===0?pcam:blend===1?ocam:camera);
+  status.dataset.godMarker=marker.root.visible?'visible':'hidden';status.dataset.godMarkerPosition=marker.root.position.toArray().map(n=>n.toFixed(5)).join(',');
   status.dataset.pose=[player.x,player.y,player.z,player.yaw,player.pitch].map(x=>x.toFixed(5)).join(',');status.dataset.projection=blend===0?'perspective':blend===1?'orthographic':'transition';status.dataset.drawnTriangles=String(renderer.info.render.triangles);status.dataset.view=desired;status.dataset.room=room;status.dataset.ocean=sea.objects.some(o=>o.visible)?'revealed':'concealed';status.dataset.visibleWaterTriangles=String(sea.objects.some(o=>o.visible)?sea.triangleCount:0);status.dataset.waves=sea.material.uniforms.visualAmplitude.value>0?'animated':'static';status.dataset.visibleModules=String([...geometry.values()].filter(o=>o.visible).length);status.dataset.exteriorMeshes=String(exteriorMeshes.filter(o=>o.visible).length);status.dataset.mouse=document.pointerLockElement===viewport?'locked':'drag';status.dataset.gamepad=gamepadPresent?'connected':'disconnected';status.dataset.menu=menuOpen?'open':'closed';reticle.hidden=blend!==0||menuOpen;
   const aimed=lookedDoor(),action=aimed?(aimed.target===1?'Close door':'Open door'):null;
   buttons.action.disabled=!aimed;buttons.action.textContent=action??'Interact';prompt.hidden=!aimed;prompt.textContent=aimed?action+' [F]':'';
@@ -91,11 +95,11 @@ try{
   // any focus interruption, however, deliberately return through neutral.
   if(!wasPresent&&!gamepadNeedsNeutral){gamepadArmed=true;lastPadButtons=[false,false]}
   if(!gamepadArmed){gamepadArmed=!move.some(Boolean)&&!turn.some(Boolean)&&!pressed.some(Boolean);if(gamepadArmed)gamepadNeedsNeutral=false;lastPadButtons=pressed;return {move:[0,0],turn:[0,0]}}
-  const interactEdge=pressed[0]&&!lastPadButtons[0],viewEdge=pressed[1]&&!lastPadButtons[1];lastPadButtons=pressed;if(interactEdge)interact();if(viewEdge)toggle(desired==='first'?'god':'first');return {move,turn};
+  const interactEdge=pressed[0]&&!lastPadButtons[0],viewEdge=pressed[1]&&!lastPadButtons[1];lastPadButtons=pressed;if(viewEdge){toggle(desired==='first'?'god':'first');return {move:[0,0],turn:[0,0]}}if(interactEdge)interact();return {move,turn};
  }
  function tick(now){frame=null;fps.begin();const dt=previous===null?0:Math.min(.1,(now-previous)/1000);previous=now;const wasPad=gamepadPresent,oldPlayer=player,oldBlend=blend,pad=readGamepad();if(transition&&!menuOpen){const t=(now-transition.start)/650;blend=viewMix(transition.from,transition.to,t);if(t>=1)transition=null;}
-  if(allowed()&&desired==='first'&&!transition&&blend===0){const right=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))+(moveTouch?.x??0)+pad.move[0],forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS'))-(moveTouch?.y??0)-pad.move[1];if(right||forward)player=step(player,{right,forward},dt,layout);
-   const dx=((Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))+pad.turn[0])*420*dt,dy=((Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp')))+pad.turn[1])*420*dt;if(dx||dy)player=look(player,dx,dy);
+  if(allowed()&&!transition&&(blend===0||blend===1)){const god=desired==='god',right=Number(keys.has('KeyD')||(god&&keys.has('ArrowRight')))-Number(keys.has('KeyA')||(god&&keys.has('ArrowLeft')))+(moveTouch?.x??0)+pad.move[0],forward=Number(keys.has('KeyW')||(god&&keys.has('ArrowUp')))-Number(keys.has('KeyS')||(god&&keys.has('ArrowDown')))-(moveTouch?.y??0)-pad.move[1];if(right||forward)player=step(player,{right,forward},dt,layout,god?godHeading:player.yaw);
+   if(!god){const dx=((Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))+pad.turn[0])*420*dt,dy=((Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp')))+pad.turn[1])*420*dt;if(dx||dy)player=look(player,dx,dy);}
   }let doorsChanged=false;
   if(!menuOpen)for(const d of layout.doors){const wasObstructed=d.obstructed,oldTarget=d.target;
    if(advanceDoor(d,dt,player,radius,{reduced:reduced.matches})||wasObstructed!==d.obstructed||oldTarget!==d.target)doorsChanged=true;}
@@ -131,7 +135,7 @@ try{
  function requestLock(){if(menuOpen||desired!=='first'||transition||!windowActive||document.hidden||document.pointerLockElement===viewport||lockWanted)return;const attempt=++lockAttempt;lockWanted=true;const reject=()=>{if(lockAttempt===attempt)lockWanted=false};try{if(!viewport.requestPointerLock)return reject();const result=viewport.requestPointerLock();result?.catch?.(reject);}catch{reject()} }
  buttons.first.onclick=()=>{toggle('first');viewport.focus({preventScroll:true})};buttons.god.onclick=()=>{toggle('god');viewport.focus({preventScroll:true})};buttons.action.onclick=()=>{interact();viewport.focus({preventScroll:true})};buttons.lock.onclick=()=>{viewport.focus({preventScroll:true});if(document.pointerLockElement===viewport)exitLock();else requestLock()};buttons.touch.onclick=()=>{clearInput();touchEnabled=!touchEnabled;syncTouch();if(!menuOpen)viewport.focus({preventScroll:true})};
  document.querySelector('#reset').onclick=()=>{clearInput();exitLock();player=makePlayer(manifest.anchors.spawn);room='bedroom';revealed=false;seaTime=0;layout.doors.forEach(resetDoor);targetKey='';draw();viewport.focus({preventScroll:true})};
- document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing){keys.clear();return}if(!allowed()||uiControl(e.target))return;if(e.code==='KeyM'&&!e.repeat){e.preventDefault();clearInput();exitLock();draw();return}if(e.code==='KeyV'&&!e.repeat){e.preventDefault();toggle(desired==='first'?'god':'first');return}if(e.code==='KeyF'&&!e.repeat&&!e.shiftKey){if(lookedDoor()){e.preventDefault();interact()}return}if(moves.has(e.code)&&desired==='first'&&!transition){e.preventDefault();if(e.repeat&&!keys.has(e.code))return;keys.add(e.code);request()}});
+ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing){keys.clear();return}if(!allowed()||uiControl(e.target))return;if(e.code==='KeyM'&&!e.repeat){e.preventDefault();clearInput();exitLock();draw();return}if(e.code==='KeyV'&&!e.repeat){e.preventDefault();toggle(desired==='first'?'god':'first');return}if(e.code==='KeyF'&&!e.repeat&&!e.shiftKey){if(lookedDoor()){e.preventDefault();interact()}return}if(moves.has(e.code)&&!transition){e.preventDefault();if(e.repeat&&!keys.has(e.code))return;keys.add(e.code);request()}});
  document.addEventListener('keyup',e=>keys.delete(e.code));document.addEventListener('focusin',e=>{if(uiControl(e.target))clearInput()});viewport.addEventListener('blur',()=>{clearInput();exitLock()});window.addEventListener('blur',()=>{windowActive=false;startNeedsRelease=true;clearInput();exitLock()});window.addEventListener('focus',()=>{windowActive=true;clearInput();request()});
  document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.metaKey||e.ctrlKey||e.altKey||e.isComposing||editable(e.target))return;e.preventDefault();if(e.repeat)return;if(menuOpen){if(performance.now()-openedAt>=180)playMenu.close();}else openMenu();},true);
  document.addEventListener('pointerlockchange',()=>{clearInput();const locked=document.pointerLockElement===viewport;if(locked&&(!lockWanted||menuOpen||!windowActive||document.hidden||desired!=='first'||transition)){exitLock();return}if(!locked)lockWanted=false;const unrequested=wasLocked&&!locked&&!suppressUnlock;wasLocked=locked;suppressUnlock=false;buttons.lock.setAttribute('aria-pressed',String(locked));buttons.lock.textContent=locked?'Mouse: Captured · Release':'Mouse: Free · Lock';buttons.lock.setAttribute('aria-label',locked?'Release mouse':'Lock mouse');if(unrequested&&windowActive&&!document.hidden)openMenu();else draw()});
@@ -142,7 +146,7 @@ try{
  viewport.addEventListener('pointerup',e=>{if(pointer?.id!==e.pointerId)return;pointer=null;releaseCapture(viewport,e.pointerId)});for(const event of ['pointercancel','lostpointercapture'])viewport.addEventListener(event,e=>{if(pointer?.id===e.pointerId)pointer=null});
  const movePad=document.querySelector('#move-pad'),lookPad=document.querySelector('#look-pad'),knob=document.querySelector('.knob');
  function moveSample(e){const r=movePad.getBoundingClientRect(),x=(e.clientX-r.x-r.width/2)/(r.width*.38),y=(e.clientY-r.y-r.height/2)/(r.height*.38),n=Math.max(1,Math.hypot(x,y));moveTouch={id:e.pointerId,x:x/n,y:y/n};knob.style.transform=`translate(calc(-50% + ${moveTouch.x*r.width*.28}px),calc(-50% + ${moveTouch.y*r.height*.28}px))`;request()}
- for(const el of [movePad,lookPad]){el.addEventListener('pointerdown',e=>{if(menuOpen||desired!=='first'||transition||e.pointerType!=='touch')return;e.preventDefault();viewport.focus({preventScroll:true});if(el===movePad&&!moveTouch){el.setPointerCapture(e.pointerId);moveSample(e)}else if(el===lookPad&&!lookTouch){el.setPointerCapture(e.pointerId);lookTouch={id:e.pointerId,x:e.clientX,y:e.clientY}}});el.addEventListener('pointermove',e=>{if(el===movePad&&moveTouch?.id===e.pointerId)moveSample(e);else if(el===lookPad&&lookTouch?.id===e.pointerId){player=look(player,e.clientX-lookTouch.x,e.clientY-lookTouch.y);lookTouch={id:e.pointerId,x:e.clientX,y:e.clientY};draw()}});for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,e=>{if(moveTouch?.id===e.pointerId){moveTouch=null;knob.style.transform='translate(-50%,-50%)'}if(lookTouch?.id===e.pointerId)lookTouch=null})}
+ for(const el of [movePad,lookPad]){el.addEventListener('pointerdown',e=>{if(menuOpen||transition||e.pointerType!=='touch'||(el===lookPad&&desired!=='first'))return;e.preventDefault();viewport.focus({preventScroll:true});if(el===movePad&&!moveTouch){el.setPointerCapture(e.pointerId);moveSample(e)}else if(el===lookPad&&!lookTouch){el.setPointerCapture(e.pointerId);lookTouch={id:e.pointerId,x:e.clientX,y:e.clientY}}});el.addEventListener('pointermove',e=>{if(el===movePad&&moveTouch?.id===e.pointerId)moveSample(e);else if(el===lookPad&&lookTouch?.id===e.pointerId){player=look(player,e.clientX-lookTouch.x,e.clientY-lookTouch.y);lookTouch={id:e.pointerId,x:e.clientX,y:e.clientY};draw()}});for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,e=>{if(moveTouch?.id===e.pointerId){moveTouch=null;knob.style.transform='translate(-50%,-50%)'}if(lookTouch?.id===e.pointerId)lookTouch=null})}
  window.addEventListener('gamepadconnected',()=>{request()});window.addEventListener('gamepaddisconnected',()=>{startNeedsRelease=true;gamepadArmed=false;gamepadNeedsNeutral=true;lastPadButtons=[];request()});
  // Browsers may expose an already connected pad only after its first gesture.
  // A low-frequency discovery check wakes the controller without idle rendering.
