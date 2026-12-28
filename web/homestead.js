@@ -40,7 +40,7 @@ try {
     model.name=module.id;model.position.fromArray(module.origin);scene.add(model);return model;
   }));
   const dryWorld=new THREE.Box3();for(const root of [starter,...modules])dryWorld.union(new THREE.Box3().setFromObject(root,true));
-  const {nearMaterial,horizonMaterial,objects}=createVisualOcean(layout);scene.add(...objects);
+  const {material,objects,profile,triangleCount}=createVisualOcean(layout,{roots:[starter,...modules],compact:matchMedia('(max-width: 700px), (pointer: coarse)').matches});status.dataset.oceanProfile=profile;status.dataset.oceanTriangles=String(triangleCount);scene.add(...objects);
   const camera=new THREE.PerspectiveCamera(48,1,.1,2200);
   const controls=new OrbitControls(camera,renderer.domElement);
   controls.enableDamping=false;controls.minDistance=2.5;controls.maxDistance=75;
@@ -87,14 +87,14 @@ try {
     if(!running()){previousTime=null;return;}
     if(previousTime!==null)elapsed+=Math.min(.1,(now-previousTime)/1000);
     previousTime=now;
-    nearMaterial.uniforms.time.value=elapsed;horizonMaterial.uniforms.time.value=elapsed;
+    material.uniforms.time.value=elapsed;
     status.dataset.waveTime=elapsed.toFixed(3);draw();raf=requestAnimationFrame(tick);
   }
   function syncMotion(){
     const active=running();
     if(raf!==null){cancelAnimationFrame(raf);raf=null;}
     previousTime=null;
-    for(const m of [nearMaterial,horizonMaterial])m.uniforms.visualAmplitude.value=active?layout.ocean.maxVisualAmplitude:0;
+    material.uniforms.visualAmplitude.value=active?layout.ocean.maxVisualAmplitude:0;
     status.dataset.waves=active?'animated':'static';
     motionButton.setAttribute('aria-pressed',String(active));
     motionButton.disabled=reduced.matches;

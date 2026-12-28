@@ -2,7 +2,7 @@
 
 Status: technical cutaway layout and visual environment prototype for the
 [floating homestead MVP](floating-homestead-mvp.md). The surrounding ocean belongs to
-the environment MVP. The Play prototype uses a provisional deliberate garage doorway action; the polished
+the environment MVP. The Play prototype uses a deliberate interactive garage doorway action; the polished
 narrative reveal and any cinematic remain separate work, not an additional MVP acceptance gate.
 
 ## Layout and source contract
@@ -54,10 +54,16 @@ A rendered avatar is not a prerequisite for the MVP.
 
 ## Visual Pacific setting
 
-A browser-only water plane uses a clearly visible near-field visual wave shader and a surrounding
-distant ring, both from the same scene; the ocean is not baked into any modular
-asset. The near field uses visual-only displacement bounded at 0.22 m, with a
-fade to the stationary horizon. Four nonparallel wave components include smaller wind chop,
+A single browser-only, indexed ocean surface spans 1,800 m, with fine central
+cells and smoothly coarsened outer cells: desktop 86,528 triangles, compact/mobile
+56,448 triangles. Shared grid edges eliminate duplicate seams, overlap and T junctions.
+A common world-space shader uses visual-only displacement bounded at 0.22 m, with
+a smooth radial fade to the stationary horizon rather than a visible square seam.
+The ocean is not baked into any modular asset. The visual wave amplitude near
+actual transformed module bounds is smoothly damped (conservative full-cell
+diagonal guard) so every overlapping interpolated triangle preserves at least
+20 mm clearance below the lowest authored underside at every phase. This is
+render-only clearance, not water clipping, a geometry exception, or buoyancy. Four nonparallel wave components include smaller wind chop,
 a bounded deterministic coherent domain warp and elevation/slope-based contrast. Calm mode
 sets displacement and moving-crest shading to zero; the ocean level and all connected deck
 poses remain fixed. No buoyancy, hydraulic simulation, real marine
@@ -67,12 +73,13 @@ the tab is hidden. The existing inspection fixtures and starter room remain
 available, with only the header correction above. Technical layout inspection deliberately displays the
 setting and is labelled as a spoiler-bearing development view.
 
-The future playable experience must not use the cutaway overview, dock view or
-any related camera/scene fallback to reveal the ocean before the player opens a
-front or garage door. Honor the
-[embeddable integration design](embeddable-world-integration.md) for scoped
-host-authorized projections. Playable framing, window sightlines and a gate-aware
-door transition are later work, and cinematic playback is post-MVP. No lore
+The Play prototype now keeps the interior overview independent of dock, external
+foundations and ocean disclosure: God View shows all five familiar interiors
+before disclosure, and deliberately opening the garage exterior door reveals the
+dock and ocean. Interacting with interior doors or switching cameras cannot reveal
+the surroundings. Technical Homestead inspection remains explicitly spoiler-bearing.
+Honor the [embeddable integration design](embeddable-world-integration.md) for scoped
+host-authorized projections. Cinematic playback remains post-MVP. No lore
 condition or camera control modifies quests, resources or state.
 
 ### Future Raftshare arrival cinematic (post-MVP)

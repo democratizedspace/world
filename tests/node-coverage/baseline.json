@@ -117,16 +117,30 @@
     },
     "web/depth-diagnostics.mjs": {
       "lines": [
-        16,
-        27
+        17,
+        28
       ],
       "branches": [
-        5,
-        7
+        8,
+        10
       ],
       "functions": [
         2,
         4
+      ]
+    },
+    "web/door-motion.mjs": {
+      "lines": [
+        93,
+        93
+      ],
+      "branches": [
+        62,
+        62
+      ],
+      "functions": [
+        21,
+        21
       ]
     },
     "web/explore-layout.mjs": {
@@ -159,16 +173,16 @@
     },
     "web/explore-shell.mjs": {
       "lines": [
-        60,
-        60
+        116,
+        116
       ],
       "branches": [
-        53,
-        58
+        81,
+        86
       ],
       "functions": [
-        9,
-        9
+        17,
+        17
       ]
     },
     "web/item-catalog.mjs": {
@@ -215,16 +229,16 @@
     },
     "web/visual-ocean.mjs": {
       "lines": [
-        105,
-        105
+        170,
+        170
       ],
       "branches": [
-        15,
-        16
+        66,
+        68
       ],
       "functions": [
-        10,
-        10
+        24,
+        24
       ]
     }
   }

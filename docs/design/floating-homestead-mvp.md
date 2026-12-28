@@ -212,12 +212,23 @@ connector corridors derive from actual floor, wall posts, door jambs, furnishing
 threshold geometry. Unmatched edges are not traversable; the body cannot fall into the ocean.
 Movement is a bounded logical controller, not a general rigid-body or structural solver. Player-view
 wall/ceiling/window/door infill is temporary prototype scenery, not a canonical item or source-asset
-edit. Before the deliberate exterior action, ocean and dock are not rendered, and God View shows
-only the current interior. At the garage's actual dock connector, explicit Interact opens the
-provisional exterior door and shows the same visual ocean as the technical inspection. This is
+edit. Before the deliberate exterior action, ocean, dock and flotation/exterior foundation
+meshes are not rendered. God View shows the **whole connected familiar interior** (bedroom,
+common, garage, garden and maintenance), not a room discovery or fog-of-war mechanic. Every
+paired connection has a reversible sliding leaf, initially open inside and closed at the
+garage-to-dock portal. Exact port width and authored threshold/lintel heights determine the
+leaf's metre-scale geometry. The same moving leaf pose drives body collision; obstruction
+stops opening or safely reopens a closing leaf, including reduced-motion transitions.
+In first person, gaze at an unobstructed nearby portal to see `Open door [F]` or `Close door [F]`
+and interact by F, the contextual button, touch or the standard gamepad action. No context
+prompt or interaction from God View, out of range, or through walls. Q/E remain unassigned;
+future leaning or UI cycling is a possible post-MVP input design, not implemented or committed.
+Only deliberately opening the garage exterior door reveals the dock and ocean; closing it
+again does not erase the learned setting. The full revealed God View retains camera and player
+pose when switching. This is
 non-cinematic exploration, not final narrative onboarding.
 
-WASD with mouse click-to-lock (Escape releases, drag fallback) and keyboard look, simultaneous
+WASD with free-cursor drag by default, explicit optional mouse lock (Escape releases) and keyboard look, simultaneous
 on-screen touch movement/look pads, and standard gamepad axes with radial deadzone use the same
 logical displacement/look controller. Input ceases on focus loss, cancellation, disconnection or
 exit; interrupted gamepad inputs require a neutral sample before resuming. God View remains a

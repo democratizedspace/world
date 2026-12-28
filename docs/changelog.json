@@ -488,7 +488,7 @@
     {
       "id": "release-0.7.2",
       "version": "0.7.2",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "fix",
       "visibility": "visible",
       "title": "Eliminate exposed depth conflicts throughout the homestead",
@@ -532,6 +532,76 @@
           "path": "docs/images/small-solar-enclosure-open-empty-v0.7.2.png",
           "caption": "Actual v0.7.2 empty open enclosure using the same corrected Blender source.",
           "sha256": "722221bce5fcae8e5826418b5975010a542e82957fec8feaf38619ca15c02aa2"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-27T23:58:56Z",
+      "pullRequest": 23,
+      "mergeCommit": "0d46c85e4e6a42b8ebf9bba2c02760f5bb8dc250"
+    },
+    {
+      "id": "release-0.8.0",
+      "version": "0.8.0",
+      "state": "unreleased",
+      "kind": "feature",
+      "visibility": "visible",
+      "title": "Explore connected rooms and discover the Pacific through interactive doors",
+      "changes": [
+        "Five paired portal connections have reversible sliding leaves, with the same authored metre-scale geometry driving rendering and swept body collision. F or contextual touch/gamepad action requires looking at an unobstructed in-range portal; Q/E are unassigned.",
+        "God View reveals all five familiar interior rooms without spoiling the exterior. Deliberately open the garage exterior door to reveal the dock and ocean; subsequent camera toggles preserve player pose and closing that door does not erase discovery.",
+        "The reveal uses one seamless adaptive 1,800 m indexed ocean surface, with lower triangle count on compact screens and smoother horizon transition. Visual wave amplitude near the actual module undersides is bounded for every phase, preserving at least 20 mm clearance. No real water/structural physics or narrative cinematic.",
+        "Expand regression coverage for moving door collision, obstruction and reduced-motion behavior, contextual mouse/keyboard/gamepad/touch interaction, hidden pre-reveal geometry, actual wave pixel movement and analytic all-phase clearance."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/bedroom-door-open-v0.8.0.png",
+          "caption": "Actual v0.8.0 first-person bedroom doorway, close action shown when aimed within interaction range.",
+          "sha256": "b4d66a407dc12d655754b4d5e24a72b3e6aaf074fc99c7bd9f7cefc3cab505e8"
+        },
+        {
+          "path": "docs/images/bedroom-door-closed-v0.8.0.png",
+          "caption": "Same actual bedroom portal after F closes the sliding leaf; Open door [F] is now shown and the exterior remains undisclosed.",
+          "sha256": "f2df0327cc919f25195ad0c6416dad90c314713ced32a5a7741098d3d77b340a"
+        },
+        {
+          "path": "docs/images/interior-god-v0.8.0.png",
+          "caption": "Actual pre-reveal connected interior God View with all five familiar rooms and no ocean, dock or exterior foundations.",
+          "sha256": "3ab7ca567733beaae7e8ee85cd9d9776e37acae026d6eff65211c557b4bf7e0e"
+        },
+        {
+          "path": "docs/images/garage-door-closed-v0.8.0.png",
+          "caption": "Actual first-person view immediately before deliberate garage exterior interaction; Open door [F] is highlighted and the ocean is concealed.",
+          "sha256": "4bbd91fdf0f3dcff0c153762895f3f70623d37953a5a4f4356368708e664b097"
+        },
+        {
+          "path": "docs/images/garage-door-open-v0.8.0.png",
+          "caption": "Actual same garage threshold after F opens the sliding door, showing the dock and ocean; Close door [F] remains available.",
+          "sha256": "7bf236ff7485527bd00b46fff717ec098c2c9d9148c4cecf2bb601f281c88dd0"
+        },
+        {
+          "path": "docs/images/adaptive-play-dock-v0.8.0.png",
+          "caption": "Actual revealed Play dock and the seamless adaptive ocean extending to the horizon.",
+          "sha256": "4aa014d49bfca03d008ec297ff34f1899bc5c50fd411dbd7761fbf122dfe7a5e"
+        },
+        {
+          "path": "docs/images/adaptive-play-mobile-dock-v0.8.0.png",
+          "caption": "Actual portrait Chromium journey after the contextual touch door action and dock traversal; compact adaptive ocean profile, reduced-motion static waves.",
+          "sha256": "30de9f07e3021eec508e5574678b5f0c5ba33bec6f632e8260353652f491840c"
+        },
+        {
+          "path": "docs/images/adaptive-overview-v0.8.0.png",
+          "caption": "Spoiler-bearing actual technical Homestead overview of the six authored modules and seamless indexed adaptive ocean.",
+          "sha256": "07f18328cff3c4239d24746189d263c208ca99c5584d6650691cc43280924c9e"
+        },
+        {
+          "path": "docs/images/adaptive-dock-v0.8.0.png",
+          "caption": "Actual technical desktop horizon with animated visual waves; separate pixel comparison verifies movement and calm behavior.",
+          "sha256": "c4cca3fa9c1ea6838adc9703226904be167d3d73558db88b49de5e2249eacf2e"
+        },
+        {
+          "path": "docs/images/adaptive-mobile-dock-v0.8.0.png",
+          "caption": "Actual compact portrait technical horizon, with reduced motion and the mobile indexed ocean profile.",
+          "sha256": "5ea916fe167c81341031a27a452c33260214c3db86e9abeb56d4840962f205fb"
         }
       ],
       "noScreenshotReason": null,

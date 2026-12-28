@@ -293,3 +293,26 @@ The static captures illustrate the repair; real-camera movement and depth diagno
 are the regression evidence.
 
 ![Actual v0.7.2 repaired doorway after mouse movement](docs/images/depth-doorway-oblique-v0.7.2.png)
+
+### Interactive homestead and Pacific reveal
+
+Explore all five familiar connected interiors before discovering the exterior. Aim
+at an unobstructed nearby door and press **F** (or use the contextual touch/gamepad
+action). Interior and exterior sliding leaves share their actual render/collision
+pose. God View shows the connected interior without revealing the dock or ocean.
+
+![Actual pre-reveal all-interior God View](docs/images/interior-god-v0.8.0.png)
+![Actual closed garage door and contextual F reminder](docs/images/garage-door-closed-v0.8.0.png)
+
+<details>
+<summary>Exterior reveal screenshots (spoilers)</summary>
+
+![Actual garage threshold after the deliberate F reveal](docs/images/garage-door-open-v0.8.0.png)
+![Actual revealed Play dock and adaptive Pacific horizon](docs/images/adaptive-play-dock-v0.8.0.png)
+
+</details>
+
+The visual water surface adapts mesh density for desktop and compact screens, and
+its wave envelope preserves clearance beneath the authored module foundations.
+It is render-only ocean scenery, not marine or structural physics. See the
+[layout and reveal contract](docs/design/modular-homestead-layout.md).

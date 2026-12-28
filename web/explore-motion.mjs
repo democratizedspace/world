@@ -1,3 +1,4 @@
+import {doorBlocks} from './door-motion.mjs';
 // Pure, metre-scale logical player controller. No avatar or gameplay state.
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 export const radius=.23,eyeHeight=1.62,speed=2.15;
@@ -11,8 +12,7 @@ export function look(player,dx,dy){
 // conceptual capsule is conservatively bounded by square-expanded proxies.
 export function clearAt(x,z,layout){
  const inside=layout.areas?layout.areas.some(b=>x>=b.minX&&x<=b.maxX&&z>=b.minZ&&z<=b.maxZ):x>=layout.minX+radius&&x<=layout.maxX-radius&&z>=layout.minZ+radius&&z<=layout.maxZ-radius;
- const gate=layout.door?.gateOpen===false&&layout.door.position;
- const blockedGate=gate&&Math.abs(x-gate[0])<radius+.055&&Math.abs(z-gate[2])<layout.door.width+radius+.06;
+ const blockedGate=layout.doors?.some(door=>doorBlocks(door,x,z,radius));
  return inside&&!blockedGate&&!layout.blockers.some(b=>x>b.minX-radius&&x<b.maxX+radius&&z>b.minZ-radius&&z<b.maxZ+radius);
 }
 export function step(player,input,dt,layout){

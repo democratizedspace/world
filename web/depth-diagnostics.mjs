@@ -5,10 +5,11 @@ import {depthRange,drySceneBox} from './depth-camera.mjs';
 import {sampleVisualHeight} from './visual-ocean.mjs';
 export function actualOceanDeform(mesh,v){
  const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
- if(mats.some(m=>m?.isShaderMaterial)&&!['ocean-near','ocean-horizon'].includes(mesh.name))throw Error('Unknown shader deformation: '+mesh.name);
- if(mesh.name==='ocean-near'){
+ if(mats.some(m=>m?.isShaderMaterial)&&!['ocean-surface'].includes(mesh.name))throw Error('Unknown shader deformation: '+mesh.name);
+ if(mesh.name==='ocean-surface'){
   const u=mesh.material.uniforms;
-  v.y+=sampleVisualHeight(v.x,v.z,u.time.value,u.visualAmplitude.value,u.nearSpan.value);
+  if(!mesh.material.userData.foundationEnvelope)throw Error('Missing actual ocean clearance envelope');
+  v.y+=sampleVisualHeight(v.x,v.z,u.time.value,u.visualAmplitude.value,u.nearSpan.value,mesh.material.userData.foundationEnvelope);
  }
  return v;
 }

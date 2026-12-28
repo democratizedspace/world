@@ -21,7 +21,7 @@ export function inspectionNear(camera,worldBox,waterY,overview){
 export function drySceneBox(scene){
  scene.updateMatrixWorld(true);const box=new Box3();
  scene.traverseVisible(o=>{
-  if(o.isMesh&&!['ocean-near','ocean-horizon'].includes(o.name)){
+  if(o.isMesh&&!['ocean-surface'].includes(o.name)){
    // setFromObject includes children; current dry assets have mesh leaves.
    // Use local geometry bounds transformed once, avoiding hidden children.
    if(o.isInstancedMesh){o.computeBoundingBox();if(o.boundingBox)box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld));}

@@ -6,9 +6,10 @@ import {connectedLayout,roomAt} from './explore-layout.mjs';
 import {defaults,setMode,cameraFrame} from './starter-camera.mjs';
 import {createVisualOcean} from './visual-ocean.mjs';
 import {createPerformanceOverlay} from './performance-overlay.mjs';
-import {createPlayerShell} from './explore-shell.mjs';
+import {createPlayerShell,syncDoorVisuals,exteriorMeshesFor,setPlayRevealVisibility} from './explore-shell.mjs';
+import {doorTarget,advanceDoor,toggleDoor,resetDoor,overviewFrame} from './door-motion.mjs';
 const viewport=document.querySelector('#viewport'),status=document.querySelector('#status'),locationLabel=document.querySelector('#location');
-const buttons={first:document.querySelector('#first'),god:document.querySelector('#god'),action:document.querySelector('#action'),lock:document.querySelector('#lock'),touch:document.querySelector('#touch')},reticle=document.querySelector('#reticle'),touchpads=document.querySelector('#touchpads');
+const buttons={first:document.querySelector('#first'),god:document.querySelector('#god'),action:document.querySelector('#action'),lock:document.querySelector('#lock'),touch:document.querySelector('#touch')},reticle=document.querySelector('#reticle'),prompt=document.querySelector('#interaction-prompt'),touchpads=document.querySelector('#touchpads');
 try{
  const [meta,m,homesteadResponse]=await Promise.all(['/.build/world-version.json','/assets/manifests/floating-homestead.json','/assets/manifests/homestead-layout.json'].map(url=>fetch(url,{cache:'no-store'})));
  if(!meta.ok||!m.ok||!homesteadResponse.ok)throw Error('Missing prototype metadata');
@@ -20,12 +21,13 @@ try{
  const layout=await connectedLayout(homestead,manifest,source,loaded,radius);let player=makePlayer(manifest.anchors.spawn);
  if(!clearAt(player.x,player.z,layout))throw Error('Blocked spawn');
  const scene=new THREE.Scene(),interiorBackground=new THREE.Color('#163642'),seaBackground=new THREE.Color('#86bdc9');scene.background=interiorBackground;const seaFog=new THREE.FogExp2('#a5c7cc',.0035);
- source.scene.name='bedroom';const geometry=new Map([['bedroom',source.scene],...Array.from(loaded,([id,g])=>[id,g.scene])]);scene.add(...geometry.values());
+ source.scene.name='bedroom';const geometry=new Map([['bedroom',source.scene],...Array.from(loaded,([id,g])=>[id,g.scene])]);scene.add(...geometry.values());const exteriorMeshes=exteriorMeshesFor(geometry);
  scene.add(new THREE.HemisphereLight(0xe4fbff,0x62716b,2.3));const light=new THREE.DirectionalLight(0xffe2bb,2.9);light.position.set(4,9,6);scene.add(light);
  const fill=new THREE.DirectionalLight(0x99ccff,1.5);fill.position.set(-5,4,-3);scene.add(fill);
  // Presentation shell shares the exact geometry builder with the depth audit.
- const {shell,roomShells,corridorShells,shellMaterial,door,doorX,doorZ}=createPlayerShell(layout);scene.add(shell,door);
- const sea=createVisualOcean(homestead);scene.add(...sea.objects);let revealed=false,seaTime=0;
+ const {shell,roomShells,corridorShells,shellMaterial,doorGroups}=createPlayerShell(layout);scene.add(shell,...[...doorGroups.values()].map(g=>g.root));
+ const raycaster=new THREE.Raycaster(),rayOrigin=new THREE.Vector3(),rayDirection=new THREE.Vector3();let targetKey='',targetDoor=null;
+ const sea=createVisualOcean(homestead,{roots:[...geometry.values()],compact:matchMedia('(max-width: 700px), (pointer: coarse)').matches});status.dataset.oceanProfile=sea.profile;status.dataset.oceanTriangles=String(sea.triangleCount);scene.add(...sea.objects);let revealed=false,seaTime=0;
  const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;viewport.prepend(renderer.domElement);
  const pcam=new THREE.PerspectiveCamera(66,1,.05,2200),ocam=new THREE.OrthographicCamera(-1,1,1,-1,.05,2200),camera=new THREE.PerspectiveCamera(66,1,.05,2200);
  const firstRotation=new THREE.Quaternion(),godRotation=new THREE.Quaternion(),fp=new THREE.Vector3(),gp=new THREE.Vector3(),target=new THREE.Vector3();
@@ -40,22 +42,40 @@ try{
  const uiControl=target=>editable(target)||(target instanceof Element&&!!target.closest('button,a[href],summary,[role="button"]'));
  const allowed=()=>!menuOpen&&windowActive&&!document.hidden&&(!uiControl(document.activeElement)||document.pointerLockElement===viewport||moveTouch||lookTouch);
 
- const interactionReady=()=>!revealed&&desired==='first'&&!transition&&Math.hypot(player.x-doorX,player.z-doorZ)<1.8;
+ function lookedDoor(){
+  if(menuOpen||!windowActive||document.hidden||desired!=='first'||transition||blend!==0)return null;
+  const origin=[player.x,player.y+eyeHeight,player.z],direction=getForward(player);
+  const key=[...origin,...direction,...layout.doors.map(d=>d.progress),revealed].join(',');
+  if(key===targetKey)return targetDoor;
+  targetKey=key;
+  targetDoor=doorTarget(layout.doors,origin,direction,({door,distance})=>{
+   rayOrigin.set(...origin);rayDirection.set(...direction);raycaster.set(rayOrigin,rayDirection);raycaster.far=Math.max(0,distance-.018);
+   scene.updateMatrixWorld(true);
+   const roots=[...geometry.values(),shell,...[...doorGroups].filter(([id])=>id!==door.id).map(([,g])=>g.root)].filter(o=>o.visible);
+   const visible=o=>{for(let x=o;x;x=x.parent)if(!x.visible)return false;return true};
+   return raycaster.intersectObjects(roots,true).some(hit=>visible(hit.object));
+  });
+  return targetDoor;
+ }
  function syncTouch(){touchpads.classList.toggle('visible',touchEnabled);touchpads.hidden=menuOpen||!touchEnabled||desired!=='first';buttons.touch.setAttribute('aria-pressed',String(touchEnabled));buttons.touch.textContent=touchEnabled?'Touch controls: on':'Touch controls: off';}
  function draw(){
   const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;if(w!==lastW||h!==lastH){renderer.setSize(w,h,false);lastW=w;lastH=h;}
   room=roomAt(layout,player.x,player.z)||room;const focus=layout.rooms.find(r=>r.id===room)||layout.rooms[0];
-  const godPose=setMode(defaults(),'god');Object.assign(godPose,{x:revealed?4.8:focus.origin[0],z:revealed?-5.1:focus.origin[2],zoom:revealed?.36:1});
+  const godPose=setMode(defaults(),'god');Object.assign(godPose,overviewFrame(layout.rooms,revealed,w/h,godPose.yaw,godPose.pitch));
   scene.background=revealed?seaBackground:interiorBackground;scene.fog=revealed?seaFog:null;
-  for(const [id,g] of geometry)g.visible=revealed||(id!=='dock'&&(blend===0||id===room));
-  for(const [id,g] of roomShells)g.visible=revealed||blend===0||id===room;for(const g of corridorShells)g.visible=revealed||blend===0;
-  for(const o of sea.objects)o.visible=revealed;for(const m of [sea.nearMaterial,sea.horizonMaterial]){m.uniforms.time.value=seaTime;m.uniforms.visualAmplitude.value=revealed&&!reduced.matches?homestead.ocean.maxVisualAmplitude:0;}door.visible=!revealed&&blend<.97;
+  setPlayRevealVisibility(geometry,exteriorMeshes,revealed);
+  for(const g of roomShells.values())g.visible=true;for(const g of corridorShells)g.visible=true;
+  for(const o of sea.objects)o.visible=revealed;sea.material.uniforms.time.value=seaTime;sea.material.uniforms.visualAmplitude.value=revealed&&!reduced.matches?homestead.ocean.maxVisualAmplitude:0;syncDoorVisuals(doorGroups,layout.doors);
   pcam.aspect=w/h;pcam.updateProjectionMatrix();fp.set(player.x,player.y+eyeHeight,player.z);const f=getForward(player);pcam.position.copy(fp);pcam.lookAt(fp.x+f[0],fp.y+f[1],fp.z+f[2]);firstRotation.copy(pcam.quaternion);
   const g=cameraFrame(godPose,w/h),half=g.height/2;gp.set(...g.position);target.set(...g.target);ocam.position.copy(gp);ocam.lookAt(target);godRotation.copy(ocam.quaternion);Object.assign(ocam,{left:-half*w/h,right:half*w/h,top:half,bottom:-half});ocam.updateProjectionMatrix();
   camera.position.copy(fp).lerp(gp,blend);camera.quaternion.copy(firstRotation).slerp(godRotation,blend);for(let i=0;i<16;i++)camera.projectionMatrix.elements[i]=THREE.MathUtils.lerp(pcam.projectionMatrix.elements[i],ocam.projectionMatrix.elements[i],blend);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();shell.visible=blend<.97;shellMaterial.opacity=1-blend;shellMaterial.depthWrite=blend===0;
   renderer.render(scene,blend===0?pcam:blend===1?ocam:camera);
-  status.dataset.pose=[player.x,player.y,player.z,player.yaw,player.pitch].map(x=>x.toFixed(5)).join(',');status.dataset.projection=blend===0?'perspective':blend===1?'orthographic':'transition';status.dataset.drawnTriangles=String(renderer.info.render.triangles);status.dataset.view=desired;status.dataset.room=room;status.dataset.ocean=sea.objects.some(o=>o.visible)?'revealed':'concealed';status.dataset.visibleModules=String([...geometry.values()].filter(o=>o.visible).length);status.dataset.mouse=document.pointerLockElement===viewport?'locked':'drag';status.dataset.gamepad=gamepadPresent?'connected':'disconnected';status.dataset.menu=menuOpen?'open':'closed';reticle.hidden=blend!==0||menuOpen;
-  buttons.action.disabled=!interactionReady();const label=interactionReady()?'Garage exterior doorway · E / Interact to open':focus.label;if(locationLabel.textContent!==label)locationLabel.textContent=label;
+  status.dataset.pose=[player.x,player.y,player.z,player.yaw,player.pitch].map(x=>x.toFixed(5)).join(',');status.dataset.projection=blend===0?'perspective':blend===1?'orthographic':'transition';status.dataset.drawnTriangles=String(renderer.info.render.triangles);status.dataset.view=desired;status.dataset.room=room;status.dataset.ocean=sea.objects.some(o=>o.visible)?'revealed':'concealed';status.dataset.visibleWaterTriangles=String(sea.objects.some(o=>o.visible)?sea.triangleCount:0);status.dataset.waves=sea.material.uniforms.visualAmplitude.value>0?'animated':'static';status.dataset.visibleModules=String([...geometry.values()].filter(o=>o.visible).length);status.dataset.exteriorMeshes=String(exteriorMeshes.filter(o=>o.visible).length);status.dataset.mouse=document.pointerLockElement===viewport?'locked':'drag';status.dataset.gamepad=gamepadPresent?'connected':'disconnected';status.dataset.menu=menuOpen?'open':'closed';reticle.hidden=blend!==0||menuOpen;
+  const aimed=lookedDoor(),action=aimed?(aimed.target===1?'Close door':'Open door'):null;
+  buttons.action.disabled=!aimed;buttons.action.textContent=action??'Interact';prompt.hidden=!aimed;prompt.textContent=aimed?action+' [F]':'';
+  const label=aimed?(action+' [F]'+(aimed.obstructed?' · Path obstructed':'')+' · '+focus.label):focus.label;
+  if(locationLabel.textContent!==label)locationLabel.textContent=label;
+  status.dataset.doorTarget=aimed?.id??'';status.dataset.doors=JSON.stringify(layout.doors.map(({id,progress,target,obstructed})=>({id,progress,target,obstructed})));
  }
  function request(){if(frame===null&&!document.hidden)frame=requestAnimationFrame(tick)}
  function standardPad(){try{return Array.from(navigator.getGamepads?.()??[]).find(p=>p?.connected&&p.mapping==='standard')}catch{return undefined}}
@@ -71,9 +91,13 @@ try{
  function tick(now){frame=null;fps.begin();const dt=previous===null?0:Math.min(.1,(now-previous)/1000);previous=now;const wasPad=gamepadPresent,oldPlayer=player,oldBlend=blend,pad=readGamepad();if(transition&&!menuOpen){const t=(now-transition.start)/650;blend=viewMix(transition.from,transition.to,t);if(t>=1)transition=null;}
   if(allowed()&&desired==='first'&&!transition&&blend===0){const right=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))+(moveTouch?.x??0)+pad.move[0],forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS'))-(moveTouch?.y??0)-pad.move[1];if(right||forward)player=step(player,{right,forward},dt,layout);
    const dx=((Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))+pad.turn[0])*420*dt,dy=((Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp')))+pad.turn[1])*420*dt;if(dx||dy)player=look(player,dx,dy);
-  }const waves=revealed&&!reduced.matches&&!menuOpen;if(waves)seaTime+=dt;
-  if(fps.active||waves||oldPlayer!==player||oldBlend!==blend||wasPad!==gamepadPresent)draw();fps.end();
-  if((transition&&!menuOpen)||keys.size||moveTouch||gamepadPresent||waves||fps.active)request();else previous=null;
+  }let doorsChanged=false;
+  if(!menuOpen)for(const d of layout.doors){const wasObstructed=d.obstructed,oldTarget=d.target;
+   if(advanceDoor(d,dt,player,radius,{reduced:reduced.matches})||wasObstructed!==d.obstructed||oldTarget!==d.target)doorsChanged=true;}
+  if(!revealed&&layout.door.progress>0){revealed=true;doorsChanged=true;}
+  const waves=revealed&&!reduced.matches&&!menuOpen;if(waves)seaTime+=dt;
+  if(fps.active||waves||doorsChanged||oldPlayer!==player||oldBlend!==blend||wasPad!==gamepadPresent)draw();fps.end();
+  if((transition&&!menuOpen)||keys.size||moveTouch||gamepadPresent||waves||fps.active||(!menuOpen&&layout.doors.some(d=>d.progress!==d.target)))request();else previous=null;
  }
  function releaseCapture(element,id){if(id!==undefined&&element.hasPointerCapture(id))element.releasePointerCapture(id)}
  function clearInput(){keys.clear();const captured=pointer?.id,m=moveTouch?.id,l=lookTouch?.id;pointer=null;moveTouch=null;lookTouch=null;previous=null;gamepadArmed=false;if(gamepadPresent)gamepadNeedsNeutral=true;lastPadButtons=[];releaseCapture(viewport,captured);releaseCapture(document.querySelector('#move-pad'),m);releaseCapture(document.querySelector('#look-pad'),l);document.querySelector('.knob').style.transform='translate(-50%,-50%)';}
@@ -97,12 +121,12 @@ try{
 
  playMenu.addEventListener('cancel',event=>{if(performance.now()-openedAt<180)event.preventDefault()});
  playMenu.addEventListener('close',()=>{resetBackdrop();if(transition)transition.start+=performance.now()-pauseStart;menuOpen=false;fps.sync(!document.hidden);clearInput();exitLock();syncTouch();viewport.focus({preventScroll:true});draw();request()});
- function toggle(mode){if(mode===desired)return;clearInput();exitLock();desired=mode;const to=mode==='god'?1:0;buttons.first.setAttribute('aria-pressed',String(mode==='first'));buttons.god.setAttribute('aria-pressed',String(mode==='god'));syncTouch();if(reduced.matches){blend=to;transition=null;draw()}else{transition={from:blend,to,start:performance.now()};request()}}
- function interact(){if(interactionReady()){layout.door.gateOpen=true;revealed=true;draw();request();}}
+ function toggle(mode){if(mode===desired)return;targetKey='';clearInput();exitLock();desired=mode;const to=mode==='god'?1:0;buttons.first.setAttribute('aria-pressed',String(mode==='first'));buttons.god.setAttribute('aria-pressed',String(mode==='god'));syncTouch();if(reduced.matches){blend=to;transition=null;draw()}else{transition={from:blend,to,start:performance.now()};request()}}
+ function interact(){const aimed=lookedDoor();if(aimed){toggleDoor(aimed);draw();request();}}
  function requestLock(){if(menuOpen||desired!=='first'||transition||!windowActive||document.hidden||document.pointerLockElement===viewport||lockWanted)return;const attempt=++lockAttempt;lockWanted=true;const reject=()=>{if(lockAttempt===attempt)lockWanted=false};try{if(!viewport.requestPointerLock)return reject();const result=viewport.requestPointerLock();result?.catch?.(reject);}catch{reject()} }
  buttons.first.onclick=()=>{toggle('first');viewport.focus({preventScroll:true})};buttons.god.onclick=()=>{toggle('god');viewport.focus({preventScroll:true})};buttons.action.onclick=()=>{interact();viewport.focus({preventScroll:true})};buttons.lock.onclick=()=>{viewport.focus({preventScroll:true});if(document.pointerLockElement===viewport)exitLock();else requestLock()};buttons.touch.onclick=()=>{clearInput();touchEnabled=!touchEnabled;syncTouch();if(!menuOpen)viewport.focus({preventScroll:true})};
- document.querySelector('#reset').onclick=()=>{clearInput();exitLock();player=makePlayer(manifest.anchors.spawn);room='bedroom';revealed=false;seaTime=0;layout.door.gateOpen=false;draw();viewport.focus({preventScroll:true})};
- document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing){keys.clear();return}if(!allowed()||uiControl(e.target))return;if(e.code==='KeyM'&&!e.repeat){e.preventDefault();clearInput();exitLock();draw();return}if(e.code==='KeyV'&&!e.repeat){e.preventDefault();toggle(desired==='first'?'god':'first');return}if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact();return}if(moves.has(e.code)&&desired==='first'&&!transition){e.preventDefault();if(e.repeat&&!keys.has(e.code))return;keys.add(e.code);request()}});
+ document.querySelector('#reset').onclick=()=>{clearInput();exitLock();player=makePlayer(manifest.anchors.spawn);room='bedroom';revealed=false;seaTime=0;layout.doors.forEach(resetDoor);targetKey='';draw();viewport.focus({preventScroll:true})};
+ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing){keys.clear();return}if(!allowed()||uiControl(e.target))return;if(e.code==='KeyM'&&!e.repeat){e.preventDefault();clearInput();exitLock();draw();return}if(e.code==='KeyV'&&!e.repeat){e.preventDefault();toggle(desired==='first'?'god':'first');return}if(e.code==='KeyF'&&!e.repeat&&!e.shiftKey){if(lookedDoor()){e.preventDefault();interact()}return}if(moves.has(e.code)&&desired==='first'&&!transition){e.preventDefault();if(e.repeat&&!keys.has(e.code))return;keys.add(e.code);request()}});
  document.addEventListener('keyup',e=>keys.delete(e.code));document.addEventListener('focusin',e=>{if(uiControl(e.target))clearInput()});viewport.addEventListener('blur',()=>{clearInput();exitLock()});window.addEventListener('blur',()=>{windowActive=false;startNeedsRelease=true;clearInput();exitLock()});window.addEventListener('focus',()=>{windowActive=true;clearInput();request()});
  document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.metaKey||e.ctrlKey||e.altKey||e.isComposing||editable(e.target))return;e.preventDefault();if(e.repeat)return;if(menuOpen){if(performance.now()-openedAt>=180)playMenu.close();}else openMenu();},true);
  document.addEventListener('pointerlockchange',()=>{clearInput();const locked=document.pointerLockElement===viewport;if(locked&&(!lockWanted||menuOpen||!windowActive||document.hidden||desired!=='first'||transition)){exitLock();return}if(!locked)lockWanted=false;const unrequested=wasLocked&&!locked&&!suppressUnlock;wasLocked=locked;suppressUnlock=false;buttons.lock.setAttribute('aria-pressed',String(locked));buttons.lock.textContent=locked?'Mouse: Captured · Release':'Mouse: Free · Lock';buttons.lock.setAttribute('aria-label',locked?'Release mouse':'Lock mouse');if(unrequested&&windowActive&&!document.hidden)openMenu();else draw()});
@@ -120,5 +144,5 @@ try{
  setInterval(()=>{if(windowActive&&!document.hidden&&(gamepadPresent||standardPad()))request()},220);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){startNeedsRelease=true;fps.suspend()}else fps.sync(!menuOpen);clearInput();exitLock();if(frame!==null){cancelAnimationFrame(frame);frame=null}if(!document.hidden){if(transition){blend=transition.to;transition=null;draw();}request()}});
  reduced.addEventListener('change',()=>{if(reduced.matches&&transition){blend=transition.to;transition=null;}draw();request()});
- if(!viewport.requestPointerLock||matchMedia('(pointer: coarse)').matches)buttons.lock.hidden=true;fps.sync(!document.hidden);syncTouch();new ResizeObserver(draw).observe(viewport);draw();request();if(new URLSearchParams(location.search).has('depthAudit'))await (await import('./depth-diagnostics.mjs')).installDepthDiagnostics(scene,()=>blend===0?pcam:blend===1?ocam:camera,renderer);status.dataset.state='ready';status.textContent='Connected homestead locomotion prototype · static collision proxies';
+ if(!viewport.requestPointerLock||matchMedia('(pointer: coarse)').matches)buttons.lock.hidden=true;fps.sync(!document.hidden);syncTouch();new ResizeObserver(draw).observe(viewport);draw();request();if(new URLSearchParams(location.search).has('depthAudit'))await (await import('./depth-diagnostics.mjs')).installDepthDiagnostics(scene,()=>blend===0?pcam:blend===1?ocam:camera,renderer);status.dataset.state='ready';status.textContent='Connected homestead locomotion prototype · interactive sliding doors';
 }catch(error){status.dataset.state='error';status.textContent='Homestead exploration unavailable';console.error(error);}

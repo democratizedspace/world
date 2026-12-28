@@ -6,8 +6,9 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {overlappingSurfaces,assertNoDepthConflicts,depthTolerance,projectionDepthTolerance,minimumPlaneGap,minimumArea,extractVisibleSurfaces} from '../web/depth-audit.mjs';
 import {depthRange,inspectionNear,drySceneBox} from '../web/depth-camera.mjs';
 import {actualOceanDeform} from '../web/depth-diagnostics.mjs';
-import {createVisualOcean} from '../web/visual-ocean.mjs';
-import {createPlayerShell} from '../web/explore-shell.mjs';
+import {createVisualOcean,sampleVisualHeight} from '../web/visual-ocean.mjs';
+import {createPlayerShell,syncDoorVisuals,exteriorMeshesFor,setPlayRevealVisibility} from '../web/explore-shell.mjs';
+import {doorPose} from '../web/door-motion.mjs';
 import {connectedLayout} from '../web/explore-layout.mjs';
 import {radius} from '../web/explore-motion.mjs';
 import {itemVariants} from '../web/item-catalog.mjs';
@@ -70,7 +71,7 @@ test('perspective and orthographic depth precision, world bounds and safe inspec
  assert.ok(depthRange(camera,b).nearest>70);assert.ok(Math.abs(projectionDepthTolerance(camera,75)-depthTolerance({near:.1,far:2200,distance:75}))<1e-9);assert.equal(inspectionNear(camera,b,-.88,true),1.5);
  assert.equal(inspectionNear(camera,b,-.88,false),.1);
  camera.position.set(0,0,0);camera.lookAt(0,0,-1);assert.equal(inspectionNear(camera,b,-.88,true),.1);
- const ocean=plane('ocean-near',0,-100,0);s.add(ocean);assert.deepEqual(drySceneBox(s).min.toArray(),[-.5,-.5,-.5]);
+ const ocean=plane('ocean-surface',0,-100,0);s.add(ocean);assert.deepEqual(drySceneBox(s).min.toArray(),[-.5,-.5,-.5]);assert.throws(()=>actualOceanDeform(ocean,new Vector3()),/Missing actual ocean clearance envelope/);
 });
 const load=async path=>new GLTFLoader().parseAsync(Uint8Array.from(readFileSync(path)).buffer,'');
 const layoutManifest=JSON.parse(readFileSync('assets/manifests/homestead-layout.json'));
@@ -88,16 +89,39 @@ test('actual authored six-module assembly, play infill and every visibility mode
  const modelRoots=[starter.scene,...Array.from(loaded.values(),g=>g.scene)];
  const tolerance=depthTolerance({near:.05,far:2200,distance:32});
  const inspection=pass('all six authored modules',s,tolerance);assert.equal(inspection.meshCount,610);assert.ok(inspection.hidden.length>=1);
- const shell=createPlayerShell(layout);s.add(shell.shell,shell.door);
- const reveal=pass('all rooms with player infill and closed gate',s,tolerance);assert.ok(reveal.meshCount>inspection.meshCount);
- const sea=createVisualOcean(layoutManifest);s.add(...sea.objects);
- shell.door.visible=false;for(const o of sea.objects)o.visible=true;
+ const shell=createPlayerShell(layout);s.add(shell.shell,...[...shell.doorGroups.values()].map(g=>g.root));
+ for(const progress of [0,.5,1]){for(const d of layout.doors)d.progress=progress;syncDoorVisuals(shell.doorGroups,layout.doors);const r=pass('actual moving door progress '+progress,s,tolerance);assert.ok(r.meshCount>inspection.meshCount);for(const d of layout.doors){const p=doorPose(d),leaf=shell.doorGroups.get(d.id).leaf,b=new Box3().setFromObject(leaf),size=b.getSize(new Vector3()),center=b.getCenter(new Vector3());assert.ok(center.distanceTo(new Vector3(p.x,p.y,p.z))<1e-6);assert.ok(Math.abs(size.y-p.height)<1e-6);assert.ok(Math.abs(size.x-(d.normal[0]?p.depth:p.width))<1e-6);assert.ok(Math.abs(size.z-(d.normal[0]?p.width:p.depth))<1e-6)}}
+ const sea=createVisualOcean(layoutManifest,{roots:modelRoots});s.add(...sea.objects);
+ for(const o of sea.objects)o.visible=true;
  pass('revealed first-person, actual calm ocean',s,tolerance,actualOceanDeform);
- shell.shell.visible=false;sea.nearMaterial.uniforms.time.value=1.4;sea.nearMaterial.uniforms.visualAmplitude.value=layoutManifest.ocean.maxVisualAmplitude;
+ shell.shell.visible=false;sea.material.uniforms.time.value=1.4;sea.material.uniforms.visualAmplitude.value=layoutManifest.ocean.maxVisualAmplitude;
  pass('revealed God View, actual sampled animated ocean',s,tolerance,actualOceanDeform);
+ // Real deterministic positive control: the previously unattenuated shared
+ // grid at 3.77s exposes a near-coplanar triangle against the garage underside.
+ // The regression uses the actual geometry and the unchanged 0.25mm floor.
+ const failingPhase=3.77;
+ const legacyOcean=overlappingSurfaces(s,{planeTolerance:minimumPlaneGap,deform:(mesh,v)=>{
+  if(mesh.name==='ocean-surface')v.y+=sampleVisualHeight(v.x,v.z,failingPhase,layoutManifest.ocean.maxVisualAmplitude,layoutManifest.ocean.nearSpan);
+  return v;
+ }});
+ const reproduced=legacyOcean.results.find(r=>r.a.includes('ocean-surface')&&r.b.includes('garage_visual_base'));
+ assert.ok(reproduced&&reproduced.area>.05,'actual legacy ocean/garage underside overlap must reproduce');
+ console.log('WORLD_WATER_LEGACY_OVERLAP=REPRODUCED',failingPhase,reproduced.area,reproduced.point);
+ for(const phase of [.37,failingPhase,6.3]){
+  sea.material.uniforms.time.value=phase;
+  pass('revealed adaptive ocean phase '+phase,s,phase===failingPhase?minimumPlaneGap:tolerance,actualOceanDeform);
+ }
+ // Compact adaptive surface is a distinct tessellation; verify actual full
+ // assembled scene at the known failure phase and an independent phase.
+ const compactSea=createVisualOcean(layoutManifest,{roots:modelRoots,compact:true});
  for(const o of sea.objects)o.visible=false;
- for(const root of modelRoots)root.visible=root.name==='bedroom';
- const concealed=pass('concealed bedroom God View',s,tolerance);assert.equal(concealed.meshCount,188);
+ s.add(...compactSea.objects);compactSea.material.uniforms.visualAmplitude.value=layoutManifest.ocean.maxVisualAmplitude;
+ for(const phase of [failingPhase,5.12]){compactSea.material.uniforms.time.value=phase;pass('revealed compact ocean phase '+phase,s,tolerance,actualOceanDeform);}
+ for(const o of compactSea.objects){s.remove(o);o.geometry.dispose();o.material.dispose();}
+
+ for(const o of sea.objects)o.visible=false;
+ const geometry=new Map(modelRoots.map(root=>[root.name,root]));const exteriors=exteriorMeshesFor(geometry);assert.equal(exteriors.length,10);setPlayRevealVisibility(geometry,exteriors,false);
+ const concealed=pass('concealed all-interior God View',s,tolerance);assert.ok(concealed.meshCount>188);assert.ok(!geometry.get('dock').visible);assert.ok(exteriors.every(o=>!o.visible));
  // Known positive reproduces original 0.10m corridor box aligned with
  // authored jamb at x2.45/2.55. Both actual transformed assets are used.
  shell.shell.visible=true;const old=new Mesh(new BoxGeometry(.1,2.85,1.0),mat());old.name='regression-original-jamb-overlap';old.position.set(2.5,1.55,-2.80);s.add(old);
