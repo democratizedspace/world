@@ -4,10 +4,14 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {parseVersion} from './semver.mjs';
 import {createVisualOcean} from './visual-ocean.mjs';
 import {inspectionNear} from './depth-camera.mjs';
+import {connectedLayout} from './explore-layout.mjs';
+import {radius} from './explore-motion.mjs';
+import {createPlayerShell} from './explore-shell.mjs';
+import {createShellPresentation,cloneTechnicalPresentation,labelShellMode,readShellMode,writeShellMode,shellModeStorage,reportShellPresentation} from './shell-presentation.mjs';
 
 const viewport=document.querySelector('#viewport'), status=document.querySelector('#status');
 const overviewButton=document.querySelector('#overview'),horizonButton=document.querySelector('#horizon'),
-  motionButton=document.querySelector('#motion'),resetButton=document.querySelector('#reset');
+  motionButton=document.querySelector('#motion'),resetButton=document.querySelector('#reset'),shellButton=document.querySelector('#shell-mode');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 
 try {
@@ -28,18 +32,28 @@ try {
   renderer.toneMappingExposure=1.13;
   viewport.append(renderer.domElement);
   const loader=new GLTFLoader();
-  const starter=(await loader.loadAsync('/'+layout.starter.runtime)).scene;
+  const starterGltf=await loader.loadAsync('/'+layout.starter.runtime);
+  starterGltf.scene.name='bedroom';starterGltf.scene.position.fromArray(layout.starter.origin);
+  const {root:starter,removed}=cloneTechnicalPresentation(starterGltf.scene);
+  status.dataset.presentationZeroAreaTrianglesRemoved=String(removed);
+  const starterManifestResponse=await fetch('/'+layout.starter.manifest,{cache:'no-store'});
+  if(!starterManifestResponse.ok)throw Error('Missing starter manifest');
+  const starterManifest=await starterManifestResponse.json(),loaded=new Map();
   starter.name='bedroom';starter.position.fromArray(layout.starter.origin);scene.add(starter);
   let starterMeshes=0;starter.traverse(o=>{if(o.isMesh)starterMeshes++;});
   if(starterMeshes!==188||!starter.getObjectByName('Desk_top'))throw new Error('Original bedroom contract mismatch');
   const modules=await Promise.all(layout.modules.map(async module=>{
-    const model=(await loader.loadAsync('/'+module.runtime)).scene;
+    const gltf=await loader.loadAsync('/'+module.runtime),model=gltf.scene;
     if(!model.getObjectByName(module.root))throw new Error('Module root not found: '+module.id);
     let meshes=0;model.traverse(o=>{if(o.isMesh)meshes++;});
     if(meshes!==module.meshCount||!module.anchors.every(a=>model.getObjectByName(a.node)))throw new Error('Module geometry/anchors mismatch: '+module.id);
-    model.name=module.id;model.position.fromArray(module.origin);scene.add(model);return model;
+    model.name=module.id;model.position.fromArray(module.origin);scene.add(model);loaded.set(module.id,gltf);return model;
   }));
-  const dryWorld=new THREE.Box3();for(const root of [starter,...modules])dryWorld.union(new THREE.Box3().setFromObject(root,true));
+  const playLayout=await connectedLayout(layout,starterManifest,starterGltf,loaded,radius);
+  const {shell}=createPlayerShell(playLayout,{includeDoors:false});scene.add(shell);
+  const shellPresentation=createShellPresentation({shell,geometry:new Map([['bedroom',starter],...modules.map(model=>[model.name,model])]),rooms:playLayout.rooms,floorY:playLayout.floorY});
+  const shellStorage=shellModeStorage();let shellMode=readShellMode(shellStorage);labelShellMode(shellButton,shellMode);
+  const dryWorld=new THREE.Box3();for(const root of [starter,...modules,shell])dryWorld.union(new THREE.Box3().setFromObject(root,true));
   const {material,objects,profile,triangleCount}=createVisualOcean(layout,{roots:[starter,...modules],compact:matchMedia('(max-width: 700px), (pointer: coarse)').matches});status.dataset.oceanProfile=profile;status.dataset.oceanTriangles=String(triangleCount);scene.add(...objects);
   const camera=new THREE.PerspectiveCamera(48,1,.1,2200);
   const controls=new OrbitControls(camera,renderer.domElement);
@@ -73,6 +87,7 @@ try {
     }
     const near=inspectionNear(camera,dryWorld,layout.ocean.waterY,mode==='overview');
     if(near!==camera.near){camera.near=near;camera.updateProjectionMatrix();}
+    reportShellPresentation(status,shellMode,shellPresentation.update({mode:shellMode,camera}));
     renderer.render(scene,camera);
     status.dataset.drawnTriangles=String(renderer.info.render.triangles);
     if(!sampled){
@@ -104,6 +119,7 @@ try {
   overviewButton.onclick=()=>setView('overview');horizonButton.onclick=()=>setView('horizon');
   motionButton.onclick=()=>{motion=!motion;syncMotion()};
   resetButton.onclick=()=>setView(mode);
+  shellButton.onclick=()=>{shellMode=shellMode==='cutaway'?'full':'cutaway';writeShellMode(shellStorage,shellMode);labelShellMode(shellButton,shellMode);draw()};
   new ResizeObserver(draw).observe(viewport);
   reduced.addEventListener('change',syncMotion);document.addEventListener('visibilitychange',syncMotion);
   setView('overview');syncMotion();

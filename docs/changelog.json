@@ -388,7 +388,7 @@
         },
         {
           "path": "docs/images/navigation-mobile-v0.7.0.png",
-          "caption": "Actual portrait Chromium viewport with the World \u203a location disclosure expanded; device emulation, not a physical handset.",
+          "caption": "Actual portrait Chromium viewport with the World › location disclosure expanded; device emulation, not a physical handset.",
           "sha256": "668abcb7d586fd7152349e8faf56539ff768dcc24ee58b34951bf30c922ed858"
         },
         {
@@ -408,7 +408,7 @@
         },
         {
           "path": "docs/images/navigation-captured-cursor-v0.7.0.png",
-          "caption": "Actual Chromium HUD showing Captured \u00b7 Release after a deterministic simulated standard pointer-lock grant; not a physical OS capture.",
+          "caption": "Actual Chromium HUD showing Captured · Release after a deterministic simulated standard pointer-lock grant; not a physical OS capture.",
           "sha256": "75aa4f6144ade23bc76aefcb1cde94f5a1faacc6dd037db8bdfea1b48a7023ab"
         },
         {
@@ -617,7 +617,7 @@
       "visibility": "visible",
       "title": "Irregular spatial ocean waves and visible open sliding doors",
       "changes": [
-        "Replace repeated sine crests and triangle-plane shading with shared deterministic, rotated, advected multiscale value noise and continuous field normals; combine roughly 3.85\u20134.65 m broad coherent swell patches with metre and sub-metre wind chop, without increasing wave height or triangle count.",
+        "Replace repeated sine crests and triangle-plane shading with shared deterministic, rotated, advected multiscale value noise and continuous field normals; combine roughly 3.85–4.65 m broad coherent swell patches with metre and sub-metre wind chop, without increasing wave height or triangle count.",
         "Keep a small solid sliding leaf nose visible at full opening, with matching moving collision pose and the central passage clear; both sides of the exterior doorway remain contextually operable.",
         "Retain the five-room spoiler-safe God View, deliberate F-only garage reveal, one continuous adaptive indexed ocean, exact reduced-motion calm and at least 20 mm phase-independent clearance beneath the authored modules. Qualify directional nonperiodicity, spatial coherence, both-side door traversal and depth checks with real geometry/browser evidence."
       ],
@@ -651,7 +651,7 @@
     {
       "id": "release-0.8.2",
       "version": "0.8.2",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "fix",
       "visibility": "visible",
       "title": "Seat maintenance cabinets on a visible structural frame",
@@ -670,6 +670,56 @@
           "path": "docs/images/maintenance-support-after.png",
           "caption": "Actual optimized v0.8.2 maintenance cabinet supports viewed from the matching first-person corridor heading (within 36 mm of the released before-capture position).",
           "sha256": "353c4d1b5b96b30238885b84d1a10cb68284853c9d3c7eb81eec34017e54b4c7"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-28T03:36:34Z",
+      "pullRequest": 26,
+      "mergeCommit": "5920acb0f1ac2f5e10780f90418dcbfafe103220"
+    },
+    {
+      "id": "release-0.9.0",
+      "version": "0.9.0",
+      "state": "unreleased",
+      "kind": "feature",
+      "visibility": "visible",
+      "title": "Camera-aware homestead cutaway and full-shell views",
+      "changes": [
+        "Add a camera-ray cutaway classifier for authored and generated enclosing wall/ceiling panels, preserving non-obstructing far walls and actual furnishings in technical orbit and Play God View.",
+        "Provide an accessible persistent Cutaway/Full shell toggle shared between technical inspection and the Play Settings dialog; first-person always remains fully enclosed.",
+        "Keep door leaves, real collisions, player pose and deliberate ocean reveal unchanged; preserve source GLBs, existing depth tolerances and original ocean/draw budgets.",
+        "Keep existing absolute draw limits by rendering fully opaque double-sided panels once, fading only independent transition material clones, and removing exactly zero-area indices from the immutable technical starter presentation clone. No nonzero triangle or authored GLB changes."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/cutaway-god-cutaway-concealed-v0.9.0.png",
+          "caption": "Play orthographic Cutaway: all five familiar connected interior rooms, with non-obstructing walls retained and no ocean or dock revealed.",
+          "sha256": "0abfa3d9e577859a735c34db4d2c12ca38ed5cbcade85741b34444ef4149779d"
+        },
+        {
+          "path": "docs/images/cutaway-god-full-concealed-v0.9.0.png",
+          "caption": "Same concealed Play God View with Full shell; restores enclosing walls and ceilings without changing the player pose or revealing the exterior.",
+          "sha256": "e8f7dc6a5b8ddd05f73b6c8d42190ce0a197c2b1b582aad44f9d15159ce2e9dd"
+        },
+        {
+          "path": "docs/images/cutaway-overview-cutaway-v0.9.0.png",
+          "caption": "Technical homestead overview in camera-aware Cutaway; sampled interior rays hide obstructing walls/ceilings while preserving far walls. Setting spoilers.",
+          "sha256": "5192e2a4bb4aed7f09bc6cda64c8eb534a7ef057ab62f8c19f79dcd54df69c13"
+        },
+        {
+          "path": "docs/images/cutaway-overview-full-v0.9.0.png",
+          "caption": "Same technical camera with Full shell, showing all enclosing surfaces. Setting spoilers.",
+          "sha256": "fa763bd249964a27232d6db4b95bc1d00b784aac26201141736e00198f7d05d1"
+        },
+        {
+          "path": "docs/images/cutaway-overview-opposite-v0.9.0.png",
+          "caption": "Actual opposite technical orbit shows a different set of camera-obstructing panels, while retaining non-obstructing walls. Setting spoilers.",
+          "sha256": "e9ace84503cd017ca6a6bc2f689ec350d82e9e8fe3426d3afc35dda5cc8f7459"
+        },
+        {
+          "path": "docs/images/cutaway-overview-topdown-v0.9.0.png",
+          "caption": "Actual near-top-down technical camera cuts away obstructing ceilings. Setting spoilers.",
+          "sha256": "eed7fa0c0ebb23dae687dc1ac5529dce3cab245efe54ea128328324330ceea8f"
         }
       ],
       "noScreenshotReason": null,

@@ -10,9 +10,9 @@ const offset=(room,side)=>room.id==='bedroom'&&side==='north'?.234:.04;
 const boundary=(room,side)=>{const q=room.interior;
  switch(side){case'west':return q.minX-offset(room,side);case'east':return q.maxX+offset(room,side);case'north':return q.minZ-offset(room,side);case'south':return q.maxZ+offset(room,side);default:throw Error('Unknown boundary '+side);}
 };
-export function createPlayerShell(layout){
+export function createPlayerShell(layout,{includeDoors=true}={}){
  const shell=new THREE.Group();shell.name='player-infill';
- const roomShells=new Map(),corridorShells=[],shellMaterial=new THREE.MeshStandardMaterial({color:0xc6d2c9,roughness:.8,transparent:true,side:THREE.DoubleSide});
+ const roomShells=new Map(),corridorShells=[],shellMaterial=new THREE.MeshStandardMaterial({color:0xc6d2c9,roughness:.8,side:THREE.DoubleSide});
  const plane=(group,name,x,y,z,w,h,axis)=>{
   if(w<=.02||h<=.02)return;
   const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),shellMaterial);
@@ -54,7 +54,7 @@ export function createPlayerShell(layout){
    plane(group,'ceiling',center,ceilingY,mid,2*half,hi-lo,'y');
   }
  }
- return {shell,roomShells,corridorShells,shellMaterial,doorGroups:createDoorVisuals(layout.doors)};
+ return {shell,roomShells,corridorShells,shellMaterial,doorGroups:includeDoors?createDoorVisuals(layout.doors):new Map()};
 }
 
 
