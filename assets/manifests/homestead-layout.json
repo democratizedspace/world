@@ -5,7 +5,7 @@
   "coordinateSystem": "glTF Y-up",
   "floorY": 0.125,
   "source": "assets/blender/homestead-module-family.blend",
-  "sourceSha256": "57faf55d9d2ffdfcf98f4142a452df97c421336443799d24da2517e0ab7b9ce9",
+  "sourceSha256": "0c221f56eef3eb9a673a5c7c3d3785bc1914e86684d118b3c84023732c27c61f",
   "generator": "scripts/blender/generate-module-family.py",
   "generatorSha256": "a6e084105c64deb56ce119c884859e939bed8724351e8ce545c4027f7e9b5ecb",
   "exporter": "scripts/blender/export-module-family.py",
@@ -244,9 +244,9 @@
           "clearWidth": 1.48
         }
       ],
-      "sha256": "56fe0cb9a29a88169c946827448f33cd80bc2cada233e7faf28042f28462f209",
-      "meshCount": 66,
-      "triangleCount": 7240
+      "sha256": "96ae492fed0d151482e0b2b82c748284c8195d274d75919845d9d3429282ab5b",
+      "meshCount": 78,
+      "triangleCount": 7488
     },
     {
       "id": "dock",
@@ -317,5 +317,10 @@
   "sourceRevision": {
     "path": "scripts/blender/revise-depth-seams.py",
     "sha256": "b8c578b195a6d6f1ea485c0de0d93c50e704255540183614efe158dea457994b"
+  },
+  "supportRevision": {
+    "path": "scripts/blender/revise-maintenance-support.py",
+    "sha256": "94770fe8328616a80c8346a356eecffd6343cf9a48d6ba7fbd99df7037aa15a7",
+    "baseSourceSha256": "57faf55d9d2ffdfcf98f4142a452df97c421336443799d24da2517e0ab7b9ce9"
   }
 }

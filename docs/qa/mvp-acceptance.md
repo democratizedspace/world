@@ -100,3 +100,24 @@ traffic in artifacts. Do not add secret-bearing fixtures/traces to these workflo
 failure screenshots as visual release evidence; the genuine changelog captures and separate
 release qualification remain required. A new feature should add its focused acceptance tests
 alongside the implementation and update this matrix, without expanding unrelated scope.
+
+### Maintenance cabinet supports
+
+The three wall-adjacent upper cabinets are unchanged original meshes at their
+original positions. Four editable uprights seat into the finished floor and
+existing north header, two horizontal rails seat into the uprights and cabinet
+backs, and six triangular graphite gussets seat into the lower rail and cabinet
+bases. This is a visual, geometry-verified mounting arrangement, not a certified
+load rating or real-world structural design.
+
+`tests/maintenance-support.test.mjs` checks the actual exported meshes' seated
+joints using an interior witness within both triangle meshes (not merely nearby
+origins or touching AABBs); removal of the authored supports must fail. It also
+checks the twelve new solids contribute real collision proxies only within the
+rear furniture envelope without closing the common-to-maintenance passage.
+The twelve supports add exactly 248 triangles (four single-chamfer uprights,
+two crisp box rails and six triangular prisms), while all 7,240 original
+maintenance triangles remain. The original absolute desktop/mobile draw
+budgets and independent ocean triangle counts remain unchanged.
+The existing full depth audit still measures all six rooms and actual browser
+views with no new exemptions or loosened tolerances.

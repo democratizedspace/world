@@ -20,7 +20,7 @@ test('actual inspection cameras and all item views audit their composed visible 
  const initial=await canvas.screenshot();const orbit=await check(page,'starter-orbit');expect(orbit.meshCount).toBe(188);
  await page.getByRole('button',{name:'God View'}).click();await expect(status(page)).toHaveAttribute('data-projection','orthographic');await check(page,'starter-god');
  expect((await canvas.screenshot()).equals(initial)).toBe(false);
- await ready(page,'/homestead/?depthAudit=1');const overview=await check(page,'layout-overview');expect(overview.meshCount).toBe(611);
+ await ready(page,'/homestead/?depthAudit=1');const overview=await check(page,'layout-overview');expect(overview.meshCount).toBe(623);
  expect(overview.camera.near).toBeGreaterThan(.1);
  // Zoom away via real wheel input; adaptive clipping preserves close/dock views.
  const bounds=await canvas.boundingBox();await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);await page.mouse.wheel(0,260);
@@ -46,11 +46,29 @@ test('actual first-person traversal, oblique perturbation and all-interior God V
  await move(page,'a',0,-4.1,-3.7);await expect(status(page)).toHaveAttribute('data-room','garden');await check(page,'play-garden');
  await move(page,'d',0,1.55,1.90);await move(page,'w',2,-10.7,-10.3);await expect(status(page)).toHaveAttribute('data-room','maintenance');await check(page,'play-maintenance');
  await move(page,'s',2,-6.25,-5.98);await move(page,'d',0,11.4,11.8);await expect(status(page)).toHaveAttribute('data-room','garage');await check(page,'play-garage');
- await page.keyboard.press('v');await expect(status(page)).toHaveAttribute('data-projection','orthographic');const god=await check(page,'concealed-garage-god');expect(god.meshCount).toBe(570);await expect(status(page)).toHaveAttribute('data-visible-modules','5');await expect(status(page)).toHaveAttribute('data-exterior-meshes','0');
+ await page.keyboard.press('v');await expect(status(page)).toHaveAttribute('data-projection','orthographic');const god=await check(page,'concealed-garage-god');expect(god.meshCount).toBe(582);await expect(status(page)).toHaveAttribute('data-visible-modules','5');await expect(status(page)).toHaveAttribute('data-exterior-meshes','0');
  await page.keyboard.press('v');await expect(status(page)).toHaveAttribute('data-projection','perspective');
  // Do not fake the reveal. Approach the actual gate and interact.
  await move(page,'ArrowRight',3,-1.63,-1.52);await expect(page.getByRole('button',{name:'Open door',exact:true})).toBeEnabled();await check(page,'closed-garage-door');
  await page.keyboard.press('f');await expect(status(page)).toHaveAttribute('data-ocean','revealed');
  await page.locator('#viewport').focus();await move(page,'w',0,14.1,14.6);await expect(status(page)).toHaveAttribute('data-room','dock');await check(page,'play-dock-revealed');
- await page.getByRole('button',{name:'God View'}).click();await expect(status(page)).toHaveAttribute('data-projection','orthographic');const revealed=await check(page,'revealed-god');expect(revealed.meshCount).toBe(641);
+ await page.getByRole('button',{name:'God View'}).click();await expect(status(page)).toHaveAttribute('data-projection','orthographic');const revealed=await check(page,'revealed-god');expect(revealed.meshCount).toBe(653);
+});
+
+test('maintenance supports remain depth-clean in direct and oblique first-person and all-interior God View',async({page})=>{
+ test.setTimeout(150000);
+ await ready(page,'/explore/?depthAudit=1');await page.locator('#viewport').focus();
+ await move(page,'w',2,-2.20,-1.80);await move(page,'d',0,1.55,1.90);
+ await move(page,'w',2,-6.25,-5.98);await move(page,'w',2,-10.7,-10.3);
+ await expect(status(page)).toHaveAttribute('data-room','maintenance');
+ const front=await check(page,'maintenance-cabinets-front');expect(front.meshCount).toBe(631);
+ const canvas=page.locator('#viewport canvas'),before=await canvas.screenshot(),pose=await status(page).getAttribute('data-pose'),b=await canvas.boundingBox();
+ const x=b.x+b.width/2,y=b.y+b.height/2;
+ await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+36,y+6);await page.mouse.up();
+ expect(await status(page).getAttribute('data-pose')).not.toBe(pose);
+ await check(page,'maintenance-cabinets-oblique');expect((await canvas.screenshot()).equals(before)).toBe(false);
+ await page.getByRole('button',{name:'God View'}).click();await expect(status(page)).toHaveAttribute('data-projection','orthographic');
+ const result=await check(page,'maintenance-cabinets-all-interior-god');
+ expect(result.meshCount).toBe(582);await expect(status(page)).toHaveAttribute('data-visible-modules','5');
+ await expect(status(page)).toHaveAttribute('data-exterior-meshes','0');await expect(status(page)).toHaveAttribute('data-visible-water-triangles','0');
 });

@@ -612,7 +612,7 @@
     {
       "id": "release-0.8.1",
       "version": "0.8.1",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "fix",
       "visibility": "visible",
       "title": "Irregular spatial ocean waves and visible open sliding doors",
@@ -641,6 +641,35 @@
           "path": "docs/images/dock-door-visible-closed-v0.8.1.png",
           "caption": "Actual same dock-side portal after F closes the leaf; the contextual Open door [F] remains accessible from this side.",
           "sha256": "59cd4880ccdd8c6a85651282d71fac1876f69654be0c3983ac9987f8c5279519"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-28T02:26:48Z",
+      "pullRequest": 25,
+      "mergeCommit": "b0b751f94efbe41351c9d23cd21cf814ba381f16"
+    },
+    {
+      "id": "release-0.8.2",
+      "version": "0.8.2",
+      "state": "unreleased",
+      "kind": "fix",
+      "visibility": "visible",
+      "title": "Seat maintenance cabinets on a visible structural frame",
+      "changes": [
+        "Keep the existing upper cabinets and workbench in place; add four metric-scale rear uprights, two support rails and six under-cabinet gussets to the editable maintenance module.",
+        "Derive matching conservative collision proxies and verify physical contacts, unchanged original cabinet geometry, depth-conflict budgets and deterministic cold GLB exports; preserve all other module GLBs.",
+        "Constrain the twelve new supports to 248 triangles with simple rails and gussets, preserving the unchanged absolute desktop/mobile viewport and ocean geometry budgets."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/maintenance-support-before.png",
+          "caption": "Actual released v0.8.1 maintenance room before support repair; upper cabinets appear suspended above the workbench.",
+          "sha256": "624cb52dd8db27f009f911dc934a0353e778ef24d6287651f0cd6d1327c9eaa6"
+        },
+        {
+          "path": "docs/images/maintenance-support-after.png",
+          "caption": "Actual optimized v0.8.2 maintenance cabinet supports viewed from the matching first-person corridor heading (within 36 mm of the released before-capture position).",
+          "sha256": "353c4d1b5b96b30238885b84d1a10cb68284853c9d3c7eb81eec34017e54b4c7"
         }
       ],
       "noScreenshotReason": null,

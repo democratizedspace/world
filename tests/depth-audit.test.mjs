@@ -88,7 +88,7 @@ test('actual authored six-module assembly, play infill and every visibility mode
  const layout=await connectedLayout(layoutManifest,starterManifest,starter,loaded,radius);
  const modelRoots=[starter.scene,...Array.from(loaded.values(),g=>g.scene)];
  const tolerance=depthTolerance({near:.05,far:2200,distance:32});
- const inspection=pass('all six authored modules',s,tolerance);assert.equal(inspection.meshCount,610);assert.ok(inspection.hidden.length>=1);
+ const inspection=pass('all six authored modules',s,tolerance);assert.equal(inspection.meshCount,622);assert.ok(inspection.hidden.length>=1);
  const shell=createPlayerShell(layout);s.add(shell.shell,...[...shell.doorGroups.values()].map(g=>g.root));
  for(const progress of [0,.5,1]){for(const d of layout.doors)d.progress=progress;syncDoorVisuals(shell.doorGroups,layout.doors);const r=pass('actual moving door progress '+progress,s,tolerance);assert.ok(r.meshCount>inspection.meshCount);for(const d of layout.doors){const p=doorPose(d),leaf=shell.doorGroups.get(d.id).leaf,b=new Box3().setFromObject(leaf),size=b.getSize(new Vector3()),center=b.getCenter(new Vector3());assert.ok(center.distanceTo(new Vector3(p.x,p.y,p.z))<1e-6);assert.ok(Math.abs(size.y-p.height)<1e-6);assert.ok(Math.abs(size.x-(d.normal[0]?p.depth:p.width))<1e-6);assert.ok(Math.abs(size.z-(d.normal[0]?p.width:p.depth))<1e-6);if(progress===1){
   const pocket=leaf.parent.getObjectByName('pocket-panel-1'),leading=leaf.position.x-d.width/2,pocketStart=pocket.position.x-pocket.geometry.parameters.width/2;
