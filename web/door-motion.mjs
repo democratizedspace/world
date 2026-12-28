@@ -7,12 +7,14 @@ export function makeDoor(connection,frames){
  const clearWidth=connection.clearWidth;
  const bottom=Math.max(...frames.map(f=>f.floorY)),top=Math.min(...frames.filter(f=>Number.isFinite(f.headY)).map(f=>f.headY));
  if(![clearWidth,top,bottom].every(Number.isFinite)||!(clearWidth>0&&top>bottom+1.9))throw Error('Invalid authored doorway dimensions');
+ // Leave a 44 mm solid sliding nose in the aperture at full opening.
+ // The same pose drives collision; the authored central passage stays clear.
  const exterior=[connection.a,connection.b].includes('dock');
  const [nx,,nz]=connection.normal;
  if(Math.abs(nx)+Math.abs(nz)!==1||(![0,1,-1].includes(nx))||(![0,1,-1].includes(nz)))throw Error('Invalid cardinal portal normal');
  return {id:connection.id,a:connection.a,b:connection.b,exterior,position:[...connection.position],
    normal:[nx,nz],tangent:[nz,-nx],width:clearWidth-.012,height:top-bottom-.024,
-   bottom:bottom+.012,depth:doorThickness,travel:clearWidth+.035,progress:exterior?0:1,target:exterior?0:1,obstructed:false};
+   bottom:bottom+.012,depth:doorThickness,travel:clearWidth-.05,progress:exterior?0:1,target:exterior?0:1,obstructed:false};
 }
 export function doorPose(d,progress=d.progress){
  const slide=smooth(clamp(progress,0,1))*d.travel;

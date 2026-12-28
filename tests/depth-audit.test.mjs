@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {Scene,Group,Mesh,PlaneGeometry,BoxGeometry,MeshStandardMaterial,DoubleSide,Matrix4,InstancedMesh,PerspectiveCamera,Box3,Vector3,BufferGeometry,Float32BufferAttribute} from 'three';
+import {Scene,Group,Mesh,PlaneGeometry,BoxGeometry,MeshStandardMaterial,DoubleSide,Matrix4,InstancedMesh,PerspectiveCamera,Box3,Vector3,Raycaster,BufferGeometry,Float32BufferAttribute} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {overlappingSurfaces,assertNoDepthConflicts,depthTolerance,projectionDepthTolerance,minimumPlaneGap,minimumArea,extractVisibleSurfaces} from '../web/depth-audit.mjs';
 import {depthRange,inspectionNear,drySceneBox} from '../web/depth-camera.mjs';
 import {actualOceanDeform} from '../web/depth-diagnostics.mjs';
-import {createVisualOcean,sampleVisualHeight} from '../web/visual-ocean.mjs';
+import {createVisualOcean} from '../web/visual-ocean.mjs';
 import {createPlayerShell,syncDoorVisuals,exteriorMeshesFor,setPlayRevealVisibility} from '../web/explore-shell.mjs';
 import {doorPose} from '../web/door-motion.mjs';
 import {connectedLayout} from '../web/explore-layout.mjs';
@@ -90,7 +90,17 @@ test('actual authored six-module assembly, play infill and every visibility mode
  const tolerance=depthTolerance({near:.05,far:2200,distance:32});
  const inspection=pass('all six authored modules',s,tolerance);assert.equal(inspection.meshCount,610);assert.ok(inspection.hidden.length>=1);
  const shell=createPlayerShell(layout);s.add(shell.shell,...[...shell.doorGroups.values()].map(g=>g.root));
- for(const progress of [0,.5,1]){for(const d of layout.doors)d.progress=progress;syncDoorVisuals(shell.doorGroups,layout.doors);const r=pass('actual moving door progress '+progress,s,tolerance);assert.ok(r.meshCount>inspection.meshCount);for(const d of layout.doors){const p=doorPose(d),leaf=shell.doorGroups.get(d.id).leaf,b=new Box3().setFromObject(leaf),size=b.getSize(new Vector3()),center=b.getCenter(new Vector3());assert.ok(center.distanceTo(new Vector3(p.x,p.y,p.z))<1e-6);assert.ok(Math.abs(size.y-p.height)<1e-6);assert.ok(Math.abs(size.x-(d.normal[0]?p.depth:p.width))<1e-6);assert.ok(Math.abs(size.z-(d.normal[0]?p.width:p.depth))<1e-6)}}
+ for(const progress of [0,.5,1]){for(const d of layout.doors)d.progress=progress;syncDoorVisuals(shell.doorGroups,layout.doors);const r=pass('actual moving door progress '+progress,s,tolerance);assert.ok(r.meshCount>inspection.meshCount);for(const d of layout.doors){const p=doorPose(d),leaf=shell.doorGroups.get(d.id).leaf,b=new Box3().setFromObject(leaf),size=b.getSize(new Vector3()),center=b.getCenter(new Vector3());assert.ok(center.distanceTo(new Vector3(p.x,p.y,p.z))<1e-6);assert.ok(Math.abs(size.y-p.height)<1e-6);assert.ok(Math.abs(size.x-(d.normal[0]?p.depth:p.width))<1e-6);assert.ok(Math.abs(size.z-(d.normal[0]?p.width:p.depth))<1e-6);if(progress===1){
+  const pocket=leaf.parent.getObjectByName('pocket-panel-1'),leading=leaf.position.x-d.width/2,pocketStart=pocket.position.x-pocket.geometry.parameters.width/2;
+  assert.ok(pocketStart-leading>.10&&pocketStart-leading<.15,'physical leading leaf edge remains beyond pocket');
+  assert.ok(Math.abs(d.width/2-leading-.038)<1e-8,'open leaf leaves only a 44mm nose in the authored aperture');
+  const selected=leading+.015,target=new Vector3(d.position[0]+d.tangent[0]*selected,1.6,d.position[2]+d.tangent[1]*selected);
+  for(const side of [-1,1]){
+   const origin=new Vector3(d.position[0]+d.normal[0]*side,1.6,d.position[2]+d.normal[1]*side);
+   const hit=new Raycaster(origin,target.clone().sub(origin).normalize()).intersectObjects(s.children,true)[0];
+   assert.equal(hit?.object,leaf,d.id+' open solid leaf visibly raycast from '+side);
+  }
+ }}}
  const sea=createVisualOcean(layoutManifest,{roots:modelRoots});s.add(...sea.objects);
  for(const o of sea.objects)o.visible=true;
  pass('revealed first-person, actual calm ocean',s,tolerance,actualOceanDeform);
@@ -100,8 +110,16 @@ test('actual authored six-module assembly, play infill and every visibility mode
  // grid at 3.77s exposes a near-coplanar triangle against the garage underside.
  // The regression uses the actual geometry and the unchanged 0.25mm floor.
  const failingPhase=3.77;
+ // Historical 0.8.0 sine field, fixed as an independent regression fixture.
+ function legacyHeight(x,z,time){
+  const a=Math.sin(x*.119+z*.083+time*.27),b=Math.sin(x*(-.076)+z*.102+time*(-.19)),c=Math.sin(x*.156+z*(-.091)+time*.21);
+  const px=x+.84*a+.31*b,pz=z+.72*b+.25*c;
+  const h=(.93+.07*Math.sin(.17*x-.11*z+.25*time+.63*b))*(.4*Math.sin(.89*px+.56*pz-1.42*time+.72)+.25*Math.sin(.23*px-1.17*pz+1.03*time+2.17)+.21*Math.sin(-1.41*px+.79*pz-1.86*time+4.31)+.14*Math.sin(2.31*px+1.53*pz-2.35*time+1.37));
+  const {maxVisualAmplitude,nearSpan}=layoutManifest.ocean,t=Math.min(1,Math.max(0,(Math.hypot(x,z)-nearSpan*.32)/(nearSpan*.38)));
+  return maxVisualAmplitude*(1-t*t*(3-2*t))*h;
+ }
  const legacyOcean=overlappingSurfaces(s,{planeTolerance:minimumPlaneGap,deform:(mesh,v)=>{
-  if(mesh.name==='ocean-surface')v.y+=sampleVisualHeight(v.x,v.z,failingPhase,layoutManifest.ocean.maxVisualAmplitude,layoutManifest.ocean.nearSpan);
+  if(mesh.name==='ocean-surface')v.y+=legacyHeight(v.x,v.z,failingPhase);
   return v;
  }});
  const reproduced=legacyOcean.results.find(r=>r.a.includes('ocean-surface')&&r.b.includes('garage_visual_base'));

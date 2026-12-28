@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createVisualOcean,nearSegments,compactNearSegments,outerSegments,oceanCoordinates,oceanTriangleBudget,sampleVisualHeight,visualWaveTerms,foundationEnvelope,foundationResponse,foundationClearance} from '../web/visual-ocean.mjs';
+import {createVisualOcean,nearSegments,compactNearSegments,outerSegments,oceanCoordinates,oceanTriangleBudget,sampleVisualHeight,noiseOctaves,foundationEnvelope,foundationResponse,foundationClearance,waveField} from '../web/visual-ocean.mjs';
 const layout=JSON.parse(readFileSync('assets/manifests/homestead-layout.json'));
 const roots=await Promise.all([layout.starter,...layout.modules].map(async mod=>{
  const model=await new GLTFLoader().parseAsync(Uint8Array.from(readFileSync(mod.runtime)).buffer,'');
@@ -37,10 +37,11 @@ test('adaptive desktop and mobile grids use one shared, continuous, bounded inde
 });
 test('one shared world-space GPU/CPU field has bounded vertex motion, no square seam and exactly calm reduced surface',()=>{
  const {objects,material}=createVisualOcean(layout,{roots}),[o]=objects;const positions=o.geometry.attributes.position;
- assert.equal(visualWaveTerms.length,4);assert.ok(Math.abs(visualWaveTerms.reduce((sum,w)=>sum+w.weight,0)-1)<1e-9);assert.equal(new Set(visualWaveTerms.map(w=>w.time)).size,4);
- assert.match(material.fragmentShader,/float elevation=waveField\(wpos\.xz\)/);assert.match(material.vertexShader,/waterDamping=foundationResponse\(p\.xz\)/);assert.match(material.vertexShader,/p\.y\+=visualAmplitude\*base\*edgeFade\(p\.xz\)\*waterDamping/);assert.match(material.fragmentShader,/waveStrength=.*\*waterDamping/);
+ assert.equal(noiseOctaves.length,3);assert.ok(Math.abs(noiseOctaves.reduce((sum,w)=>sum+w.weight,0)-1)<1e-9);assert.equal(new Set(noiseOctaves.map(w=>w.seed)).size,3);
+ assert.match(material.fragmentShader,/float elevation=waveStrength>0\.0\?waveField\(wpos\.xz\):0\.0/);assert.match(material.vertexShader,/waterDamping=foundationResponse\(p\.xz\)/);assert.match(material.vertexShader,/p\.y\+=visualAmplitude\*base\*fade\*waterDamping/);assert.match(material.fragmentShader,/waveStrength=.*\*waterDamping/);
  assert.match(material.vertexShader,/smoothstep\(nearSpan\*\.32,nearSpan\*\.70,length\(p\)\)/);assert.doesNotMatch(material.vertexShader,/isNear/);
- for(const term of visualWaveTerms)assert.ok(material.vertexShader.includes(`time*(${term.time})`));
+ for(const term of noiseOctaves)assert.ok(material.vertexShader.includes(`time*vec2(${term.vx},${term.vz})`));
+ assert.match(material.fragmentShader,/cross\(dFdx\(surface\),dFdy\(surface\)\)/);assert.doesNotMatch(material.fragmentShader,/cross\(dFdx\(wpos\)/);
  let crest=-Infinity,trough=Infinity,changed=0,aroundDock=0;const amp=layout.ocean.maxVisualAmplitude,span=layout.ocean.nearSpan,envelope=material.userData.foundationEnvelope;
  for(let i=0;i<positions.count;i++){
   const x=positions.getX(i),z=positions.getZ(i),a=sampleVisualHeight(x,z,0,amp,span,envelope),b=sampleVisualHeight(x,z,1.4,amp,span,envelope);
@@ -86,5 +87,58 @@ test('every actual water triangle overlapping any transformed module footprint h
   assert.ok(foundationResponse(x+envelope.fade*.5,z,envelope)>r.scale);
   console.log('WORLD_WATER_CLEARANCE_ENVELOPE=PASS',compact?'mobile':'desktop',Object.fromEntries(counts));
   geometry.dispose();material.dispose();
+ }
+});
+
+// No sustained repeating swell bands, at any of 36 headings or six lags.
+test('advected noise does not phase-lock into repeating stripes across headings and times',()=>{
+ for(const time of [0,1.4,3.77]){
+  let maximum=0;
+  for(let heading=0;heading<36;heading++)for(const lag of [6,8,10,12,14,16]){
+   const theta=heading*Math.PI/18,dx=lag*Math.cos(theta),dz=lag*Math.sin(theta);
+   let ab=0,aa=0,bb=0;
+   for(let x=-24;x<24;x++)for(let z=-24;z<24;z++){
+    const a=waveField(x,z,time),b=waveField(x+dx,z+dz,time);ab+=a*b;aa+=a*a;bb+=b*b;
+   }
+   maximum=Math.max(maximum,Math.abs(ab/Math.sqrt(aa*bb)));
+  }
+  assert.ok(maximum<.25,'directional long-lag correlation: '+maximum);
+  console.log('WORLD_WATER_LONG_LAG_CORRELATION',time,maximum);
+ }
+ // First derivative is continuous through a known lattice boundary at x=z=t=0.
+ const h=1e-4;
+ for(const axis of [[1,0],[0,1]]){
+  const center=waveField(0,0,0),left=waveField(-h*axis[0],-h*axis[1],0),right=waveField(h*axis[0],h*axis[1],0);
+  assert.ok(Math.abs((center-left)/h-(right-center)/h)<.002);
+ }
+});
+
+
+// Broader coherent swells must occupy physical surface area, not merely
+// recolor or amplify uniform short-frequency crests. Retain the two smaller
+// scales, then measure actual height correlation at short and long distances.
+test('broad coherent swell patches coexist with metre and sub-metre ripples',()=>{
+ const scales=noiseOctaves.map(o=>[1/Math.hypot(o.xx,o.xz),1/Math.hypot(o.zx,o.zz)]);
+ assert.ok(scales[0].every(s=>s>=3.7&&s<=5));
+ assert.ok(scales[1].every(s=>s>=.9&&s<=1.1));
+ assert.ok(scales[2].every(s=>s>=.5&&s<=.7));
+ assert.ok(noiseOctaves[1].weight+noiseOctaves[2].weight>=.30);
+ for(const time of [0,1.4,3.77]){
+  const correlation=lag=>{
+   let mean=0;
+   for(let heading=0;heading<12;heading++){
+    const theta=heading*Math.PI/6,dx=lag*Math.cos(theta),dz=lag*Math.sin(theta);
+    let ab=0,aa=0,bb=0;
+    for(let x=-24;x<24;x+=.75)for(let z=-24;z<24;z+=.75){
+     const a=waveField(x,z,time),b=waveField(x+dx,z+dz,time);ab+=a*b;aa+=a*a;bb+=b*b;
+    }
+    mean+=ab/Math.sqrt(aa*bb)/12;
+   }
+   return mean;
+  };
+  const broad=correlation(2),far=correlation(6);
+  assert.ok(broad>.5&&broad<.75,'actual coherence across two metres: '+broad);
+  assert.ok(Math.abs(far)<.15,'no repeated six-metre band: '+far);
+  console.log('WORLD_WATER_SPATIAL_COHERENCE',time,broad,far);
  }
 });

@@ -12,6 +12,17 @@ async function until(page,key,index,min,max){
  await page.keyboard.down(key);try{await page.waitForFunction(()=>window.routeStopReached,{},{timeout:25000});}finally{await page.keyboard.up(key);await page.evaluate(()=>window.routeStopObserver?.disconnect());}
  const current=(await pose(page))[index];expect(current).toBeGreaterThanOrEqual(min);expect(current).toBeLessThanOrEqual(max);
 }
+// The animation frame may turn by up to .168 radians (100ms cap).
+// A narrower polling range can be skipped under software rendering. First
+// use keyboard within a safe .22 rad window, then use a real small drag to
+// align the traversal heading without accumulating lateral drift.
+async function turnTo(page,key,desired){
+ await until(page,key,3,desired-.11,desired+.11);
+ const yaw=(await pose(page))[3],dx=(yaw-desired)/.004;
+ const b=await page.locator('#viewport').boundingBox(),x=b.x+b.width*.5,y=b.y+b.height*.5;
+ await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y);await page.mouse.up();
+ expect(Math.abs((await pose(page))[3]-desired)).toBeLessThan(.008);
+}
 const doorState=async(id,page)=>JSON.parse(await page.locator('#status').getAttribute('data-doors')).find(d=>d.id===id);
 const expectDoor=async(page,id,value)=>expect.poll(async()=> (await doorState(id,page)).progress,{timeout:15000}).toBe(value);
 async function hold(page,key,ms){await page.keyboard.down(key);try{await page.waitForTimeout(ms)}finally{await page.keyboard.up(key)}}
@@ -35,7 +46,7 @@ test('homestead Play, all connected rooms, deliberate exterior doorway and pose-
  await until(page,'w',2,-10.7,-10.3);await expect(page.locator('#status')).toHaveAttribute('data-room','maintenance');
  await until(page,'s',2,-6.25,-5.98);await until(page,'d',0,11.4,11.8);await expect(page.locator('#status')).toHaveAttribute('data-room','garage');
  await hold(page,'d',1500);p=await pose(page);expect(p[0]).toBeLessThan(12.69);await expect(page.locator('#status')).toHaveAttribute('data-ocean','concealed');await expect(page.locator('#action')).toBeDisabled();
- await until(page,'ArrowRight',3,-1.63,-1.52);await expect(page.locator('#status')).toHaveAttribute('data-door-target',exteriorDoor);await expect(page.locator('#location')).toContainText('Open door [F]');
+ await turnTo(page,'ArrowRight',-Math.PI/2);await expect(page.locator('#status')).toHaveAttribute('data-door-target',exteriorDoor);await expect(page.locator('#location')).toContainText('Open door [F]');
  const keyChecks=await page.locator('#viewport').evaluate(el=>['KeyQ','KeyE'].map(code=>{const e=new KeyboardEvent('keydown',{code,bubbles:true,cancelable:true});el.dispatchEvent(e);return e.defaultPrevented}));expect(keyChecks).toEqual([false,false]);
  const modified=await page.locator('#viewport').evaluate(el=>{const e=new KeyboardEvent('keydown',{code:'KeyF',ctrlKey:true,bubbles:true,cancelable:true});el.dispatchEvent(e);return e.defaultPrevented});expect(modified).toBe(false);
  await expectDoor(page,exteriorDoor,0);await expect(page.locator('#status')).toHaveAttribute('data-ocean','concealed');
@@ -48,9 +59,16 @@ test('homestead Play, all connected rooms, deliberate exterior doorway and pose-
  if(process.env.WORLD_DOOR_CAPTURE_DIR)await page.screenshot({path:process.env.WORLD_DOOR_CAPTURE_DIR+'/garage-door-open.png'});
  await until(page,'w',0,14.1,14.6);await expect(page.locator('#status')).toHaveAttribute('data-room','dock');await expect(page.locator('#action')).toBeDisabled();
  if(process.env.WORLD_OCEAN_CAPTURE_DIR)await page.screenshot({path:process.env.WORLD_OCEAN_CAPTURE_DIR+'/adaptive-play-dock.png'});
- await until(page,'ArrowLeft',3,1.52,1.63);await expect(page.locator('#status')).toHaveAttribute('data-door-target',exteriorDoor);await expect(page.locator('#location')).toContainText('Close door [F]');
- await page.getByRole('button',{name:'Close door',exact:true}).click();await expectDoor(page,exteriorDoor,0);await hold(page,'w',1200);expect((await pose(page))[0]).toBeGreaterThan(12.69);
+ await turnTo(page,'ArrowLeft',Math.PI/2);await expect(page.locator('#status')).toHaveAttribute('data-door-target',exteriorDoor);await expect(page.locator('#location')).toContainText('Close door [F]');
+ if(process.env.WORLD_DOOR_CAPTURE_DIR)await page.screenshot({path:process.env.WORLD_DOOR_CAPTURE_DIR+'/dock-door-open.png'});
+ await page.keyboard.press('f');await expectDoor(page,exteriorDoor,0);
+ if(process.env.WORLD_DOOR_CAPTURE_DIR)await page.screenshot({path:process.env.WORLD_DOOR_CAPTURE_DIR+'/dock-door-closed.png'});
+ await hold(page,'w',1200);expect((await pose(page))[0]).toBeGreaterThan(12.69);
  await page.keyboard.press('f');await expectDoor(page,exteriorDoor,1);await until(page,'w',0,11.4,11.8);await expect(page.locator('#status')).toHaveAttribute('data-room','garage');
+ // Deliberately close and reopen again from interior, after exterior crossing.
+ await turnTo(page,'ArrowRight',-Math.PI/2);await expect(page.locator('#status')).toHaveAttribute('data-door-target',exteriorDoor);
+ await page.keyboard.press('f');await expectDoor(page,exteriorDoor,0);await hold(page,'w',700);expect((await pose(page))[0]).toBeLessThan(12.69);
+ await page.keyboard.press('f');await expectDoor(page,exteriorDoor,1);
  const bounds=await page.locator('#viewport').boundingBox();await page.mouse.move(bounds.x+bounds.width*.5,bounds.y+bounds.height*.5);await page.mouse.down();await page.mouse.move(bounds.x+bounds.width*.5+90,bounds.y+bounds.height*.5-20);await page.mouse.up();
  const before=await pose(page);expect(before[3]).not.toBe(0);expect(before[4]).not.toBe(0);
  await page.getByRole('button',{name:'God View'}).click();await expect(page.locator('#status')).toHaveAttribute('data-projection','orthographic');expect(await pose(page)).toEqual(before);

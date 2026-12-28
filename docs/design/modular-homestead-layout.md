@@ -63,8 +63,7 @@ The ocean is not baked into any modular asset. The visual wave amplitude near
 actual transformed module bounds is smoothly damped (conservative full-cell
 diagonal guard) so every overlapping interpolated triangle preserves at least
 20 mm clearance below the lowest authored underside at every phase. This is
-render-only clearance, not water clipping, a geometry exception, or buoyancy. Four nonparallel wave components include smaller wind chop,
-a bounded deterministic coherent domain warp and elevation/slope-based contrast. Calm mode
+render-only clearance, not water clipping, a geometry exception, or buoyancy. Three independently advected, rotated value-noise scales combine broad, spatially coherent swell patches (approximately 3.85–4.65 m lattice scale expressed through the coordinate transform), one-metre ripples, and shorter wind chop. Continuous field normals avoid exposing the regular triangle grid; the unchanged amplitude envelope and geometry budget bound every phase. Calm mode
 sets displacement and moving-crest shading to zero; the ocean level and all connected deck
 poses remain fixed. No buoyancy, hydraulic simulation, real marine
 design or gameplay movement is simulated. The view provides a static fallback
@@ -77,7 +76,7 @@ The Play prototype now keeps the interior overview independent of dock, external
 foundations and ocean disclosure: God View shows all five familiar interiors
 before disclosure, and deliberately opening the garage exterior door reveals the
 dock and ocean. Interacting with interior doors or switching cameras cannot reveal
-the surroundings. Technical Homestead inspection remains explicitly spoiler-bearing.
+the surroundings. A 44 mm sliding leaf nose remains visible in the open aperture; the same solid pose feeds swept collision and leaves the central passage clear. Technical Homestead inspection remains explicitly spoiler-bearing.
 Honor the [embeddable integration design](embeddable-world-integration.md) for scoped
 host-authorized projections. Cinematic playback remains post-MVP. No lore
 condition or camera control modifies quests, resources or state.

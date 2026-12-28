@@ -542,7 +542,7 @@
     {
       "id": "release-0.8.0",
       "version": "0.8.0",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "feature",
       "visibility": "visible",
       "title": "Explore connected rooms and discover the Pacific through interactive doors",
@@ -602,6 +602,45 @@
           "path": "docs/images/adaptive-mobile-dock-v0.8.0.png",
           "caption": "Actual compact portrait technical horizon, with reduced motion and the mobile indexed ocean profile.",
           "sha256": "5ea916fe167c81341031a27a452c33260214c3db86e9abeb56d4840962f205fb"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-28T01:42:41Z",
+      "pullRequest": 24,
+      "mergeCommit": "ce55b179a0ff02c297166ba6eb6d6b507bd5c55d"
+    },
+    {
+      "id": "release-0.8.1",
+      "version": "0.8.1",
+      "state": "unreleased",
+      "kind": "fix",
+      "visibility": "visible",
+      "title": "Irregular spatial ocean waves and visible open sliding doors",
+      "changes": [
+        "Replace repeated sine crests and triangle-plane shading with shared deterministic, rotated, advected multiscale value noise and continuous field normals; combine roughly 3.85\u20134.65 m broad coherent swell patches with metre and sub-metre wind chop, without increasing wave height or triangle count.",
+        "Keep a small solid sliding leaf nose visible at full opening, with matching moving collision pose and the central passage clear; both sides of the exterior doorway remain contextually operable.",
+        "Retain the five-room spoiler-safe God View, deliberate F-only garage reveal, one continuous adaptive indexed ocean, exact reduced-motion calm and at least 20 mm phase-independent clearance beneath the authored modules. Qualify directional nonperiodicity, spatial coherence, both-side door traversal and depth checks with real geometry/browser evidence."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/ocean-broad-swells-overview-v0.8.1.png",
+          "caption": "Actual v0.8.1 technical homestead overview: broader spatially coherent swells mixed with metre and sub-metre ripples; no repeated sine stripes or grid shading. This is a setting spoiler.",
+          "sha256": "a24bb17a3e1717eefdcc961492c8757122fbd2955cf0f19fa90c3e5ce78b1b11"
+        },
+        {
+          "path": "docs/images/ocean-broad-swells-horizon-v0.8.1.png",
+          "caption": "Actual v0.8.1 rotated technical dock horizon: broad local wave patches of different shapes and smaller wind chop. Same adaptive mesh and bounded amplitude as v0.8.0.",
+          "sha256": "7d264b0cdc9b88f8f72223dfb214fcd471133d7e4ad5683e60d06feeef2dc90e"
+        },
+        {
+          "path": "docs/images/dock-door-visible-open-v0.8.1.png",
+          "caption": "Actual dock-side view of the open garage portal with a visible solid sliding nose, contextual Close door [F] and a clear central passage.",
+          "sha256": "22b1e5e0d94f225af336728d32508e9e19f7d9f14b028f6835c1b98e03104f51"
+        },
+        {
+          "path": "docs/images/dock-door-visible-closed-v0.8.1.png",
+          "caption": "Actual same dock-side portal after F closes the leaf; the contextual Open door [F] remains accessible from this side.",
+          "sha256": "59cd4880ccdd8c6a85651282d71fac1876f69654be0c3983ac9987f8c5279519"
         }
       ],
       "noScreenshotReason": null,

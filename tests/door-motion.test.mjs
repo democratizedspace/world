@@ -14,6 +14,10 @@ test('one authored aperture determines exact moving leaf shape, open clearance a
  assert.ok(!doorBlocks(d,partial.x+d.depth/2+r+.001,partial.z,r));
  for(let i=0;i<20;i++)advanceDoor(d,.05,{x:-1,z:0},r);
  near(d.progress,1);assert.ok(!doorBlocks(d,0,0,r));
+ const open=doorPose(d),leading=open.slide-d.width/2;
+ near(d.width/2-leading,.038);
+ assert.ok(doorBlocks(d,0,-leading-r+.001,r),'solid exposed nose collides at matching edge');
+ assert.ok(!doorBlocks(d,0,-leading+r+.001,r),'clear central passage respects nose and player radius');
  toggleDoor(d);for(let i=0;i<20;i++)advanceDoor(d,.05,{x:-1,z:0},r);
  near(d.progress,0);assert.ok(doorBlocks(d,0,0,r));
 });
