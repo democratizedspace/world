@@ -1,20 +1,90 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createVisualOcean,nearSegments,sampleVisualHeight,visualWaveTerms} from '../web/visual-ocean.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createVisualOcean,nearSegments,compactNearSegments,outerSegments,oceanCoordinates,oceanTriangleBudget,sampleVisualHeight,visualWaveTerms,foundationEnvelope,foundationResponse,foundationClearance} from '../web/visual-ocean.mjs';
 const layout=JSON.parse(readFileSync('assets/manifests/homestead-layout.json'));
-test('actual tessellated visual wave geometry has changing bounded vertex heights and static calm surface',()=>{
- const {objects,nearMaterial,horizonMaterial}=createVisualOcean(layout),[o,ring]=objects;const positions=o.geometry.attributes.position;
- assert.equal(visualWaveTerms.length,4);assert.ok(Math.abs(visualWaveTerms.reduce((sum,w)=>sum+w.weight,0)-1)<1e-9);assert.equal(new Set(visualWaveTerms.map(w=>w.time)).size,4);assert.match(nearMaterial.fragmentShader,/float elevation=waveField\(wpos\.xz\)/);
- assert.equal(positions.count,(nearSegments+1)**2);assert.ok(nearSegments>=160);assert.equal(o.position.y,layout.ocean.waterY);assert.equal(ring.position.y,layout.ocean.waterY);
- assert.equal(nearMaterial.uniforms.isNear.value,1);assert.equal(horizonMaterial.uniforms.isNear.value,0);
- assert.match(nearMaterial.vertexShader,/p\.y\+=visualAmplitude\*base\*edgeFade\(p\.xz\)\*isNear/);
- for(const term of visualWaveTerms)assert.ok(nearMaterial.vertexShader.includes(`time*(${term.time})`));
- let crest=-Infinity,trough=Infinity,changed=0,aroundDock=0;const amp=layout.ocean.maxVisualAmplitude,span=layout.ocean.nearSpan;
- for(let i=0;i<positions.count;i++){
-  // Plane is rotated -90 degrees about X: its local y maps to -world z.
-  const x=positions.getX(i),z=-positions.getY(i),a=sampleVisualHeight(x,z,0,amp,span),b=sampleVisualHeight(x,z,1.4,amp,span);
-  assert.ok(Math.abs(a)<=amp+1e-9&&Math.abs(b)<=amp+1e-9);assert.equal(Math.abs(sampleVisualHeight(x,z,1.4,0,span)),0);
-  if(x>11&&x<23&&z>-12&&z<0){crest=Math.max(crest,a,b);trough=Math.min(trough,a,b);aroundDock++;if(Math.abs(a-b)>.08)changed++;}
+const roots=await Promise.all([layout.starter,...layout.modules].map(async mod=>{
+ const model=await new GLTFLoader().parseAsync(Uint8Array.from(readFileSync(mod.runtime)).buffer,'');
+ const root=model.scene;root.name=mod.id;root.position.fromArray(mod.origin);root.updateMatrixWorld(true);return root;
+}));
+test('adaptive desktop and mobile grids use one shared, continuous, bounded indexed surface to the horizon',()=>{
+ const {nearSpan,horizonSpan,waterY}=layout.ocean;
+ for(const compact of [false,true]){
+  const {objects,material,triangleCount,profile}=createVisualOcean(layout,{compact,roots}),[o]=objects,positions=o.geometry.attributes.position,indices=o.geometry.index;
+  const inner=compact?compactNearSegments:nearSegments,n=inner+2*outerSegments+1;
+  assert.equal(objects.length,1);assert.equal(profile,compact?'mobile':'desktop');assert.equal(o.name,'ocean-surface');assert.equal(o.position.y,waterY);assert.equal(positions.count,n*n);assert.equal(indices.count,triangleCount*3);
+  assert.equal(triangleCount,oceanTriangleBudget[profile]);assert.equal(triangleCount,compact?56448:86528);
+  const axis=oceanCoordinates(nearSpan,horizonSpan,inner);
+  assert.equal(axis.length,n);assert.equal(axis[0],-horizonSpan/2);assert.equal(axis.at(-1),horizonSpan/2);
+  assert.equal(axis[outerSegments],-nearSpan/2);assert.equal(axis[n-outerSegments-1],nearSpan/2);
+  let last=nearSpan/inner;
+  for(let i=n-outerSegments;i<n;i++){const step=axis[i]-axis[i-1];assert.ok(step>=last-1e-8);last=step;}
+  assert.ok(last>nearSpan/inner*10,'far cells are adaptively coarse, not unlimited tessellation');
+  for(let i=1;i<n;i++)assert.ok(axis[i]>axis[i-1]);
+  for(let z=0;z<n;z++)for(let x=0;x<n;x++){const i=z*n+x;assert.ok(Math.abs(positions.getX(i)-axis[x])<.0001);assert.ok(Math.abs(positions.getZ(i)-axis[z])<.0001);assert.equal(positions.getY(i),0);}
+  const edges=new Map(),push=(a,b)=>{const key=a<b?a+':'+b:b+':'+a;edges.set(key,(edges.get(key)||0)+1)};
+  for(let i=0;i<indices.count;i+=3){const [a,b,c]=[indices.getX(i),indices.getX(i+1),indices.getX(i+2)];assert.ok(a!==b&&b!==c&&c!==a&&a<n*n&&b<n*n&&c<n*n);
+   const dx1=positions.getX(b)-positions.getX(a),dz1=positions.getZ(b)-positions.getZ(a),dx2=positions.getX(c)-positions.getX(a),dz2=positions.getZ(c)-positions.getZ(a);assert.ok(dz1*dx2-dx1*dz2>0,'nondegenerate upward winding');
+   push(a,b);push(b,c);push(c,a);
+  }
+  let boundary=0;for(const [key,count] of edges){assert.ok(count===1||count===2);if(count===1){boundary++;const [a,b]=key.split(':').map(Number),ax=a%n,bx=b%n,az=Math.floor(a/n),bz=Math.floor(b/n);assert.ok((ax===bx&&(ax===0||ax===n-1))||(az===bz&&(az===0||az===n-1)),'unshared edge inside grid / T junction')}}
+  assert.equal(boundary,4*(n-1)); // every interior edge has exactly two incident triangles
+  o.geometry.dispose();material.dispose();
  }
- assert.ok(aroundDock>200&&changed/aroundDock>.35);assert.ok(crest>.18&&trough<-.18);assert.ok(layout.ocean.waterY+crest<-.65,'wave must stay below fixed deck');
- for(const x of [-span/2,span/2])assert.equal(Math.abs(sampleVisualHeight(x,0,1,amp,span)),0,'near/horizon seam remains flat');
- for(const mesh of objects){mesh.geometry.dispose();mesh.material.dispose()}
+ assert.throws(()=>oceanCoordinates(100,100,160),/dimensions/);assert.throws(()=>oceanCoordinates(100,1800,3),/dimensions/);assert.throws(()=>oceanCoordinates(100,110,160),/monotonic/);
+ const expanded=oceanCoordinates(100,1e10,160);assert.equal(expanded.at(-1),5e9);assert.ok(expanded.every((x,i)=>!i||x>expanded[i-1]));
+});
+test('one shared world-space GPU/CPU field has bounded vertex motion, no square seam and exactly calm reduced surface',()=>{
+ const {objects,material}=createVisualOcean(layout,{roots}),[o]=objects;const positions=o.geometry.attributes.position;
+ assert.equal(visualWaveTerms.length,4);assert.ok(Math.abs(visualWaveTerms.reduce((sum,w)=>sum+w.weight,0)-1)<1e-9);assert.equal(new Set(visualWaveTerms.map(w=>w.time)).size,4);
+ assert.match(material.fragmentShader,/float elevation=waveField\(wpos\.xz\)/);assert.match(material.vertexShader,/waterDamping=foundationResponse\(p\.xz\)/);assert.match(material.vertexShader,/p\.y\+=visualAmplitude\*base\*edgeFade\(p\.xz\)\*waterDamping/);assert.match(material.fragmentShader,/waveStrength=.*\*waterDamping/);
+ assert.match(material.vertexShader,/smoothstep\(nearSpan\*\.32,nearSpan\*\.70,length\(p\)\)/);assert.doesNotMatch(material.vertexShader,/isNear/);
+ for(const term of visualWaveTerms)assert.ok(material.vertexShader.includes(`time*(${term.time})`));
+ let crest=-Infinity,trough=Infinity,changed=0,aroundDock=0;const amp=layout.ocean.maxVisualAmplitude,span=layout.ocean.nearSpan,envelope=material.userData.foundationEnvelope;
+ for(let i=0;i<positions.count;i++){
+  const x=positions.getX(i),z=positions.getZ(i),a=sampleVisualHeight(x,z,0,amp,span,envelope),b=sampleVisualHeight(x,z,1.4,amp,span,envelope);
+  assert.ok(Math.abs(a)<=amp+1e-9&&Math.abs(b)<=amp+1e-9);assert.equal(Math.abs(sampleVisualHeight(x,z,1.4,0,span,envelope)),0);
+  if(x>11&&x<27&&z>-14&&z<1&&foundationResponse(x,z,envelope)===1){crest=Math.max(crest,a,b);trough=Math.min(trough,a,b);aroundDock++;if(Math.abs(a-b)>.08)changed++;}
+ }
+ assert.ok(aroundDock>200&&changed/aroundDock>.35);assert.ok(crest>.18&&trough<-.18,JSON.stringify({crest,trough,changed,aroundDock}));assert.ok(layout.ocean.waterY+crest<-.65,'wave must stay below fixed deck');
+ for(const x of [-span/2,span/2]){
+  const left=sampleVisualHeight(x-.00001,0,1,amp,span,envelope),right=sampleVisualHeight(x+.00001,0,1,amp,span,envelope);assert.ok(Math.abs(left-right)<.00002,'same field across old square boundary');
+  assert.notEqual(sampleVisualHeight(x,0,1,amp,span,envelope),0,'no flat former near-square seam');
+ }
+ for(const x of [-span*.70,span*.70,layout.ocean.horizonSpan/2])assert.equal(Math.abs(sampleVisualHeight(x,0,1,amp,span,envelope)),0,'smooth radial decay to stable horizon');
+ o.geometry.dispose();material.dispose();
+});
+
+test('every actual water triangle overlapping any transformed module footprint has a phase-independent underside clearance',()=>{
+ const {waterY,maxVisualAmplitude,nearSpan}=layout.ocean;
+ assert.throws(()=>foundationEnvelope(layout,[],nearSegments),/Six actual/);
+ const duplicate=[...roots.slice(0,-1),roots[0]];assert.throws(()=>foundationEnvelope(layout,duplicate,nearSegments),/Six actual/);
+ const low=roots[0].clone(true);low.position.y=-.05;assert.throws(()=>foundationEnvelope(layout,[low,...roots.slice(1)],nearSegments),/clearance envelope/);
+ const far=roots[0].clone(true);far.position.x=nearSpan;assert.throws(()=>foundationEnvelope(layout,[far,...roots.slice(1)],nearSegments),/clearance envelope/);
+ for(const compact of [false,true]){
+  const {objects,material}=createVisualOcean(layout,{compact,roots}),[mesh]=objects,{geometry}=mesh,envelope=material.userData.foundationEnvelope;
+  assert.equal(envelope.rects.length,6);assert.ok(envelope.rects.every(r=>Math.abs(r.minY+.81)<1e-5));
+  assert.deepEqual(material.uniforms.foundationScales.value,envelope.rects.map(r=>r.scale));
+  assert.deepEqual(material.uniforms.foundationRects.value.map(r=>r.toArray()),envelope.rects.map(r=>[r.minX,r.minZ,r.maxX,r.maxZ]));
+  assert.equal(material.uniforms.foundationGuard.value,envelope.guard);assert.equal(material.uniforms.foundationFade.value,envelope.fade);
+  const p=geometry.attributes.position,index=geometry.index,counts=new Map(envelope.rects.map(r=>[r.id,0]));
+  const bound=Array.from({length:p.count},(_,i)=>waterY+maxVisualAmplitude*foundationResponse(p.getX(i),p.getZ(i),envelope));
+  for(let i=0;i<index.count;i+=3){
+   const ids=[index.getX(i),index.getX(i+1),index.getX(i+2)],xs=ids.map(j=>p.getX(j)),zs=ids.map(j=>p.getZ(j));
+   // Conservative triangle AABB intersection covers every actual projected
+   // overlap. Linear GPU interpolation cannot exceed maximum vertex height.
+   for(const r of envelope.rects){
+    if(Math.max(...xs)<r.minX||Math.min(...xs)>r.maxX||Math.max(...zs)<r.minZ||Math.min(...zs)>r.maxZ)continue;
+    counts.set(r.id,counts.get(r.id)+1);
+    assert.ok(Math.max(...ids.map(j=>bound[j]))<=r.minY-foundationClearance+1e-8, r.id+' phase-independent clearance');
+   }
+  }
+  assert.ok([...counts.values()].every(n=>n>50));assert.equal(foundationResponse(40,0,envelope),1);
+  const r=envelope.rects[0],x=r.maxX+envelope.guard, z=(r.minZ+r.maxZ)/2;
+  assert.ok(Math.abs(foundationResponse(x,z,envelope)-r.scale)<1e-8);
+  assert.ok(foundationResponse(x+envelope.fade*.5,z,envelope)>r.scale);
+  console.log('WORLD_WATER_CLEARANCE_ENVELOPE=PASS',compact?'mobile':'desktop',Object.fromEntries(counts));
+  geometry.dispose();material.dispose();
+ }
 });

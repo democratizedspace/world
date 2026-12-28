@@ -11,7 +11,7 @@ async function check(page,label){
  return r;
 }
 async function move(page,key,index,min,max){
- await page.evaluate(({key,index,min,max})=>{window.depthStopObserver?.disconnect();window.depthStopReached=false;const status=document.querySelector('#status'),viewport=document.querySelector('#viewport');const observer=new MutationObserver(()=>{const value=Number(status.dataset.pose.split(',')[index]);if(value<min||value>max)return;observer.disconnect();viewport.dispatchEvent(new KeyboardEvent('keyup',{key,code:'Key'+key.toUpperCase(),bubbles:true}));window.depthStopReached=true;});observer.observe(status,{attributes:true,attributeFilter:['data-pose']});window.depthStopObserver=observer;},{key,index,min,max});
+ await page.evaluate(({key,index,min,max})=>{window.depthStopObserver?.disconnect();window.depthStopReached=false;const status=document.querySelector('#status'),viewport=document.querySelector('#viewport');const observer=new MutationObserver(()=>{const value=Number(status.dataset.pose.split(',')[index]);if(value<min||value>max)return;observer.disconnect();viewport.dispatchEvent(new KeyboardEvent('keyup',{key,code:key.startsWith('Arrow')?key:'Key'+key.toUpperCase(),bubbles:true}));window.depthStopReached=true;});observer.observe(status,{attributes:true,attributeFilter:['data-pose']});window.depthStopObserver=observer;},{key,index,min,max});
  await page.keyboard.down(key);try{await page.waitForFunction(()=>window.depthStopReached,{},{timeout:25000});}catch(error){throw Error('Route '+key+' expected '+min+'..'+max+' actual '+await status(page).getAttribute('data-pose'),{cause:error});}finally{await page.keyboard.up(key);await page.evaluate(()=>window.depthStopObserver?.disconnect());}
 }
 test('actual inspection cameras and all item views audit their composed visible scene',async({page})=>{
@@ -20,7 +20,7 @@ test('actual inspection cameras and all item views audit their composed visible 
  const initial=await canvas.screenshot();const orbit=await check(page,'starter-orbit');expect(orbit.meshCount).toBe(188);
  await page.getByRole('button',{name:'God View'}).click();await expect(status(page)).toHaveAttribute('data-projection','orthographic');await check(page,'starter-god');
  expect((await canvas.screenshot()).equals(initial)).toBe(false);
- await ready(page,'/homestead/?depthAudit=1');const overview=await check(page,'layout-overview');expect(overview.meshCount).toBe(612);
+ await ready(page,'/homestead/?depthAudit=1');const overview=await check(page,'layout-overview');expect(overview.meshCount).toBe(611);
  expect(overview.camera.near).toBeGreaterThan(.1);
  // Zoom away via real wheel input; adaptive clipping preserves close/dock views.
  const bounds=await canvas.boundingBox();await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);await page.mouse.wheel(0,260);
@@ -29,7 +29,7 @@ test('actual inspection cameras and all item views audit their composed visible 
  await ready(page,'/items?depthAudit=1');const options=await page.locator('#asset option').evaluateAll(items=>items.map(o=>o.value));expect(options).toHaveLength(9);
  for(const key of options){await page.locator('#asset').selectOption(key);await expect(status(page)).toHaveAttribute('data-state','ready',{timeout:20000});await expect(status(page)).toHaveAttribute('data-asset',key);await check(page,key);}
 });
-test('actual first-person traversal, oblique perturbation and room God View use the same geometry audit',async({page})=>{
+test('actual first-person traversal, oblique perturbation and all-interior God View use the same geometry audit',async({page})=>{
  test.setTimeout(240000);
  await ready(page,'/explore/?depthAudit=1');await page.locator('#viewport').focus();
  await check(page,'play-spawn');
@@ -46,11 +46,11 @@ test('actual first-person traversal, oblique perturbation and room God View use 
  await move(page,'a',0,-4.1,-3.7);await expect(status(page)).toHaveAttribute('data-room','garden');await check(page,'play-garden');
  await move(page,'d',0,1.55,1.90);await move(page,'w',2,-10.7,-10.3);await expect(status(page)).toHaveAttribute('data-room','maintenance');await check(page,'play-maintenance');
  await move(page,'s',2,-6.25,-5.98);await move(page,'d',0,11.4,11.8);await expect(status(page)).toHaveAttribute('data-room','garage');await check(page,'play-garage');
- await page.keyboard.press('v');await expect(status(page)).toHaveAttribute('data-projection','orthographic');const god=await check(page,'concealed-garage-god');expect(god.meshCount).toBeGreaterThan(0);expect(god.meshCount).toBeLessThan(188);
+ await page.keyboard.press('v');await expect(status(page)).toHaveAttribute('data-projection','orthographic');const god=await check(page,'concealed-garage-god');expect(god.meshCount).toBe(570);await expect(status(page)).toHaveAttribute('data-visible-modules','5');await expect(status(page)).toHaveAttribute('data-exterior-meshes','0');
  await page.keyboard.press('v');await expect(status(page)).toHaveAttribute('data-projection','perspective');
  // Do not fake the reveal. Approach the actual gate and interact.
- await page.keyboard.down('d');try{await expect(page.getByRole('button',{name:'Interact'})).toBeEnabled({timeout:15000});}finally{await page.keyboard.up('d');}
- await page.getByRole('button',{name:'Interact'}).click();await expect(status(page)).toHaveAttribute('data-ocean','revealed');
- await page.locator('#viewport').focus();await move(page,'d',0,14.1,14.6);await expect(status(page)).toHaveAttribute('data-room','dock');await check(page,'play-dock-revealed');
- await page.getByRole('button',{name:'God View'}).click();await expect(status(page)).toHaveAttribute('data-projection','orthographic');const revealed=await check(page,'revealed-god');expect(revealed.meshCount).toBe(612);
+ await move(page,'ArrowRight',3,-1.63,-1.52);await expect(page.getByRole('button',{name:'Open door',exact:true})).toBeEnabled();await check(page,'closed-garage-door');
+ await page.keyboard.press('f');await expect(status(page)).toHaveAttribute('data-ocean','revealed');
+ await page.locator('#viewport').focus();await move(page,'w',0,14.1,14.6);await expect(status(page)).toHaveAttribute('data-room','dock');await check(page,'play-dock-revealed');
+ await page.getByRole('button',{name:'God View'}).click();await expect(status(page)).toHaveAttribute('data-projection','orthographic');const revealed=await check(page,'revealed-god');expect(revealed.meshCount).toBe(641);
 });

@@ -18,6 +18,7 @@ const allowed = new Map([
   ['/web/explore.js','web/explore.js'],
   ['/web/explore-motion.mjs','web/explore-motion.mjs'],
   ['/web/explore-layout.mjs','web/explore-layout.mjs'],
+ ['/web/door-motion.mjs','web/door-motion.mjs'],
   ['/web/explore-shell.mjs','web/explore-shell.mjs'],
   ...['depth-audit','depth-camera','depth-diagnostics'].map(id=>['/web/'+id+'.mjs','web/'+id+'.mjs']),
   ['/assets/manifests/floating-homestead.json','assets/manifests/floating-homestead.json'],

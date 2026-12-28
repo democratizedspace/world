@@ -34,5 +34,21 @@ const h=JSON.parse(readFileSync('assets/manifests/homestead-layout.json'));const
 for(const mod of h.modules){const bytes=readFileSync(mod.runtime);const model=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');model.scene.position.fromArray(mod.origin);model.scene.updateMatrixWorld(true);loaded.set(mod.id,model)}
 const connected=await connectedLayout(h,m,g,loaded,radius);
 function reachable(layout){const seen=new Set(),rooms=new Set(),q=[[0,0]];while(q.length){const [i,j]=q.pop(),k=i+','+j;if(seen.has(k))continue;seen.add(k);const x=i*.15,z=1.25+j*.15;if(!clearAt(x,z,layout))continue;rooms.add(roomAt(layout,x,z));for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]])q.push([i+di,j+dj]);}return rooms}
-test('actual module origin and real collider graph allow all five interior rooms, dock only after deliberate opening',()=>{assert.equal(connected.connections.length,5);assert.ok(clearAt(0,1.25,connected));assert.deepEqual([...reachable(connected)].sort(),['bedroom','common','garage','garden','maintenance']);const open={...connected,door:{...connected.door,gateOpen:true}};assert.deepEqual([...reachable(open)].sort(),['bedroom','common','dock','garage','garden','maintenance']);assert.ok(!clearAt(20.03,-6.12,open));assert.ok(!clearAt(0,-16,open));});
+test('actual module origin and real collider graph allow all five interior rooms, dock only after deliberate opening',()=>{assert.equal(connected.connections.length,5);assert.equal(connected.doors.length,5);for(const d of connected.doors){const c=connected.connections.find(x=>x.id===d.id);near(d.width,c.clearWidth-.012);near(d.bottom,Math.max(...c.frames.map(f=>f.floorY))+.012);near(d.height,Math.min(...c.frames.filter(f=>Number.isFinite(f.headY)).map(f=>f.headY))-Math.max(...c.frames.map(f=>f.floorY))-.024);}assert.ok(clearAt(0,1.25,connected));assert.deepEqual([...reachable(connected)].sort(),['bedroom','common','garage','garden','maintenance']);const open={...connected,doors:connected.doors.map(d=>d.exterior?{...d,progress:1,target:1}:d)};assert.deepEqual([...reachable(open)].sort(),['bedroom','common','dock','garage','garden','maintenance']);assert.ok(!clearAt(20.03,-6.12,open));assert.ok(!clearAt(0,-16,open));});
 test('standard analog deadzone, direction and normalized diagonals',()=>{assert.deepEqual(analog(.1,.08),[0,0]);assert.deepEqual(analog(NaN,0),[0,0]);near(analog(1,0)[0],1);near(Math.hypot(...analog(1,1)),1);assert.ok(analog(-.5,.3)[0]<0&&analog(-.5,.3)[1]>0);});
+test('missing real portal threshold or required lintel fails closed rather than inventing door dimensions',async()=>{
+ const original=loaded.get('common');
+ for(const [name,message] of [['common_south_threshold',/Missing authored portal threshold/],['common_south_open_door_header',/Missing authored portal header/]]){
+  // Preserve actual geometry/dependency objects, change only the node name
+  // in an independent parser fixture. The source model is not mutated.
+  const parser={json:{...original.parser.json,nodes:original.parser.json.nodes.map(n=>n.name===name?{...n,name:'missing-'+name}:n)},
+   getDependency:original.parser.getDependency.bind(original.parser)};
+  const altered=new Map(loaded);altered.set('common',{...original,parser});
+  await assert.rejects(()=>connectedLayout(h,m,g,altered,radius),message);
+ }
+});
+test('invalid and neutral movement samples cannot bypass exact door collision or teleport the player',()=>{
+ const p=start();assert.throws(()=>step(p,{right:NaN,forward:0},.05,connected),/Invalid movement/);
+ assert.deepEqual(step(p,{right:0,forward:0},.05,connected),p);
+ assert.deepEqual(step(p,{right:1,forward:0},0,connected),p);
+});

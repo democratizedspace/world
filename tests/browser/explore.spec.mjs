@@ -8,29 +8,49 @@ async function until(page,key,index,min,max){
  // target via the same keyup handler in the page's event loop, rather than
  // overshooting a narrow doorway while DevTools waits on software WebGL.
  await page.evaluate(({key,index,min,max})=>{window.routeStopObserver?.disconnect();window.routeStopReached=false;const status=document.querySelector('#status'),viewport=document.querySelector('#viewport');
- const observer=new MutationObserver(()=>{const x=Number(status.dataset.pose.split(',')[index]);if(x<min||x>max)return;observer.disconnect();viewport.dispatchEvent(new KeyboardEvent('keyup',{key,code:'Key'+key.toUpperCase(),bubbles:true}));window.routeStopReached=true;});observer.observe(status,{attributes:true,attributeFilter:['data-pose']});window.routeStopObserver=observer;},{key,index,min,max});
+ const observer=new MutationObserver(()=>{const x=Number(status.dataset.pose.split(',')[index]);if(x<min||x>max)return;observer.disconnect();viewport.dispatchEvent(new KeyboardEvent('keyup',{key,code:key.startsWith('Arrow')?key:'Key'+key.toUpperCase(),bubbles:true}));window.routeStopReached=true;});observer.observe(status,{attributes:true,attributeFilter:['data-pose']});window.routeStopObserver=observer;},{key,index,min,max});
  await page.keyboard.down(key);try{await page.waitForFunction(()=>window.routeStopReached,{},{timeout:25000});}finally{await page.keyboard.up(key);await page.evaluate(()=>window.routeStopObserver?.disconnect());}
  const current=(await pose(page))[index];expect(current).toBeGreaterThanOrEqual(min);expect(current).toBeLessThanOrEqual(max);
 }
+const doorState=async(id,page)=>JSON.parse(await page.locator('#status').getAttribute('data-doors')).find(d=>d.id===id);
+const expectDoor=async(page,id,value)=>expect.poll(async()=> (await doorState(id,page)).progress,{timeout:15000}).toBe(value);
 async function hold(page,key,ms){await page.keyboard.down(key);try{await page.waitForTimeout(ms)}finally{await page.keyboard.up(key)}}
 test('homestead Play, all connected rooms, deliberate exterior doorway and pose-stable camera return',async({page})=>{
- test.setTimeout(300000);const loaded=[],errors=[];page.on('request',req=>loaded.push(new URL(req.url()).pathname));page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});await ready(page);
+ test.setTimeout(300000);await page.emulateMedia({reducedMotion:'no-preference'});const loaded=[],errors=[];page.on('request',req=>loaded.push(new URL(req.url()).pathname));page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});await ready(page);
  expect(await pose(page)).toEqual(spawn);expect(Number(await page.locator('#status').getAttribute('data-drawn-triangles'))).toBeGreaterThan(1000);
- expect(loaded.some(p=>p.includes('homestead-common'))).toBeTruthy();await expect(page.locator('#status')).toHaveAttribute('data-ocean','concealed');
+ expect(loaded.some(p=>p.includes('homestead-common'))).toBeTruthy();await expect(page.locator('#status')).toHaveAttribute('data-ocean','concealed');await expect(page.locator('#status')).toHaveAttribute('data-visible-water-triangles','0');await expect(page.locator('#status')).toHaveAttribute('data-ocean-profile','desktop');await expect(page.locator('#status')).toHaveAttribute('data-ocean-triangles','86528');
  await until(page,'w',2,-.12,.15);await until(page,'a',0,-1.62,-1.53);await hold(page,'a',800);let p=await pose(page);expect(p[0]).toBeGreaterThanOrEqual(-1.6151);expect(p[1]).toBeCloseTo(.125,4);
  await page.getByRole('button',{name:'Reset position'}).click();await page.locator('#viewport').focus();
  await until(page,'w',2,-.12,.15);await until(page,'d',0,1.56,1.645);await hold(page,'d',800);p=await pose(page);expect(p[0]).toBeLessThanOrEqual(1.6451);expect(p[1]).toBeCloseTo(.125,4);
  await page.getByRole('button',{name:'Reset position'}).click();await page.locator('#viewport').focus();
  // Clear the desk's expanded proxy through the center; strafe into the actual doorway.
  await until(page,'w',2,-2.20,-1.80);await until(page,'d',0,1.55,1.90);
+ const bedroomDoor='bedroom:rear-door~common:south',exteriorDoor='garage:east~dock:west';
+ await expect(page.locator('#status')).toHaveAttribute('data-door-target',bedroomDoor);await expect(page.locator('#location')).toContainText('Close door [F]');
+ await page.keyboard.press('f');await expectDoor(page,bedroomDoor,0);await hold(page,'w',900);expect((await pose(page))[2]).toBeGreaterThan(-3.06);
+ await expect(page.locator('#location')).toContainText('Open door [F]');await page.keyboard.press('f');await expectDoor(page,bedroomDoor,1);
  await until(page,'w',2,-6.25,-5.98);await expect(page.locator('#status')).toHaveAttribute('data-room','common');await expect(page.locator('#status')).toHaveAttribute('data-ocean','concealed');
  await until(page,'a',0,-4.1,-3.7);await expect(page.locator('#status')).toHaveAttribute('data-room','garden');
  await until(page,'d',0,1.55,1.90);await expect(page.locator('#status')).toHaveAttribute('data-room','common');
  await until(page,'w',2,-10.7,-10.3);await expect(page.locator('#status')).toHaveAttribute('data-room','maintenance');
  await until(page,'s',2,-6.25,-5.98);await until(page,'d',0,11.4,11.8);await expect(page.locator('#status')).toHaveAttribute('data-room','garage');
- await hold(page,'d',1500);p=await pose(page);expect(p[0]).toBeLessThan(12.69);await expect(page.locator('#status')).toHaveAttribute('data-ocean','concealed');await expect(page.locator('#location')).toContainText('exterior doorway');
- const concealedPose=await pose(page);await page.keyboard.press('v');await expect(page.locator('#status')).toHaveAttribute('data-projection','orthographic');await expect(page.locator('#status')).toHaveAttribute('data-ocean','concealed');await expect(page.locator('#status')).toHaveAttribute('data-visible-modules','1');expect(await pose(page)).toEqual(concealedPose);await page.keyboard.press('v');await expect(page.locator('#status')).toHaveAttribute('data-projection','perspective');
- await page.keyboard.press('e');await expect(page.locator('#status')).toHaveAttribute('data-ocean','revealed');await expect(page.locator('#status')).toHaveAttribute('data-visible-modules','6');await until(page,'d',0,14.1,14.6);await expect(page.locator('#status')).toHaveAttribute('data-room','dock');
+ await hold(page,'d',1500);p=await pose(page);expect(p[0]).toBeLessThan(12.69);await expect(page.locator('#status')).toHaveAttribute('data-ocean','concealed');await expect(page.locator('#action')).toBeDisabled();
+ await until(page,'ArrowRight',3,-1.63,-1.52);await expect(page.locator('#status')).toHaveAttribute('data-door-target',exteriorDoor);await expect(page.locator('#location')).toContainText('Open door [F]');
+ const keyChecks=await page.locator('#viewport').evaluate(el=>['KeyQ','KeyE'].map(code=>{const e=new KeyboardEvent('keydown',{code,bubbles:true,cancelable:true});el.dispatchEvent(e);return e.defaultPrevented}));expect(keyChecks).toEqual([false,false]);
+ const modified=await page.locator('#viewport').evaluate(el=>{const e=new KeyboardEvent('keydown',{code:'KeyF',ctrlKey:true,bubbles:true,cancelable:true});el.dispatchEvent(e);return e.defaultPrevented});expect(modified).toBe(false);
+ await expectDoor(page,exteriorDoor,0);await expect(page.locator('#status')).toHaveAttribute('data-ocean','concealed');
+ const concealedPose=await pose(page);await page.keyboard.press('v');await expect(page.locator('#status')).toHaveAttribute('data-projection','orthographic');await expect(page.locator('#status')).toHaveAttribute('data-ocean','concealed');await expect(page.locator('#status')).toHaveAttribute('data-visible-modules','5');await expect(page.locator('#status')).toHaveAttribute('data-visible-water-triangles','0');await expect(page.locator('#status')).toHaveAttribute('data-exterior-meshes','0');await expect(page.locator('#action')).toBeDisabled();expect(await pose(page)).toEqual(concealedPose);
+ if(process.env.WORLD_DOOR_CAPTURE_DIR)await page.screenshot({path:process.env.WORLD_DOOR_CAPTURE_DIR+'/interior-god.png'});
+ await page.keyboard.press('v');await expect(page.locator('#status')).toHaveAttribute('data-projection','perspective');
+ await until(page,'s',0,11.25,11.65);await expect(page.locator('#status')).toHaveAttribute('data-door-target',exteriorDoor);
+ if(process.env.WORLD_DOOR_CAPTURE_DIR)await page.screenshot({path:process.env.WORLD_DOOR_CAPTURE_DIR+'/garage-door-closed.png'});
+ await page.keyboard.press('f');await expect(page.locator('#status')).toHaveAttribute('data-ocean','revealed');await expect(page.locator('#status')).toHaveAttribute('data-visible-water-triangles','86528');await expect(page.locator('#status')).toHaveAttribute('data-waves','animated');await expectDoor(page,exteriorDoor,1);await expect(page.locator('#status')).toHaveAttribute('data-visible-modules','6');expect(Number(await page.locator('#status').getAttribute('data-exterior-meshes'))).toBeGreaterThan(0);
+ if(process.env.WORLD_DOOR_CAPTURE_DIR)await page.screenshot({path:process.env.WORLD_DOOR_CAPTURE_DIR+'/garage-door-open.png'});
+ await until(page,'w',0,14.1,14.6);await expect(page.locator('#status')).toHaveAttribute('data-room','dock');await expect(page.locator('#action')).toBeDisabled();
+ if(process.env.WORLD_OCEAN_CAPTURE_DIR)await page.screenshot({path:process.env.WORLD_OCEAN_CAPTURE_DIR+'/adaptive-play-dock.png'});
+ await until(page,'ArrowLeft',3,1.52,1.63);await expect(page.locator('#status')).toHaveAttribute('data-door-target',exteriorDoor);await expect(page.locator('#location')).toContainText('Close door [F]');
+ await page.getByRole('button',{name:'Close door',exact:true}).click();await expectDoor(page,exteriorDoor,0);await hold(page,'w',1200);expect((await pose(page))[0]).toBeGreaterThan(12.69);
+ await page.keyboard.press('f');await expectDoor(page,exteriorDoor,1);await until(page,'w',0,11.4,11.8);await expect(page.locator('#status')).toHaveAttribute('data-room','garage');
  const bounds=await page.locator('#viewport').boundingBox();await page.mouse.move(bounds.x+bounds.width*.5,bounds.y+bounds.height*.5);await page.mouse.down();await page.mouse.move(bounds.x+bounds.width*.5+90,bounds.y+bounds.height*.5-20);await page.mouse.up();
  const before=await pose(page);expect(before[3]).not.toBe(0);expect(before[4]).not.toBe(0);
  await page.getByRole('button',{name:'God View'}).click();await expect(page.locator('#status')).toHaveAttribute('data-projection','orthographic');expect(await pose(page)).toEqual(before);
@@ -77,7 +97,7 @@ test('restored pre-reveal visibility redraws the snapped camera without new inpu
  await page.evaluate(()=>setTestVisibility(false));
  // No pointer, keyboard, resize or camera button intervention after restore.
  await expect(status).toHaveAttribute('data-projection','orthographic');
- await expect(status).toHaveAttribute('data-visible-modules','1');await expect(status).toHaveAttribute('data-ocean','concealed');
+ await expect(status).toHaveAttribute('data-visible-modules','5');await expect(status).toHaveAttribute('data-exterior-meshes','0');await expect(status).toHaveAttribute('data-ocean','concealed');
  expect(await pose(page)).toEqual(before);expect((await canvas.screenshot()).equals(initial)).toBe(false);
  // Also restore an interrupted return to first person.
  await page.evaluate(()=>{document.querySelector('#first').click();setTestVisibility(true);});

@@ -18,6 +18,8 @@ test('real modular layout and dock horizon render; waves visibly move, calm and 
   await expect(status).toHaveAttribute('data-state','ready',{timeout:20000});
   await expect(status).toHaveAttribute('data-modules','6');await expect(status).toHaveAttribute('data-connections','5');
   await expect(status).toHaveAttribute('data-view','overview');
+  await expect(status).toHaveAttribute('data-ocean-profile','desktop');await expect(status).toHaveAttribute('data-ocean-triangles','86528');expect(Number(await status.getAttribute('data-drawn-triangles'))).toBeLessThanOrEqual(171000);
+  if(process.env.WORLD_OCEAN_CAPTURE_DIR)await page.screenshot({path:process.env.WORLD_OCEAN_CAPTURE_DIR+'/adaptive-overview.png'});
   expect(Number(await status.getAttribute('data-drawn-triangles'))).toBeGreaterThan(65000);
   await expect(status).toHaveAttribute('data-waves','animated');
   await page.getByRole('button',{name:'Waves'}).click();
@@ -35,6 +37,8 @@ test('real modular layout and dock horizon render; waves visibly move, calm and 
   const activeA=await page.locator('canvas').screenshot(),phase=Number(await status.getAttribute('data-wave-time'));
   await page.waitForFunction(t=>Number(document.querySelector('#status').dataset.waveTime)>t+.85,phase,{timeout:15000});
   const activeB=await page.locator('canvas').screenshot(),motion=await waterDifference(page,activeA,activeB),contrast=await waterDifference(page,dock,activeA);
+  console.log('OCEAN_PIXEL_MOTION',JSON.stringify({motion,contrast}));
+  if(process.env.WORLD_OCEAN_CAPTURE_DIR)await page.screenshot({path:process.env.WORLD_OCEAN_CAPTURE_DIR+'/adaptive-dock.png'});
   expect(motion.fraction).toBeGreaterThan(.08);expect(motion.mean).toBeGreaterThan(3);expect(contrast.fraction).toBeGreaterThan(.08);
   expect(errors).toEqual([]);
 });
@@ -43,9 +47,10 @@ test('mobile compact inspection honors reduced motion without horizontal overflo
   try{
     const page=await ctx.newPage();await page.goto('/homestead');
     const status=page.locator('#status');await expect(status).toHaveAttribute('data-state','ready',{timeout:20000});
-    await expect(status).toHaveAttribute('data-waves','static');await expect(page.getByRole('button',{name:'Waves'})).toBeDisabled();
+    await expect(status).toHaveAttribute('data-waves','static');await expect(status).toHaveAttribute('data-ocean-profile','mobile');await expect(status).toHaveAttribute('data-ocean-triangles','56448');expect(Number(await status.getAttribute('data-drawn-triangles'))).toBeLessThanOrEqual(141000);await expect(page.getByRole('button',{name:'Waves'})).toBeDisabled();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await page.getByRole('button',{name:'Dock horizon'}).tap();await expect(status).toHaveAttribute('data-view','horizon');
+    if(process.env.WORLD_OCEAN_CAPTURE_DIR)await page.screenshot({path:process.env.WORLD_OCEAN_CAPTURE_DIR+'/adaptive-mobile-dock.png'});
     await page.getByRole('button',{name:'Overview'}).tap();await expect(status).toHaveAttribute('data-view','overview');
   }finally{await ctx.close();}
 });

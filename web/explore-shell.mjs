@@ -3,6 +3,7 @@
 // Corridor extents meet room wall/ceiling spans at their shared boundary and the
 // side planes are recessed slightly behind authored jamb edges.
 import * as THREE from 'three';
+import {doorPose} from './door-motion.mjs';
 export const jambReveal=.012;
 const wallY=1.55,wallHeight=2.85,ceilingY=3;
 const offset=(room,side)=>room.id==='bedroom'&&side==='north'?.234:.04;
@@ -53,8 +54,63 @@ export function createPlayerShell(layout){
    plane(group,'ceiling',center,ceilingY,mid,2*half,hi-lo,'y');
   }
  }
- const door=new THREE.Group();door.name='exterior-door';const gateMaterial=new THREE.MeshStandardMaterial({color:0x5b8989,roughness:.57});
- const [doorX,,doorZ]=layout.door.position;
- const gate=new THREE.Mesh(new THREE.BoxGeometry(.12,2.85,2*(layout.door.width+.23+.08)),gateMaterial);gate.name='gate-panel';gate.position.set(doorX,wallY,doorZ);door.add(gate);
- return {shell,roomShells,corridorShells,shellMaterial,door,doorX,doorZ};
+ return {shell,roomShells,corridorShells,shellMaterial,doorGroups:createDoorVisuals(layout.doors)};
+}
+
+
+// One exact solid surface per face. The recessed-looking grip is a flush
+// color patch tessellated into the leaf itself, never a second overlay plane.
+function leafGeometry(d){
+ const positions=[],colors=[],base=new THREE.Color(0x4d7779),grip=new THREE.Color(0x233f43);
+ const w=d.width/2,h=d.height/2,t=d.depth/2,gx=-w+.18,gy=.13,gw=.0275;
+ const xxx=[-w,gx-gw,gx+gw,w],yyy=[-h,-gy,gy,h];
+ const quad=(a,b,c,e,color)=>{for(const point of [a,b,c,a,c,e]){positions.push(...point);colors.push(color.r,color.g,color.b)}};
+ for(const sign of [-1,1])for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+  const [x0,x1]=xxx.slice(i,i+2),[y0,y1]=yyy.slice(j,j+2),z=sign*t;
+  const q=[[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]];
+  if(sign<0)q.reverse();
+  quad(...q,i===1&&j===1?grip:base);
+ }
+ // Match edge subdivisions with the painted faces: closed opaque solid.
+ for(let j=0;j<3;j++){const [y0,y1]=yyy.slice(j,j+2);
+  quad([-w,y0,-t],[-w,y0,t],[-w,y1,t],[-w,y1,-t],base);
+  quad([ w,y0, t],[ w,y0,-t],[ w,y1,-t],[ w,y1,t],base);
+ }
+ for(let i=0;i<3;i++){const [x0,x1]=xxx.slice(i,i+2);
+  quad([x0,h,t],[x1,h,t],[x1,h,-t],[x0,h,-t],base);
+  quad([x0,-h,-t],[x1,-h,-t],[x1,-h,t],[x0,-h,t],base);
+ }
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();return geometry;
+}
+export function createDoorVisuals(doors){
+ const groups=new Map(),leafMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62}),
+  frameMaterial=new THREE.MeshStandardMaterial({color:0x233f43,roughness:.72});
+ const box=(group,name,x,y,z,w,h,d)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),frameMaterial);mesh.name=name;mesh.position.set(x,y,z);group.add(mesh)};
+ for(const d of doors){
+  const root=new THREE.Group(),leaf=new THREE.Mesh(leafGeometry(d),leafMaterial);
+  root.name='interactive-door:'+d.id;leaf.name='sliding-leaf';root.position.set(d.position[0],0,d.position[2]);
+  root.rotation.y=Math.atan2(-d.tangent[1],d.tangent[0]);root.add(leaf);
+  const p=doorPose(d),pocketWidth=d.travel+.045,pocketX=d.width/2+.045+pocketWidth/2,offset=d.depth/2+.032;
+  for(const sign of [-1,1])box(root,'pocket-panel-'+sign,pocketX,p.y,sign*offset,pocketWidth,d.height+.025,.025);
+  // Nonoverlapping ends and trim; no same-facing planar overlap at joints.
+  box(root,'pocket-end',pocketX+pocketWidth/2+.019,p.y,0,.036,d.height+.025,2*offset+.025);
+  box(root,'frame-jamb',-d.width/2-.038,p.y,0,.056,d.height,.18);
+  box(root,'frame-header',0,d.bottom+d.height+.036,0,d.width+.08,.048,.18);
+  groups.set(d.id,{root,leaf});
+ }
+ syncDoorVisuals(groups,doors);return groups;
+}
+export function syncDoorVisuals(groups,doors){
+ for(const d of doors){const {leaf}=groups.get(d.id),p=doorPose(d);leaf.position.set(p.slide,p.y,0)}
+}
+export function exteriorMeshesFor(geometry){
+ const exterior=[];
+ for(const [id,g] of geometry)if(id!=='dock')g.traverse(o=>{
+  const n=o.name.toLowerCase().replaceAll(' ','_');
+  if(o.isMesh&&(/^(?:buoyant_base_visual|perimeter_deck)$/.test(n)||/_(?:visual_base|perimeter_deck)$/.test(n)))exterior.push(o);
+ });return exterior;
+}
+export function setPlayRevealVisibility(geometry,exteriors,revealed){
+ for(const [id,g] of geometry)g.visible=revealed||id!=='dock';
+ for(const o of exteriors)o.visible=revealed;
 }
