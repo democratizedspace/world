@@ -173,3 +173,19 @@ modal neutralization and return to first person. Existing
 controller and actual Chromium touch tests to both views and preserve
 first-person regression cases. Physical controller acceptance remains
 version/device-specific; simulation tests are not hardware acceptance.
+
+### Phone viewport look and contextual prompt
+
+Physical mobile feedback on the owner-private v0.9.0 build is recorded in
+[the mobile Play incident](../../outages/2026-12-28-mobile-look-door-interaction.md).
+The proposed follow-up keeps the movement joystick unchanged, uses the bare
+viewport as a first-person touch look surface on compact/coarse displays,
+and makes the contextual door prompt an explicit, accessible button.
+`tests/browser/mobile-look.spec.mjs` exercises direct phone touch drag,
+tap/drag rejection on a nearby real door, preserved pose, and capture when
+a look gesture crosses the prompt. The existing simultaneous touch test
+exercises independent joystick and viewport look contacts, cancellation,
+God View movement and switching, and re-entry state. Desktop keyboard/mouse
+and standard gamepad behaviors remain separate regression gates.
+No physical iPhone acceptance is inferred from Chromium emulation; the
+owner must retest the original problem on the corrected private preview.

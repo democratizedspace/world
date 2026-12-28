@@ -55,12 +55,12 @@ test('preconnected standard gamepad discovery, concurrent stick input, focus neu
  await page.evaluate(()=>virtualPad.button(3,true));await expect(status(page)).toHaveAttribute('data-projection','perspective');expect(await pose(page)).toEqual(godMoved);await expect(status(page)).toHaveAttribute('data-god-marker','hidden');
  await page.evaluate(()=>virtualPad.button(3,false));
 });
-test('portrait real Chromium multitouch movement/look, independent pointer cancellation and exit/re-entry reset',async({browser})=>{
+test('portrait real Chromium simultaneous joystick and viewport drag, independent pointer cancellation and exit/re-entry reset',async({browser})=>{
  test.setTimeout(90000);const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'});const page=await context.newPage();try{
   await page.addInitScript(()=>{window.touchIds={};document.addEventListener('pointerdown',e=>{const pad=e.target.closest?.('.pad');if(pad)window.touchIds[pad.id]=e.pointerId},true)});
   await page.goto('/homestead/');await expect(status(page)).toHaveAttribute('data-state','ready',{timeout:20000});await page.locator('.world-mobile>summary').tap();await page.getByRole('link',{name:'Play',exact:true}).tap();await expect(status(page)).toHaveAttribute('data-state','ready',{timeout:20000});
-  const client=await context.newCDPSession(page);const move=page.locator('#move-pad'),turn=page.locator('#look-pad');await expect(move).toBeVisible();await expect(turn).toBeVisible();
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();const mb=await move.boundingBox(),tb=await turn.boundingBox(),x=mb.x+mb.width/2,y=mb.y+mb.height/2-29,tx=tb.x+tb.width/2,ty=tb.y+tb.height/2;
+  const client=await context.newCDPSession(page);const move=page.locator('#move-pad'),turn=page.locator('#look-pad'),viewport=page.locator('#viewport');await expect(move).toBeVisible();await expect(turn).toBeHidden();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();const mb=await move.boundingBox(),tb=await viewport.boundingBox(),x=mb.x+mb.width/2,y=mb.y+mb.height/2-29,tx=tb.x+tb.width*.70,ty=tb.y+tb.height*.30;
   const points=[{x,y,id:1},{x:tx,y:ty,id:2}],before=await pose(page);
   await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[points[0]]});await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});
   await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[points[0],{x:tx+25,y:ty-13,id:2}]});await waitChange(page,before);
@@ -76,7 +76,7 @@ test('portrait real Chromium multitouch movement/look, independent pointer cance
   await page.waitForFunction(before=>{const p=document.querySelector('#status').dataset.pose.split(',').map(Number);return Math.hypot(p[0]-before[0],p[2]-before[2])>.08},allPaused);
   await client.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});const godPaused=await pose(page);expect(godPaused.slice(3)).toEqual(allPaused.slice(3));await page.waitForTimeout(350);expect(await pose(page)).toEqual(godPaused);
   await expect(status(page)).toHaveAttribute('data-god-marker','visible');
-  await page.getByRole('button',{name:'First person'}).tap();await expect(status(page)).toHaveAttribute('data-projection','perspective');await expect(move).toBeVisible();expect(await pose(page)).toEqual(godPaused);await expect(turn).toBeVisible();
+  await page.getByRole('button',{name:'First person'}).tap();await expect(status(page)).toHaveAttribute('data-projection','perspective');await expect(move).toBeVisible();expect(await pose(page)).toEqual(godPaused);await expect(turn).toBeHidden();
   // Exit with both pointers active, then reenter. The new scene must start
   // neutral even though the test previously held both contacts.
   await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[points[0]]});await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});

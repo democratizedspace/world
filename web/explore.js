@@ -39,6 +39,7 @@ try{
  const firstRotation=new THREE.Quaternion(),godRotation=new THREE.Quaternion(),fp=new THREE.Vector3(),gp=new THREE.Vector3(),target=new THREE.Vector3();
  const keys=new Set(),moves=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
  let desired='first',blend=0,transition=null,frame=null,previous=null,pointer=null,lastW=0,lastH=0,windowActive=true,lockWanted=false,lockAttempt=0;
+ const compactTouchLook=matchMedia('(max-width: 700px), (pointer: coarse)');
  let room='bedroom',moveTouch=null,lookTouch=null,touchEnabled=matchMedia('(pointer: coarse)').matches,gamepadArmed=false,gamepadPresent=false,gamepadNeedsNeutral=false,lastPadButtons=[];
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let menuOpen=false,startHeld=false,startNeedsRelease=false,suppressUnlock=false,wasLocked=false,openedAt=0,pauseStart=0;
  // Route genuine game keys on the active Play page, not on a focus-trapped
@@ -64,7 +65,7 @@ try{
   targetDoor=desired==='god'?nearbyDoorTarget(layout.doors,origin,occluded):doorTarget(layout.doors,origin,direction,hit=>occluded(hit,direction));
   return targetDoor;
  }
- function syncTouch(){touchpads.classList.toggle('visible',touchEnabled);touchpads.hidden=menuOpen||!touchEnabled;document.querySelector('#look-pad').hidden=desired==='god';buttons.touch.setAttribute('aria-pressed',String(touchEnabled));buttons.touch.textContent=touchEnabled?'Touch controls: on':'Touch controls: off';}
+ function syncTouch(){touchpads.classList.toggle('visible',touchEnabled);touchpads.hidden=menuOpen||!touchEnabled;document.querySelector('#look-pad').hidden=desired==='god'||compactTouchLook.matches;viewport.classList.toggle('touch-look',touchEnabled&&desired==='first');buttons.touch.setAttribute('aria-pressed',String(touchEnabled));buttons.touch.textContent=touchEnabled?'Touch controls: on':'Touch controls: off';}
  function draw(){
   const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;if(w!==lastW||h!==lastH){renderer.setSize(w,h,false);lastW=w;lastH=h;}
   room=roomAt(layout,player.x,player.z)||room;const focus=layout.rooms.find(r=>r.id===room)||layout.rooms[0];
@@ -81,8 +82,8 @@ try{
   status.dataset.godMarker=marker.root.visible?'visible':'hidden';status.dataset.godMarkerPosition=marker.root.position.toArray().map(n=>n.toFixed(5)).join(',');
   status.dataset.pose=[player.x,player.y,player.z,player.yaw,player.pitch].map(x=>x.toFixed(5)).join(',');status.dataset.projection=blend===0?'perspective':blend===1?'orthographic':'transition';status.dataset.drawnTriangles=String(renderer.info.render.triangles);status.dataset.view=desired;status.dataset.room=room;status.dataset.ocean=sea.objects.some(o=>o.visible)?'revealed':'concealed';status.dataset.visibleWaterTriangles=String(sea.objects.some(o=>o.visible)?sea.triangleCount:0);status.dataset.waves=sea.material.uniforms.visualAmplitude.value>0?'animated':'static';status.dataset.visibleModules=String([...geometry.values()].filter(o=>o.visible).length);status.dataset.exteriorMeshes=String(exteriorMeshes.filter(o=>o.visible).length);status.dataset.mouse=document.pointerLockElement===viewport?'locked':'drag';status.dataset.gamepad=gamepadPresent?'connected':'disconnected';status.dataset.menu=menuOpen?'open':'closed';reticle.hidden=blend!==0||menuOpen;
   const aimed=lookedDoor(),action=aimed?(aimed.target===1?'Close door':'Open door'):null;
-  buttons.action.disabled=!aimed;buttons.action.textContent=action??'Interact';prompt.hidden=!aimed;prompt.textContent=aimed?action+' [F]':'';
-  const label=aimed?(action+' [F]'+(aimed.obstructed?' · Path obstructed':'')+' · '+focus.label):focus.label;
+  buttons.action.disabled=!aimed;buttons.action.textContent=action??'Interact';prompt.hidden=!aimed;prompt.disabled=!aimed;prompt.textContent=aimed?(touchEnabled?'Tap to '+action.toLowerCase():action+' [F]'):'';
+  const label=aimed?((touchEnabled?action:action+' [F]')+(aimed.obstructed?' · Path obstructed':'')+' · '+focus.label):focus.label;
   if(locationLabel.textContent!==label)locationLabel.textContent=label;
   status.dataset.doorTarget=aimed?.id??'';status.dataset.doors=JSON.stringify(layout.doors.map(({id,progress,target,obstructed})=>({id,progress,target,obstructed})));
  }
@@ -109,13 +110,13 @@ try{
   if((transition&&!menuOpen)||keys.size||moveTouch||gamepadPresent||waves||fps.active||(!menuOpen&&layout.doors.some(d=>d.progress!==d.target)))request();else previous=null;
  }
  function releaseCapture(element,id){if(id!==undefined&&element.hasPointerCapture(id))element.releasePointerCapture(id)}
- function clearInput(){keys.clear();const captured=pointer?.id,m=moveTouch?.id,l=lookTouch?.id;pointer=null;moveTouch=null;lookTouch=null;previous=null;gamepadArmed=false;if(gamepadPresent)gamepadNeedsNeutral=true;lastPadButtons=[];releaseCapture(viewport,captured);releaseCapture(document.querySelector('#move-pad'),m);releaseCapture(document.querySelector('#look-pad'),l);document.querySelector('.knob').style.transform='translate(-50%,-50%)';}
+ function clearInput(){keys.clear();const captured=pointer?.id,m=moveTouch?.id,l=lookTouch;pointer=null;moveTouch=null;lookTouch=null;previous=null;gamepadArmed=false;if(gamepadPresent)gamepadNeedsNeutral=true;lastPadButtons=[];releaseCapture(viewport,captured);releaseCapture(document.querySelector('#move-pad'),m);if(l)releaseCapture(l.element,l.id);document.querySelector('.knob').style.transform='translate(-50%,-50%)';}
  function exitLock(){lockWanted=false;lockAttempt++;if(document.pointerLockElement===viewport){suppressUnlock=true;document.exitPointerLock?.()}}
  const playMenu=document.querySelector('#play-menu'),fpsButton=document.querySelector('#fps'),fps=createPerformanceOverlay(viewport,fpsButton);
  fpsButton.onclick=()=>{fps.toggle(!menuOpen&&!document.hidden);request()};
  window.addEventListener('pagehide',()=>fps.suspend());
  window.addEventListener('pageshow',()=>{fps.sync(!menuOpen&&!document.hidden);request()});
- function openMenu(){if(menuOpen)return;resetBackdrop();menuOpen=true;fps.suspend();openedAt=pauseStart=performance.now();clearInput();exitLock();syncTouch();playMenu.showModal();document.querySelector('#play-return').focus({preventScroll:true});draw();request();}
+ function openMenu(){if(menuOpen)return;resetPromptGesture();resetBackdrop();menuOpen=true;fps.suspend();openedAt=pauseStart=performance.now();clearInput();exitLock();syncTouch();playMenu.showModal();document.querySelector('#play-return').focus({preventScroll:true});draw();request();}
  document.querySelector('#play-menu-btn').onclick=openMenu;document.querySelector('#play-return').onclick=()=>playMenu.close();
  // A native modal retargets backdrop events to the dialog itself. Require
  // both ends of a primary pointer gesture outside its actual rectangle.
@@ -130,28 +131,70 @@ try{
 
  playMenu.addEventListener('cancel',event=>{if(performance.now()-openedAt<180)event.preventDefault()});
  playMenu.addEventListener('close',()=>{resetBackdrop();if(transition)transition.start+=performance.now()-pauseStart;menuOpen=false;fps.sync(!document.hidden);clearInput();exitLock();syncTouch();viewport.focus({preventScroll:true});draw();request()});
- function toggle(mode){if(mode===desired)return;targetKey='';clearInput();exitLock();desired=mode;const to=mode==='god'?1:0;buttons.first.setAttribute('aria-pressed',String(mode==='first'));buttons.god.setAttribute('aria-pressed',String(mode==='god'));syncTouch();if(reduced.matches){blend=to;transition=null;draw()}else{transition={from:blend,to,start:performance.now()};request()}}
+ function toggle(mode){if(mode===desired)return;resetPromptGesture();targetKey='';clearInput();exitLock();desired=mode;const to=mode==='god'?1:0;buttons.first.setAttribute('aria-pressed',String(mode==='first'));buttons.god.setAttribute('aria-pressed',String(mode==='god'));syncTouch();if(reduced.matches){blend=to;transition=null;draw()}else{transition={from:blend,to,start:performance.now()};request()}}
  function interact(){const aimed=lookedDoor();if(aimed){toggleDoor(aimed);draw();request();}}
+ // A contextual button is an explicit tap, not a look gesture. Track both
+ // ends of that same pointer on the same physical target; drag, cancel or
+ // a changed door cannot accidentally open it. Native keyboard clicks work.
+ let promptPress=null,promptRelease=null,promptTouchUntil=0;
+ function resetPromptGesture(){promptPress=null;promptRelease=null;}
+ prompt.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')e.preventDefault();if(promptPress||e.button!==0||(!e.isPrimary&&e.pointerType!=='touch'))return;resetPromptGesture();promptTouchUntil=e.pointerType==='touch'?performance.now()+1000:0;const door=lookedDoor();if(door)promptPress={id:e.pointerId,x:e.clientX,y:e.clientY,door:door.id};});
+ prompt.addEventListener('pointermove',e=>{if(promptPress?.id===e.pointerId&&Math.hypot(e.clientX-promptPress.x,e.clientY-promptPress.y)>12)promptPress=null;});
+ prompt.addEventListener('pointerup',e=>{
+  const touch=e.pointerType==='touch';if(touch)promptTouchUntil=performance.now()+1000;
+  if(promptPress?.id!==e.pointerId)return;
+  const r=prompt.getBoundingClientRect(),pressedDoor=promptPress.door;
+  const valid=Math.hypot(e.clientX-promptPress.x,e.clientY-promptPress.y)<=12&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;promptPress=null;
+  if(!valid||lookedDoor()?.id!==pressedDoor)return;
+  // Some mobile browsers omit the compatibility click after a touch drag.
+  // The validated touch release is the interaction; a later click is not.
+  if(touch){e.preventDefault();resetPromptGesture();interact();viewport.focus({preventScroll:true});}
+  else promptRelease=pressedDoor;
+ });
+ for(const type of ['pointercancel','lostpointercapture','pointerleave'])prompt.addEventListener(type,e=>{if(promptPress?.id===e.pointerId){if(e.pointerType==='touch')promptTouchUntil=performance.now()+1000;resetPromptGesture();}});
+ prompt.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')promptTouchUntil=0;});
+ prompt.addEventListener('click',e=>{
+  // Native keyboard/assistive activation has detail zero; mouse requires
+  // the matching validated pointer release. Ignore touch-generated click
+  // even if an older browser exposes it only as a compatibility MouseEvent.
+  const touchClick=e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents;
+  const allowedTap=!touchClick&&(e.detail===0?performance.now()>=promptTouchUntil:promptRelease===lookedDoor()?.id);
+  resetPromptGesture();
+  if(!allowedTap||!lookedDoor()){
+   // A browser-generated compatibility click may focus the prompt *after*
+   // the valid touch release returned control to the viewport. Keep active
+   // Play focus, but do not move focus from any unrelated control.
+   if((touchClick||performance.now()<promptTouchUntil)&&!menuOpen&&document.activeElement===prompt)viewport.focus({preventScroll:true});
+   return;
+  }
+  interact();viewport.focus({preventScroll:true});
+ });
+ compactTouchLook.addEventListener('change',()=>{resetPromptGesture();clearInput();syncTouch();draw()});
  function requestLock(){if(menuOpen||desired!=='first'||transition||!windowActive||document.hidden||document.pointerLockElement===viewport||lockWanted)return;const attempt=++lockAttempt;lockWanted=true;const reject=()=>{if(lockAttempt===attempt)lockWanted=false};try{if(!viewport.requestPointerLock)return reject();const result=viewport.requestPointerLock();result?.catch?.(reject);}catch{reject()} }
- buttons.first.onclick=()=>{toggle('first');viewport.focus({preventScroll:true})};buttons.god.onclick=()=>{toggle('god');viewport.focus({preventScroll:true})};buttons.action.onclick=()=>{interact();viewport.focus({preventScroll:true})};buttons.lock.onclick=()=>{viewport.focus({preventScroll:true});if(document.pointerLockElement===viewport)exitLock();else requestLock()};buttons.touch.onclick=()=>{clearInput();touchEnabled=!touchEnabled;syncTouch();if(!menuOpen)viewport.focus({preventScroll:true})};
- document.querySelector('#reset').onclick=()=>{clearInput();exitLock();player=makePlayer(manifest.anchors.spawn);room='bedroom';revealed=false;seaTime=0;layout.doors.forEach(resetDoor);targetKey='';draw();viewport.focus({preventScroll:true})};
+ buttons.first.onclick=()=>{toggle('first');viewport.focus({preventScroll:true})};buttons.god.onclick=()=>{toggle('god');viewport.focus({preventScroll:true})};buttons.action.onclick=()=>{interact();viewport.focus({preventScroll:true})};buttons.lock.onclick=()=>{viewport.focus({preventScroll:true});if(document.pointerLockElement===viewport)exitLock();else requestLock()};buttons.touch.onclick=()=>{resetPromptGesture();clearInput();touchEnabled=!touchEnabled;syncTouch();if(!menuOpen)viewport.focus({preventScroll:true})};
+ document.querySelector('#reset').onclick=()=>{resetPromptGesture();clearInput();exitLock();player=makePlayer(manifest.anchors.spawn);room='bedroom';revealed=false;seaTime=0;layout.doors.forEach(resetDoor);targetKey='';draw();viewport.focus({preventScroll:true})};
  document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing){keys.clear();return}if(!allowed()||uiControl(e.target))return;if(e.code==='KeyM'&&!e.repeat){e.preventDefault();clearInput();exitLock();draw();return}if(e.code==='KeyV'&&!e.repeat){e.preventDefault();toggle(desired==='first'?'god':'first');return}if(e.code==='KeyF'&&!e.repeat&&!e.shiftKey){if(lookedDoor()){e.preventDefault();interact()}return}if(moves.has(e.code)&&!transition){e.preventDefault();if(e.repeat&&!keys.has(e.code))return;keys.add(e.code);request()}});
- document.addEventListener('keyup',e=>keys.delete(e.code));document.addEventListener('focusin',e=>{if(uiControl(e.target))clearInput()});viewport.addEventListener('blur',()=>{clearInput();exitLock()});window.addEventListener('blur',()=>{windowActive=false;startNeedsRelease=true;clearInput();exitLock()});window.addEventListener('focus',()=>{windowActive=true;clearInput();request()});
+ document.addEventListener('keyup',e=>keys.delete(e.code));document.addEventListener('focusin',e=>{if(uiControl(e.target))clearInput()});viewport.addEventListener('blur',()=>{clearInput();exitLock()});window.addEventListener('blur',()=>{resetPromptGesture();windowActive=false;startNeedsRelease=true;clearInput();exitLock()});window.addEventListener('focus',()=>{windowActive=true;clearInput();request()});
  document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.metaKey||e.ctrlKey||e.altKey||e.isComposing||editable(e.target))return;e.preventDefault();if(e.repeat)return;if(menuOpen){if(performance.now()-openedAt>=180)playMenu.close();}else openMenu();},true);
  document.addEventListener('pointerlockchange',()=>{clearInput();const locked=document.pointerLockElement===viewport;if(locked&&(!lockWanted||menuOpen||!windowActive||document.hidden||desired!=='first'||transition)){exitLock();return}if(!locked)lockWanted=false;const unrequested=wasLocked&&!locked&&!suppressUnlock;wasLocked=locked;suppressUnlock=false;buttons.lock.setAttribute('aria-pressed',String(locked));buttons.lock.textContent=locked?'Mouse: Captured · Release':'Mouse: Free · Lock';buttons.lock.setAttribute('aria-label',locked?'Release mouse':'Lock mouse');if(unrequested&&windowActive&&!document.hidden)openMenu();else draw()});
  document.addEventListener('pointerlockerror',()=>{lockWanted=false});
  document.addEventListener('mousemove',e=>{if(!menuOpen&&document.pointerLockElement===viewport&&desired==='first'&&!transition&&windowActive){player=look(player,e.movementX,e.movementY);draw()}});
- viewport.addEventListener('pointerdown',e=>{if(menuOpen||e.pointerType!=='mouse'||e.button!==0||desired!=='first'||transition||document.pointerLockElement===viewport||e.target.closest('.pad'))return;viewport.focus({preventScroll:true});viewport.setPointerCapture(e.pointerId);pointer={id:e.pointerId,x:e.clientX,y:e.clientY}});
- viewport.addEventListener('pointermove',e=>{if(pointer?.id!==e.pointerId||desired!=='first'||transition)return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};player=look(player,dx,dy);draw()});
- viewport.addEventListener('pointerup',e=>{if(pointer?.id!==e.pointerId)return;pointer=null;releaseCapture(viewport,e.pointerId)});for(const event of ['pointercancel','lostpointercapture'])viewport.addEventListener(event,e=>{if(pointer?.id===e.pointerId)pointer=null});
+ function touchLookStart(e,element){if(lookTouch||e.pointerType!=='touch'||menuOpen||desired!=='first'||transition||!touchEnabled)return; e.preventDefault();viewport.focus({preventScroll:true});element.setPointerCapture(e.pointerId);lookTouch={id:e.pointerId,x:e.clientX,y:e.clientY,element};}
+ function touchLookMove(e,element){if(lookTouch?.id!==e.pointerId||lookTouch.element!==element||menuOpen||desired!=='first'||transition)return;player=look(player,e.clientX-lookTouch.x,e.clientY-lookTouch.y);lookTouch={...lookTouch,x:e.clientX,y:e.clientY};draw();}
+ function touchLookEnd(e,element){if(lookTouch?.id===e.pointerId&&lookTouch.element===element){lookTouch=null;releaseCapture(element,e.pointerId);}}
+ viewport.addEventListener('pointerdown',e=>{if(menuOpen||desired!=='first'||transition||document.pointerLockElement===viewport||e.target.closest('.pad,button,a[href],input,select,textarea,[role="button"]'))return;
+  if(e.pointerType==='touch'){touchLookStart(e,viewport);return;}
+  if(e.pointerType!=='mouse'||e.button!==0)return;viewport.focus({preventScroll:true});viewport.setPointerCapture(e.pointerId);pointer={id:e.pointerId,x:e.clientX,y:e.clientY}});
+ viewport.addEventListener('pointermove',e=>{if(e.pointerType==='touch'){touchLookMove(e,viewport);return;}if(pointer?.id!==e.pointerId||desired!=='first'||transition)return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};player=look(player,dx,dy);draw()});
+ viewport.addEventListener('pointerup',e=>{touchLookEnd(e,viewport);if(pointer?.id!==e.pointerId)return;pointer=null;releaseCapture(viewport,e.pointerId)});for(const event of ['pointercancel','lostpointercapture'])viewport.addEventListener(event,e=>{touchLookEnd(e,viewport);if(pointer?.id===e.pointerId)pointer=null});
  const movePad=document.querySelector('#move-pad'),lookPad=document.querySelector('#look-pad'),knob=document.querySelector('.knob');
  function moveSample(e){const r=movePad.getBoundingClientRect(),x=(e.clientX-r.x-r.width/2)/(r.width*.38),y=(e.clientY-r.y-r.height/2)/(r.height*.38),n=Math.max(1,Math.hypot(x,y));moveTouch={id:e.pointerId,x:x/n,y:y/n};knob.style.transform=`translate(calc(-50% + ${moveTouch.x*r.width*.28}px),calc(-50% + ${moveTouch.y*r.height*.28}px))`;request()}
- for(const el of [movePad,lookPad]){el.addEventListener('pointerdown',e=>{if(menuOpen||transition||e.pointerType!=='touch'||(el===lookPad&&desired!=='first'))return;e.preventDefault();viewport.focus({preventScroll:true});if(el===movePad&&!moveTouch){el.setPointerCapture(e.pointerId);moveSample(e)}else if(el===lookPad&&!lookTouch){el.setPointerCapture(e.pointerId);lookTouch={id:e.pointerId,x:e.clientX,y:e.clientY}}});el.addEventListener('pointermove',e=>{if(el===movePad&&moveTouch?.id===e.pointerId)moveSample(e);else if(el===lookPad&&lookTouch?.id===e.pointerId){player=look(player,e.clientX-lookTouch.x,e.clientY-lookTouch.y);lookTouch={id:e.pointerId,x:e.clientX,y:e.clientY};draw()}});for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,e=>{if(moveTouch?.id===e.pointerId){moveTouch=null;knob.style.transform='translate(-50%,-50%)'}if(lookTouch?.id===e.pointerId)lookTouch=null})}
+ for(const el of [movePad,lookPad]){el.addEventListener('pointerdown',e=>{if(menuOpen||transition||e.pointerType!=='touch'||(el===lookPad&&desired!=='first'))return;e.preventDefault();viewport.focus({preventScroll:true});if(el===movePad&&!moveTouch){el.setPointerCapture(e.pointerId);moveSample(e)}else if(el===lookPad)touchLookStart(e,el)});el.addEventListener('pointermove',e=>{if(el===movePad&&moveTouch?.id===e.pointerId)moveSample(e);else if(el===lookPad)touchLookMove(e,el)});for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,e=>{if(moveTouch?.id===e.pointerId){moveTouch=null;knob.style.transform='translate(-50%,-50%)'}touchLookEnd(e,el)})}
  window.addEventListener('gamepadconnected',()=>{request()});window.addEventListener('gamepaddisconnected',()=>{startNeedsRelease=true;gamepadArmed=false;gamepadNeedsNeutral=true;lastPadButtons=[];request()});
  // Browsers may expose an already connected pad only after its first gesture.
  // A low-frequency discovery check wakes the controller without idle rendering.
  setInterval(()=>{if(windowActive&&!document.hidden&&(gamepadPresent||standardPad()))request()},220);
- document.addEventListener('visibilitychange',()=>{if(document.hidden){startNeedsRelease=true;fps.suspend()}else fps.sync(!menuOpen);clearInput();exitLock();if(frame!==null){cancelAnimationFrame(frame);frame=null}if(!document.hidden){if(transition){blend=transition.to;transition=null;draw();}request()}});
+ document.addEventListener('visibilitychange',()=>{resetPromptGesture();if(document.hidden){startNeedsRelease=true;fps.suspend()}else fps.sync(!menuOpen);clearInput();exitLock();if(frame!==null){cancelAnimationFrame(frame);frame=null}if(!document.hidden){if(transition){blend=transition.to;transition=null;draw();}request()}});
  reduced.addEventListener('change',()=>{if(reduced.matches&&transition){blend=transition.to;transition=null;}draw();request()});
  if(!viewport.requestPointerLock||matchMedia('(pointer: coarse)').matches)buttons.lock.hidden=true;fps.sync(!document.hidden);syncTouch();new ResizeObserver(draw).observe(viewport);draw();request();if(new URLSearchParams(location.search).has('depthAudit'))await (await import('./depth-diagnostics.mjs')).installDepthDiagnostics(scene,()=>blend===0?pcam:blend===1?ocam:camera,renderer);status.dataset.state='ready';status.textContent='Connected homestead locomotion prototype · interactive sliding doors';
 }catch(error){status.dataset.state='error';status.textContent='Homestead exploration unavailable';console.error(error);}

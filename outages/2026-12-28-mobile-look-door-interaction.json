@@ -1,0 +1,18 @@
+{
+  "id": "2026-12-28-mobile-look-door-interaction",
+  "date": "2026-12-28",
+  "severity": "minor",
+  "status": "Open",
+  "component": "World Play mobile/touch controls and contextual door interaction",
+  "impact": "A maintainer on a physical iPhone reported difficult look-pad use and unreliable door opening on the owner-private v0.9.0 preview. No production DSPACE impact or lower-level hardware failure was established.",
+  "rootCause": "Exact v0.9.0 source restricts touch look to the small dedicated pad and viewport drag to mouse. The contextual F-only prompt is a noninteractive aria-hidden span, so touch interaction requires the separate header button after gaze alignment. Source explains the usability gap; no device event trace was captured. A provisional Chromium reproduction separately observed a valid fresh touch pointerup after a prompt drag without a compatibility click; do not infer this event trace for the original iPhone. A later provisional run passed touch-release activation but showed an open garage door, revealed ocean, stationary player during keyboard traversal and focused prompt; preserve viewport focus after compatibility events.",
+  "resolution": "Candidate v0.10.1 qualified locally with 106/106 Node tests, the unchanged V8 baseline, 53/53 pinned Chromium tests and 5/5 focused touch/door tests. The original movement joystick remains unchanged; direct bare viewport look and same-target touch-release activation preserve focus, suppress duplicate compatibility clicks, reject drag/cancel, and retain native keyboard/mouse, F, gamepad, physical traversal and deliberate reveal. Owner merge, private publication and physical phone retest remain pending; incident stays Open.",
+  "references": [
+    "https://github.com/democratizedspace/world/pull/27",
+    "https://github.com/democratizedspace/world/commit/d4835e87623a6aed5fd162df910f645ea209e303",
+    "https://github.com/democratizedspace/world/blob/d4835e87623a6aed5fd162df910f645ea209e303/web/explore.js",
+    "https://github.com/democratizedspace/world/blob/d4835e87623a6aed5fd162df910f645ea209e303/web/explore.html",
+    "docs/qa/mvp-acceptance.md"
+  ],
+  "longForm": "outages/2026-12-28-mobile-look-door-interaction.md"
+}

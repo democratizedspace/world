@@ -730,7 +730,7 @@
     {
       "id": "release-0.10.0",
       "version": "0.10.0",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "feature",
       "visibility": "visible",
       "title": "Walk the homestead in God View",
@@ -774,6 +774,36 @@
           "path": "docs/images/god-marker-full-shell-v0.10.0.png",
           "caption": "Full shell still shows the nonphysical map marker through the roofs, preserving underlying collision and spoiler gate.",
           "sha256": "f4961b2943a68481629c05ddc91c4fb15990411d42576cf7559dcf98faa621ab"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-28T07:19:50Z",
+      "pullRequest": 28,
+      "mergeCommit": "4b3a51b2efaeebbe17d43256c8f13cae33704d67"
+    },
+    {
+      "id": "release-0.10.1",
+      "version": "0.10.1",
+      "state": "unreleased",
+      "kind": "fix",
+      "visibility": "visible",
+      "title": "Phone viewport look and directly tappable door controls",
+      "changes": [
+        "Preserve the existing movement joystick and allow first-person touch drag anywhere else in the compact viewport, with independent movement and look contacts. Hide the redundant small look pad on compact/coarse displays.",
+        "Make the contextual nearby door prompt directly tappable with an explicit touch label and accessible button. Valid same-target touch release activates exactly once even when the browser omits a compatibility click after a drag; reject drag, cancel and changed-target events.",
+        "Keep focus in the active Play viewport after a touch action, preserve native keyboard, mouse and standard gamepad controls, and retain existing God View locomotion, swept physical doors, collision and deliberate ocean reveal.",
+        "Record the physical phone usability incident and observed Chromium compatibility-event/focus evidence; physical-device retest remains open."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/mobile-tap-close-door-v0.10.1.png",
+          "caption": "Phone portrait Play view with the original movement joystick, bare viewport look surface and explicit directly tappable nearby door prompt.",
+          "sha256": "f6a6c648e3ef2d250c968df4d574fe11302d2526a0b8e8903a3337736db98a1d"
+        },
+        {
+          "path": "docs/images/mobile-tap-open-door-v0.10.1.png",
+          "caption": "Same physical bedroom aperture, closed by touch and offering Tap to open door; the exact same existing swept collider remains authoritative.",
+          "sha256": "286039e1537312ead27080dd698955921d605abd2e05f9eaffe1d06bb64b3091"
         }
       ],
       "noScreenshotReason": null,
