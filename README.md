@@ -131,7 +131,7 @@ module, quest workstation and character screenshots will be added as implemented
 
 From the technical homestead inspection (`/homestead/`), select **Play** to spawn in the
 starter bedroom (`/explore/`). Walk the connected authored rooms without a rendered avatar.
-WASD and free-cursor drag or keyboard look (explicit Lock mouse is optional), onscreen dual-touch pads, and standard gamepad
+WASD (hold either Shift key to sprint in either view) and free-cursor drag or keyboard look (explicit Lock mouse is optional), onscreen touch joystick/look and hold-to-sprint, and standard gamepad
 sticks are supported. Toggle orthographic God View with `V`, its button or gamepad Y/△;
 first-person return retains the logical player pose. Escape, gamepad Start/Menu, or the gear button opens the settings menu and releases mouse lock. Click or tap outside the settings dialog to resume without activating controls behind it. Resume preserves the pose and requires a fresh lock gesture. The default free-cursor drag mode supports mouse use without capturing the pointer. Recognized unmodified gameplay shortcuts work across the active Play page without focusing the canvas; interactive controls, text entry and native shortcuts retain their normal behavior. Press `M` in Play to release optional mouse lock without the pause overlay for screenshots; modifier shortcuts are left to the browser or OS. Use E,
 Interact or gamepad A/✕ at the garage exterior doorway for the deliberate dock reveal.

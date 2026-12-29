@@ -1,7 +1,7 @@
 import {doorBlocks} from './door-motion.mjs';
 // Pure, metre-scale logical player controller. No avatar or gameplay state.
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
-export const radius=.23,eyeHeight=1.62,speed=2.15;
+export const radius=.23,eyeHeight=1.62,speed=2.15,sprintMultiplier=1.7;
 export const makePlayer=anchor=>({x:anchor[0],y:anchor[1],z:anchor[2],yaw:0,pitch:0});
 export const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 export const viewMix=(from,to,progress)=>from+(to-from)*ease(progress);
@@ -15,12 +15,21 @@ export function clearAt(x,z,layout){
  const blockedGate=layout.doors?.some(door=>doorBlocks(door,x,z,radius));
  return inside&&!blockedGate&&!layout.blockers.some(b=>x>b.minX-radius&&x<b.maxX+radius&&z>b.minZ-radius&&z<b.maxZ+radius);
 }
+// Sprint belongs only to its explicitly held keyboard or touch movement.
+// Mixed movement sources retain walking speed; gamepad movement never sprints.
+export function movementInput(keys,god,shiftHeld,touchSprintHeld,touchX=0,touchY=0,padX=0,padY=0){
+ const keyboardRight=Number(keys.has('KeyD')||(god&&keys.has('ArrowRight')))-Number(keys.has('KeyA')||(god&&keys.has('ArrowLeft')));
+ const keyboardForward=Number(keys.has('KeyW')||(god&&keys.has('ArrowUp')))-Number(keys.has('KeyS')||(god&&keys.has('ArrowDown')));
+ const keyboardMoving=!!(keyboardRight||keyboardForward),touchMoving=!!(touchX||touchY);
+ const sprint=!!(!padX&&!padY&&((shiftHeld&&keyboardMoving&&!touchMoving)||(touchSprintHeld&&touchMoving&&!keyboardMoving)));
+ return {right:keyboardRight+touchX+padX,forward:keyboardForward-touchY-padY,sprint};
+}
 export function step(player,input,dt,layout,movementYaw=player.yaw){
  // Clamp suspended/background gaps and normalize diagonal motion.
  const seconds=clamp(dt,0,.1),length=Math.hypot(input.forward,input.right);
  if(!Number.isFinite(length)||!Number.isFinite(seconds)||!Number.isFinite(movementYaw))throw Error('Invalid movement sample');
  if(length===0||seconds===0)return {...player};
- const scale=speed*seconds/Math.max(1,length),c=Math.cos(movementYaw),s=Math.sin(movementYaw);
+ const scale=speed*(input.sprint===true?sprintMultiplier:1)*seconds/Math.max(1,length),c=Math.cos(movementYaw),s=Math.sin(movementYaw);
  const dx=(input.right*c-input.forward*s)*scale,dz=(-input.right*s-input.forward*c)*scale;
  // Axial sliding in small swept steps prevents crossing a narrow obstacle on
  // fast frames; this is a static room proxy controller, not a rigid-body solver.

@@ -1,0 +1,62 @@
+import {test,expect} from '@playwright/test';
+const status=page=>page.locator('#status');
+const pose=async page=>(await status(page).getAttribute('data-pose')).split(',').map(Number);
+const sprint=async(page,active)=>expect(status(page)).toHaveAttribute('data-sprint-input',active?'active':'inactive');
+async function moved(page,before){await page.waitForFunction(p=>{const a=document.querySelector('#status').dataset.pose.split(',').map(Number);return Math.hypot(a[0]-p[0],a[2]-p[2])>.06},before,{timeout:20000});}
+async function capture(page,name){if(process.env.WORLD_SPRINT_CAPTURE_DIR)await page.screenshot({path:process.env.WORLD_SPRINT_CAPTURE_DIR+'/'+name+'.png',timeout:60000});}
+async function ready(page){await page.goto('/explore/');await expect(status(page)).toHaveAttribute('data-state','ready',{timeout:20000});await page.locator('#viewport').focus();}
+async function center(locator){const b=await locator.boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2};}
+
+test('hold either Shift for keyboard sprint; release and first-person arrow look are independent',async({page})=>{
+ test.setTimeout(180000);await page.setViewportSize({width:820,height:620});await page.emulateMedia({reducedMotion:'reduce'});await ready(page);
+ const start=await pose(page);await page.keyboard.down('ShiftLeft');await sprint(page,false);await page.keyboard.down('w');await sprint(page,true);await moved(page,start);
+ await page.keyboard.down('ShiftRight');await page.keyboard.up('ShiftLeft');await sprint(page,true);await page.keyboard.up('ShiftRight');await sprint(page,false);await page.keyboard.up('w');
+ await page.getByRole('button',{name:'Reset position'}).click();await sprint(page,false);const reset=await pose(page);
+ await page.keyboard.down('ShiftLeft');await page.keyboard.down('ArrowRight');await page.waitForFunction(yaw=>Number(document.querySelector('#status').dataset.pose.split(',')[3])!==yaw,reset[3]);await sprint(page,false);expect((await pose(page)).slice(0,3)).toEqual(reset.slice(0,3));await page.keyboard.up('ArrowRight');await page.keyboard.up('ShiftLeft');
+ await page.getByRole('button',{name:'Open settings menu'}).click();await page.getByText('Controls',{exact:true}).click();await expect(page.getByText(/Hold either Shift key to sprint/)).toBeVisible();await capture(page,'keyboard-sprint-controls-v0.11.0');
+});
+
+test('God View keyboard sprint preserves heading; modal and focus loss require fresh Shift',async({page})=>{
+ test.setTimeout(180000);await page.setViewportSize({width:820,height:620});await page.emulateMedia({reducedMotion:'reduce'});await ready(page);
+ await page.keyboard.down('ShiftLeft');await page.keyboard.down('w');await sprint(page,true);await page.keyboard.press('Escape');await expect(status(page)).toHaveAttribute('data-menu','open');await sprint(page,false);await page.keyboard.up('w');
+ await page.getByRole('button',{name:'Resume play'}).click();await page.keyboard.down('w');await sprint(page,false);await page.keyboard.up('w');await page.keyboard.up('ShiftLeft');
+ await page.getByRole('button',{name:'Reset position'}).click();await page.keyboard.press('v');await expect(status(page)).toHaveAttribute('data-projection','orthographic');const before=await pose(page);
+ await page.keyboard.down('ShiftRight');await page.keyboard.down('ArrowUp');await sprint(page,true);await moved(page,before);expect((await pose(page)).slice(3)).toEqual(before.slice(3));await page.keyboard.up('ArrowUp');await page.keyboard.up('ShiftRight');await sprint(page,false);
+ await page.keyboard.down('ShiftLeft');await page.keyboard.down('d');await sprint(page,true);await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await sprint(page,false);await page.keyboard.up('d');await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.keyboard.down('d');await sprint(page,false);await page.keyboard.up('d');await page.keyboard.up('ShiftLeft');
+});
+
+test('phone non-latching Sprint hold, three independent move/look/sprint contacts and scoped long-press selection',async({browser})=>{
+ test.setTimeout(180000);const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'});try{
+  const page=await context.newPage();await page.addInitScript(()=>{window.sprintTestIds={};document.addEventListener('pointerdown',e=>{if(e.target.closest?.('#sprint-pad'))window.sprintTestIds.sprint=e.pointerId;else if(e.target.closest?.('#move-pad'))window.sprintTestIds.move=e.pointerId;else if(e.target.closest?.('#viewport'))window.sprintTestIds.look=e.pointerId},true)});await ready(page);
+  const button=page.locator('#sprint-pad'),move=page.locator('#move-pad'),vp=page.locator('#viewport'),client=await context.newCDPSession(page);await expect(button).toBeVisible();await expect(button).toHaveAccessibleName('Hold to sprint');await expect(button).toHaveAttribute('aria-pressed','false');
+  const bb=await button.boundingBox();expect(bb.width).toBeGreaterThanOrEqual(44);expect(bb.height).toBeGreaterThanOrEqual(44);const point={...await center(button),id:3};
+  const neutral=await pose(page);await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});await expect(button).toHaveAttribute('aria-pressed','true');await sprint(page,false);await page.waitForTimeout(750);expect(await pose(page)).toEqual(neutral);expect(await page.evaluate(()=>getSelection().toString())).toBe('');await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await expect(button).toHaveAttribute('aria-pressed','false');await sprint(page,false);
+  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});await expect(button).toHaveAttribute('aria-pressed','true');await sprint(page,false);
+  const idleCapture=await page.evaluate(()=>{const el=document.querySelector('#sprint-pad'),id=window.sprintTestIds.sprint,held=el.hasPointerCapture(id);el.releasePointerCapture(id);return [held,el.hasPointerCapture(id)]});expect(idleCapture).toEqual([true,false]);await expect(button).toHaveAttribute('aria-pressed','false');await sprint(page,false);await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});expect(await pose(page)).toEqual(neutral);
+  // Only actual HUD buttons/pads suppress selection/callout, not prose or native mouse menus.
+  const selection=await page.evaluate(()=>{const css=id=>getComputedStyle(document.querySelector(id)).userSelect;const touch=new PointerEvent('contextmenu',{pointerType:'touch',bubbles:true,cancelable:true}),mouse=new MouseEvent('contextmenu',{bubbles:true,cancelable:true});const el=document.querySelector('#sprint-pad');return {sprint:css('#sprint-pad'),door:css('#interaction-prompt'),menu:css('#play-menu-btn'),prose:css('#controls'),touch:el.dispatchEvent(touch),mouse:el.dispatchEvent(mouse)}});
+  expect(selection).toEqual({sprint:'none',door:'none',menu:'none',prose:'auto',touch:false,mouse:true});
+  const mb=await move.boundingBox(),vb=await vp.boundingBox(),mp={x:mb.x+mb.width/2,y:mb.y+mb.height/2-28,id:1},lp={x:vb.x+vb.width*.73,y:vb.y+vb.height*.29,id:2},sp={...await center(button),id:3};
+  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[mp]});await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[mp,lp]});await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[mp,lp,sp]});await expect(button).toHaveAttribute('aria-pressed','true');await sprint(page,true);await moved(page,neutral);const beforeLook=await pose(page);
+  const look2={...lp,x:lp.x+22,y:lp.y-11};await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[mp,look2,sp]});await page.waitForFunction(yaw=>Number(document.querySelector('#status').dataset.pose.split(',')[3])!==yaw,beforeLook[3]);await sprint(page,true);
+  expect(await page.evaluate(()=>{const ids=window.sprintTestIds;return document.querySelector('#move-pad').hasPointerCapture(ids.move)&&document.querySelector('#sprint-pad').hasPointerCapture(ids.sprint)&&document.querySelector('#viewport').hasPointerCapture(ids.look)})).toBe(true);await capture(page,'touch-hold-sprint-v0.11.0');
+  // Individual cancellation must release sprint only, leaving both real captures active.
+  await page.evaluate(()=>document.querySelector('#sprint-pad').dispatchEvent(new PointerEvent('pointercancel',{pointerId:window.sprintTestIds.sprint,pointerType:'touch',bubbles:true,cancelable:true})));await expect(button).toHaveAttribute('aria-pressed','false');await sprint(page,false);
+  expect(await page.evaluate(()=>{const ids=window.sprintTestIds;return document.querySelector('#move-pad').hasPointerCapture(ids.move)&&document.querySelector('#viewport').hasPointerCapture(ids.look)})).toBe(true);
+  const before2=await pose(page);await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[mp,{...look2,x:look2.x+18,y:look2.y-5},sp]});await page.waitForFunction(yaw=>Number(document.querySelector('#status').dataset.pose.split(',')[3])!==yaw,before2[3]);await sprint(page,false);
+  await client.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await expect(button).toHaveAttribute('aria-pressed','false');const stopped=await pose(page);await page.waitForTimeout(250);expect(await pose(page)).toEqual(stopped);
+ }finally{await context.close()}
+});
+
+test('God View touch sprint releases on capture loss, modal and window blur without latching',async({browser})=>{
+ test.setTimeout(180000);const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'});try{
+  const page=await context.newPage();await page.addInitScript(()=>{window.sprintTestIds={};document.addEventListener('pointerdown',e=>{if(e.target.closest?.('#sprint-pad'))window.sprintTestIds.sprint=e.pointerId},true)});await ready(page);
+  const button=page.locator('#sprint-pad'),move=page.locator('#move-pad'),client=await context.newCDPSession(page);
+  await page.getByRole('button',{name:'God View'}).tap();await expect(status(page)).toHaveAttribute('data-projection','orthographic',{timeout:20000});const godBefore=await pose(page),gp={...await center(move),id:4};gp.y-=28;const gs={...await center(button),id:5};
+  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[gp]});await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[gp,gs]});await sprint(page,true);await moved(page,godBefore);expect((await pose(page)).slice(3)).toEqual(godBefore.slice(3));await capture(page,'god-view-touch-sprint-v0.11.0');
+  // Actual release of capture (lostpointercapture) independently stops sprint.
+  const captured=await page.evaluate(()=>{const el=document.querySelector('#sprint-pad'),id=window.sprintTestIds.sprint,held=el.hasPointerCapture(id);el.releasePointerCapture(id);return [held,el.hasPointerCapture(id)]});expect(captured).toEqual([true,false]);await expect(button).toHaveAttribute('aria-pressed','false');await sprint(page,false);await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[gp,{...gs,y:gs.y-12}]});await sprint(page,false);await client.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[gp]});await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[gp,gs]});await sprint(page,true);await page.keyboard.press('Escape');await expect(status(page)).toHaveAttribute('data-menu','open');await sprint(page,false);await expect(button).toHaveAttribute('aria-pressed','false');await client.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await page.getByRole('button',{name:'Resume play'}).tap();await sprint(page,false);await expect(button).toHaveAttribute('aria-pressed','false');expect(await page.evaluate(()=>getSelection().toString())).toBe('');
+  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[gp]});await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[gp,gs]});await sprint(page,true);await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await sprint(page,false);await expect(button).toHaveAttribute('aria-pressed','false');await client.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await sprint(page,false);
+ }finally{await context.close()}
+});

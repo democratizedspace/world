@@ -784,7 +784,7 @@
     {
       "id": "release-0.10.1",
       "version": "0.10.1",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "fix",
       "visibility": "visible",
       "title": "Phone viewport look and directly tappable door controls",
@@ -804,6 +804,40 @@
           "path": "docs/images/mobile-tap-open-door-v0.10.1.png",
           "caption": "Same physical bedroom aperture, closed by touch and offering Tap to open door; the exact same existing swept collider remains authoritative.",
           "sha256": "286039e1537312ead27080dd698955921d605abd2e05f9eaffe1d06bb64b3091"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-29T04:20:26Z",
+      "pullRequest": 29,
+      "mergeCommit": "14d446c7a5e76dbedd20303f518aceff4468bd45"
+    },
+    {
+      "id": "release-0.11.0",
+      "version": "0.11.0",
+      "state": "unreleased",
+      "kind": "feature",
+      "visibility": "visible",
+      "title": "Keyboard and mobile hold-to-sprint",
+      "changes": [
+        "Hold either Shift key with keyboard movement or the independent mobile Sprint button with the joystick for 1.7× speed in first person and God View. Release, cancel, capture loss, focus and modal transitions restore walking; preserve normalized time-clamped collision and deliberate ocean reveal.",
+        "Mobile Sprint can coexist with movement and viewport look contacts; touch HUD buttons suppress text selection and touch callouts without affecting selectable descriptions, desktop access, or standard gamepad movement.",
+        "Fail closed when a held mobile sprint contact loses actual pointer capture, even if the browser omits the lostpointercapture notification; independent movement and look contacts remain intact."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/keyboard-sprint-controls-v0.11.0.png",
+          "caption": "Actual v0.11.0 desktop Play menu and Hold Shift to sprint HUD hint from the passing keyboard regression on the corrected candidate.",
+          "sha256": "82070deef937497b6a3315e4b914de7eea09baeec6edbd105355b7eb3777be4c"
+        },
+        {
+          "path": "docs/images/touch-hold-sprint-v0.11.0.png",
+          "caption": "Actual phone-emulated first-person Sprint button held alongside the movement joystick and independent look contact during the passing three-contact regression. Not physical-phone acceptance.",
+          "sha256": "7916bafedc2f3711fe8e46059589bcce1eaf31d84d6221fd77963757f02657be"
+        },
+        {
+          "path": "docs/images/god-view-touch-sprint-v0.11.0.png",
+          "caption": "Actual portrait Chromium God View during the passing hold-to-sprint movement and capture-loss regression. The Sprint control and joystick are active, the same player occupies the concealed interior layout, and no exterior spoiler is shown.",
+          "sha256": "a8dd94d786a70adb39e67aee9f50c3befd226e5a77792c8a1bf4375fe37b614c"
         }
       ],
       "noScreenshotReason": null,

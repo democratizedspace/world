@@ -65,3 +65,50 @@ test('God movement uses screen heading independent of preserved first-person yaw
  for(let i=0;i<15;i++){q=step(q,east,.1,opened,heading);assert.ok(clearAt(q.x,q.z,opened));}
  assert.equal(roomAt(opened,q.x,q.z),'dock');assert.throws(()=>step(p,east,.05,connected,NaN),/Invalid movement/);
 });
+
+import {movementInput,sprintMultiplier} from '../web/explore-motion.mjs';
+test('keyboard and touch sprint require their own active movement; gamepad and mixed sources stay walking',()=>{
+ const sample=(codes,god,shift,touchHeld,...axes)=>movementInput(new Set(codes),god,shift,touchHeld,...axes);
+ const neutral={right:0,forward:0,sprint:false};
+ assert.deepEqual(sample([],false,true,false),neutral);
+ assert.deepEqual(sample(['ArrowUp'],false,true,false),neutral);
+ assert.deepEqual(sample(['KeyW','KeyS'],false,true,false),neutral);
+ assert.deepEqual(sample(['KeyW','KeyD'],false,true,false),{right:1,forward:1,sprint:true});
+ assert.deepEqual(sample(['ArrowUp','ArrowLeft'],true,true,false),{right:-1,forward:1,sprint:true});
+ assert.deepEqual(sample(['KeyW'],false,false,false),{right:0,forward:1,sprint:false});
+ assert.deepEqual(sample(['KeyA','ArrowRight'],true,true,false),neutral);
+ assert.deepEqual(sample([],false,false,true,.6,-.4),{right:.6,forward:.4,sprint:true});
+ assert.deepEqual(sample([],true,false,true,-.6,.4),{right:-.6,forward:-.4,sprint:true});
+ assert.deepEqual(sample([],true,false,true),neutral);
+ assert.deepEqual(sample([],false,true,false,0,-.5),{right:0,forward:.5,sprint:false});
+ assert.deepEqual(sample([],false,true,true,0,0,0,-1),{right:0,forward:1,sprint:false});
+ for(const axes of [[.2,0,0,0],[0,.2,0,0],[0,0,.2,0],[0,0,0,.2]]){
+  assert.equal(sample(['KeyW'],false,true,true,...axes).sprint,false);
+ }
+ assert.equal(sample([],true,false,true,.6,0,0,-.3).sprint,false);
+ assert.equal(sample([],true,false,true,.6,0,-.6,0).sprint,false);
+});
+test('sprint scales normalized distance 1.7× with unchanged bounded timestep, yaw and neutral movement',()=>{
+ const p=start(),walked=step(p,{right:1,forward:0},.1,connected);
+ const sprinted=step(p,{right:1,forward:0,sprint:true},.1,connected);
+ near(sprinted.x-p.x,(walked.x-p.x)*sprintMultiplier);near(sprintMultiplier,1.7);
+ const diagonal=step(p,{right:1,forward:1,sprint:true},.1,connected);
+ near(Math.hypot(diagonal.x-p.x,diagonal.z-p.z),speed*sprintMultiplier*.1);
+ assert.deepEqual(step(p,{right:1,forward:0,sprint:true},30,connected),sprinted);
+ assert.deepEqual(step(p,{right:0,forward:0,sprint:true},.1,connected),p);
+ assert.deepEqual(step(p,{right:1,forward:0,sprint:'true'},.1,connected),walked);
+ const heading=Math.PI/4,rotated={...p,yaw:-.91,pitch:.47};
+ const god=step(rotated,{right:0,forward:1,sprint:true},.1,connected,heading);
+ near(god.x-p.x,-speed*sprintMultiplier*.1/Math.sqrt(2));near(god.z-p.z,-speed*sprintMultiplier*.1/Math.sqrt(2));
+ near(god.yaw,rotated.yaw);near(god.pitch,rotated.pitch);
+ const blocker=walk({...p,z:0},{right:-1,forward:0,sprint:true});assert.ok(blocker.x>l.blockers.find(b=>b.id==='bed').maxX);
+});
+test('sprint cannot tunnel through real closed dock door, open traversal still requires a physically opened gate',()=>{
+ const east={right:1,forward:-1,sprint:true},heading=Math.PI/4;let q={...start(),x:11.6,z:-6.12,yaw:-.91,pitch:.47};
+ for(let i=0;i<150;i++){q=step(q,east,100,connected,heading);assert.ok(clearAt(q.x,q.z,connected));}
+ assert.ok(q.x<12.69);assert.notEqual(roomAt(connected,q.x,q.z),'dock');
+ assert.equal(connected.doors.find(d=>d.exterior).progress,0);
+ const opened={...connected,doors:connected.doors.map(d=>d.exterior?{...d,progress:1,target:1}:d)};
+ for(let i=0;i<10;i++){q=step(q,east,.1,opened,heading);assert.ok(clearAt(q.x,q.z,opened));}
+ assert.equal(roomAt(opened,q.x,q.z),'dock');near(q.yaw,-.91);near(q.pitch,.47);
+});
