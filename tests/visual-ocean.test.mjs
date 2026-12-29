@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createVisualOcean,nearSegments,compactNearSegments,outerSegments,oceanCoordinates,oceanTriangleBudget,sampleVisualHeight,noiseOctaves,foundationEnvelope,foundationResponse,foundationClearance,waveField} from '../web/visual-ocean.mjs';
+import {createVisualOcean,nearSegments,compactNearSegments,outerSegments,oceanCoordinates,oceanTriangleBudget,sampleVisualHeight,noiseOctaves,foundationEnvelope,foundationResponse,foundationClearance,waveField,localPhaseSpeed} from '../web/visual-ocean.mjs';
 const layout=JSON.parse(readFileSync('assets/manifests/homestead-layout.json'));
 const roots=await Promise.all([layout.starter,...layout.modules].map(async mod=>{
  const model=await new GLTFLoader().parseAsync(Uint8Array.from(readFileSync(mod.runtime)).buffer,'');
@@ -11,7 +11,7 @@ const roots=await Promise.all([layout.starter,...layout.modules].map(async mod=>
 test('adaptive desktop and mobile grids use one shared, continuous, bounded indexed surface to the horizon',()=>{
  const {nearSpan,horizonSpan,waterY}=layout.ocean;
  for(const compact of [false,true]){
-  const {objects,material,triangleCount,profile}=createVisualOcean(layout,{compact,roots}),[o]=objects,positions=o.geometry.attributes.position,indices=o.geometry.index;
+  const {objects,material,foam,triangleCount,profile}=createVisualOcean(layout,{compact,roots}),[o]=objects,positions=o.geometry.attributes.position,indices=o.geometry.index;
   const inner=compact?compactNearSegments:nearSegments,n=inner+2*outerSegments+1;
   assert.equal(objects.length,1);assert.equal(profile,compact?'mobile':'desktop');assert.equal(o.name,'ocean-surface');assert.equal(o.position.y,waterY);assert.equal(positions.count,n*n);assert.equal(indices.count,triangleCount*3);
   assert.equal(triangleCount,oceanTriangleBudget[profile]);assert.equal(triangleCount,compact?56448:86528);
@@ -30,7 +30,7 @@ test('adaptive desktop and mobile grids use one shared, continuous, bounded inde
   }
   let boundary=0;for(const [key,count] of edges){assert.ok(count===1||count===2);if(count===1){boundary++;const [a,b]=key.split(':').map(Number),ax=a%n,bx=b%n,az=Math.floor(a/n),bz=Math.floor(b/n);assert.ok((ax===bx&&(ax===0||ax===n-1))||(az===bz&&(az===0||az===n-1)),'unshared edge inside grid / T junction')}}
   assert.equal(boundary,4*(n-1)); // every interior edge has exactly two incident triangles
-  o.geometry.dispose();material.dispose();
+  o.geometry.dispose();material.dispose();foam.dispose();
  }
  assert.throws(()=>oceanCoordinates(100,100,160),/dimensions/);assert.throws(()=>oceanCoordinates(100,1800,3),/dimensions/);assert.throws(()=>oceanCoordinates(100,110,160),/monotonic/);
  const expanded=oceanCoordinates(100,1e10,160);assert.equal(expanded.at(-1),5e9);assert.ok(expanded.every((x,i)=>!i||x>expanded[i-1]));
@@ -141,4 +141,40 @@ test('broad coherent swell patches coexist with metre and sub-metre ripples',()=
   assert.ok(Math.abs(far)<.15,'no repeated six-metre band: '+far);
   console.log('WORLD_WATER_SPATIAL_COHERENCE',time,broad,far);
  }
+});
+
+// Separate bands obey wavelength-dependent phase/group propagation, and a
+// band itself varies in speed across a travelling packet rather than a
+// uniform global time multiplier. Verify the shared CPU/GPU packet terms.
+test('dispersive bands have distinct directions and spatially varying bounded phase speeds',()=>{
+ const {foam,objects,material}=createVisualOcean(layout,{roots});
+ assert.equal(new Set(noiseOctaves.map(o=>o.wavelength)).size,3);
+ assert.equal(new Set(noiseOctaves.map(o=>o.phaseSpeed)).size,3);
+ for(const [i,o] of noiseOctaves.entries()){
+  assert.ok(Math.abs(Math.hypot(o.dx,o.dz)-1)<1e-12);
+  assert.ok(Math.abs(o.phaseSpeed-Math.sqrt(9.81*o.wavelength/(2*Math.PI)))<1e-12);
+  assert.equal(o.groupSpeed,o.phaseSpeed/2);
+  for(const other of noiseOctaves.slice(i+1))assert.ok(o.phaseSpeed>other.phaseSpeed&&Math.abs(o.dx*other.dx+o.dz*other.dz)<.93);
+  const warp=o.packetShift*o.packetK;assert.ok(warp>0&&warp<1,'nonfolding packet map');
+  const lower=o.phaseSpeed*(1+warp/2)/(1+warp),upper=o.phaseSpeed*(1-warp/2)/(1-warp);
+  let min=Infinity,max=-Infinity;
+  for(const t of [0,1.4,3.77])for(let x=-18;x<=18;x++)for(let z=-18;z<=18;z++){
+   const value=localPhaseSpeed(o,x,z,t);
+   assert.ok(value>=lower-1e-12&&value<=upper+1e-12);
+   min=Math.min(min,value);max=Math.max(max,value);
+  }
+  assert.ok(min<o.phaseSpeed*.90&&max>o.phaseSpeed*1.25&&min>0,JSON.stringify({wavelength:o.wavelength,min,max}));
+  // Track a constant actual advected coordinate numerically under spatial
+  // modulation; its speed is not merely the time derivative at a fixed point.
+  const coordinate=(x,z,t)=>x*o.dx+z*o.dz-o.phaseSpeed*t-o.packetShift*Math.sin(o.gx*x+o.gz*z+o.gt*t+o.offset);
+  for(const [x,z,t] of [[0,0,0],[4,-3,1.4],[-7,9,3.77]]){
+   const dt=1e-5,target=coordinate(x,z,t);let lo=0,hi=upper*dt*1.01;
+   for(let j=0;j<40;j++){const m=(lo+hi)/2;if(coordinate(x+o.dx*m,z+o.dz*m,t+dt)>target)hi=m;else lo=m;}
+   assert.ok(Math.abs((lo+hi)/2/dt-localPhaseSpeed(o,x,z,t))<1e-3,'tracked crest coordinate derivative');
+  }
+  assert.ok(material.vertexShader.includes(`vec2(${o.px},${o.pz})*sin(dot(p,vec2(${o.gx},${o.gz}))+time*(${o.gt})+${o.offset})`));
+  assert.ok(material.fragmentShader.includes(`vec2(${o.px},${o.pz})*sin(dot(p,vec2(${o.gx},${o.gz}))+time*(${o.gt})+${o.offset})`));
+  console.log('WORLD_WAVE_PACKET_SPEED',o.wavelength,o.phaseSpeed,o.groupSpeed,min,max);
+ }
+ objects[0].geometry.dispose();material.dispose();foam.dispose();
 });

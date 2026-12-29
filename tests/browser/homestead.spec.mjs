@@ -22,8 +22,13 @@ test('real modular layout and dock horizon render; waves visibly move, calm and 
   if(process.env.WORLD_OCEAN_CAPTURE_DIR)await page.screenshot({path:process.env.WORLD_OCEAN_CAPTURE_DIR+'/adaptive-overview.png'});
   expect(Number(await status.getAttribute('data-drawn-triangles'))).toBeGreaterThan(65000);
   await expect(status).toHaveAttribute('data-waves','animated');
+  await expect(status).toHaveAttribute('data-foam-cap','168');
+  await expect.poll(async()=>Number(await status.getAttribute('data-drawn-foam-points')),{timeout:20000}).toBeGreaterThan(0);
+  expect(Number(await status.getAttribute('data-drawn-foam-points'))).toBeLessThanOrEqual(168);
+  expect(Number(await status.getAttribute('data-foam-emitters'))).toBeGreaterThan(0);
   await page.getByRole('button',{name:'Waves'}).click();
   await expect(status).toHaveAttribute('data-waves','static');
+  await expect(status).toHaveAttribute('data-foam-particles','0');await expect(status).toHaveAttribute('data-drawn-foam-points','0');
   const time=await status.getAttribute('data-wave-time');
   await page.waitForTimeout(200);
   expect(await status.getAttribute('data-wave-time')).toBe(time);
@@ -47,10 +52,33 @@ test('mobile compact inspection honors reduced motion without horizontal overflo
   try{
     const page=await ctx.newPage();await page.goto('/homestead');
     const status=page.locator('#status');await expect(status).toHaveAttribute('data-state','ready',{timeout:20000});
-    await expect(status).toHaveAttribute('data-waves','static');await expect(status).toHaveAttribute('data-ocean-profile','mobile');await expect(status).toHaveAttribute('data-ocean-triangles','56448');expect(Number(await status.getAttribute('data-drawn-triangles'))).toBeLessThanOrEqual(141000);await expect(page.getByRole('button',{name:'Waves'})).toBeDisabled();
+    await expect(status).toHaveAttribute('data-waves','static');await expect(status).toHaveAttribute('data-ocean-profile','mobile');await expect(status).toHaveAttribute('data-foam-cap','84');await expect(status).toHaveAttribute('data-foam-particles','0');await expect(status).toHaveAttribute('data-drawn-foam-points','0');await expect(status).toHaveAttribute('data-ocean-triangles','56448');expect(Number(await status.getAttribute('data-drawn-triangles'))).toBeLessThanOrEqual(141000);await expect(page.getByRole('button',{name:'Waves'})).toBeDisabled();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await page.getByRole('button',{name:'Dock horizon'}).tap();await expect(status).toHaveAttribute('data-view','horizon');
     if(process.env.WORLD_OCEAN_CAPTURE_DIR)await page.screenshot({path:process.env.WORLD_OCEAN_CAPTURE_DIR+'/adaptive-mobile-dock.png'});
     await page.getByRole('button',{name:'Overview'}).tap();await expect(status).toHaveAttribute('data-view','overview');
   }finally{await ctx.close();}
+});
+
+test('active compact crest foam is localized and bounded, stops in reduced motion, with original water/triangle caps',async({browser})=>{
+ test.setTimeout(120000);const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'no-preference'});
+ try{
+  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  await page.goto('/homestead');const status=page.locator('#status');await expect(status).toHaveAttribute('data-state','ready',{timeout:20000});
+  await expect(status).toHaveAttribute('data-ocean-profile','mobile');await expect(status).toHaveAttribute('data-ocean-triangles','56448');await expect(status).toHaveAttribute('data-foam-cap','84');
+  await page.getByRole('button',{name:'Dock horizon'}).tap();await expect(status).toHaveAttribute('data-view','horizon');
+  await expect.poll(async()=>Number(await status.getAttribute('data-drawn-foam-points')),{timeout:20000}).toBeGreaterThan(0);
+  const first=await status.evaluate(el=>({particles:Number(el.dataset.foamParticles),drawn:Number(el.dataset.drawnFoamPoints),emitters:Number(el.dataset.foamEmitters),triangles:Number(el.dataset.drawnTriangles),time:Number(el.dataset.waveTime)}));
+  expect(first.particles).toBe(first.drawn);expect(first.drawn).toBeLessThanOrEqual(84);expect(first.emitters).toBeGreaterThan(0);expect(first.emitters).toBeLessThanOrEqual(first.particles);expect(first.triangles).toBeLessThanOrEqual(141000);
+  await page.waitForFunction(t=>Number(document.querySelector('#status').dataset.waveTime)>t+.4,first.time,{timeout:15000});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  expect(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
+  await expect(status).toHaveAttribute('data-waves','static');await expect(status).toHaveAttribute('data-foam-particles','0');await expect(status).toHaveAttribute('data-drawn-foam-points','0');
+  await expect(page.getByRole('button',{name:'Waves'})).toBeDisabled();
+  const calmTime=await status.getAttribute('data-wave-time'),calm=await page.locator('canvas').screenshot();
+  await page.waitForTimeout(350);
+  expect(await status.getAttribute('data-wave-time')).toBe(calmTime);
+  expect(await waterDifference(page,calm,await page.locator('canvas').screenshot())).toEqual({fraction:0,mean:0});
+  expect(errors).toEqual([]);
+ }finally{await ctx.close()}
 });
