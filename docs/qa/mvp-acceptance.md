@@ -189,3 +189,29 @@ God View movement and switching, and re-entry state. Desktop keyboard/mouse
 and standard gamepad behaviors remain separate regression gates.
 No physical iPhone acceptance is inferred from Chromium emulation; the
 owner must retest the original problem on the corrected private preview.
+
+### Hold-to-sprint and touch HUD gesture isolation
+
+In first person and settled God View, holding either Shift key while moving
+with the keyboard multiplies ordinary movement speed by 1.7. Release returns
+to walking; releasing one Shift while the other remains held keeps sprint
+active. First-person arrow look never counts as movement. With touch enabled,
+independent Sprint hold and joystick contacts use the same speed; a third
+contact can look without releasing movement or sprint. A tap is non-latching.
+Pointer release, cancel, lost capture, focus loss, modal open/close, view
+changes and reset clear the relevant sprint input. A held-frame capture-state
+check also handles Chromium failing to deliver the capture-loss event; stale repeats cannot
+re-arm keyboard sprint. Gamepad and mixed movement sources retain walking
+speed. The same normalized, time-clamped swept controller, collider, physical
+threshold, door operations and deliberate ocean reveal remain authoritative.
+
+Touch long presses on the actual gameplay controls do not select text or open
+a touch callout; descriptions and text remain selectable, and native desktop
+keyboard and mouse interactions are unchanged.
+
+`tests/explore-motion.test.mjs` qualifies exact sprint speed, source
+isolation, normalized diagonals, time clamp, narrow obstacles, closed/open dock
+traversal and preserved first-person orientation. `tests/browser/sprint.spec.mjs`
+qualifies active keyboard input, independent Shift releases, arrow look, modal
+recovery, God View, three-contact touch sprint/move/look, cancellation and
+scoped HUD selection. Physical phone acceptance is not inferred.
