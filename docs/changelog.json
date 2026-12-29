@@ -848,7 +848,7 @@
     {
       "id": "release-0.12.0",
       "version": "0.12.0",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "feature",
       "visibility": "visible",
       "title": "Dispersive ocean wave packets and localized crest foam",
@@ -878,6 +878,41 @@
           "path": "docs/images/ocean-crest-foam-compact-v0.12.0.png",
           "caption": "Actual 390×844 portrait Chromium compact horizon with motion enabled and lower point cap; browser emulation, not physical-phone acceptance. Setting spoilers.",
           "sha256": "3cc73c302a1d9a6528b342bb808757613a8c21f31f04b7dc80c78189f55a9b89"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-29T08:09:29Z",
+      "pullRequest": 31,
+      "mergeCommit": "133c7edce00e47fd6b7c636266c99144602c3955"
+    },
+    {
+      "id": "release-0.13.0",
+      "version": "0.13.0",
+      "state": "unreleased",
+      "kind": "feature",
+      "visibility": "visible",
+      "title": "Grounded jump and safe dry recovery",
+      "changes": [
+        "Space, a separate accessible mobile Jump button and standard gamepad B/○ launch one grounded jump; preserve native control focus, independent joystick/look/Sprint, existing A/✕ and Y/△ mappings and both camera views.",
+        "Use metres/second gravity and an actual body-height ceiling contract over authored meshes and raised floor/sill; retain conservative wall, furniture and swept door collision. No held repeat, double jump or flight.",
+        "A physically cleared dock guard rail can lead to a brief overboard fall; recover to the last safe dry checkpoint (or spawn), clear held movement and preserve deliberate ocean reveal. Swimming remains post-MVP.",
+        "Keep the existing authored geometry, ocean wave/foam behavior, adaptive performance budgets, assets and mandatory validation unchanged."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/god-view-airborne-v0.13.0.png",
+          "caption": "Actual Chromium God View airborne logical player marker, frozen at a real rendered jump pose by the tested focus interruption; ocean remains concealed.",
+          "sha256": "845147122132d175f78258122b9f6c8a42e005a8c004877383c0da881cbeb7c9"
+        },
+        {
+          "path": "docs/images/portrait-jump-controls-v0.13.0.png",
+          "caption": "Actual 390×844 Chromium portrait God View while airborne with independent Move, Jump and hold Sprint controls; physical-phone acceptance is separate.",
+          "sha256": "c93e158aa90494c98ca00f12506c35d14451f347bb0d02d16051c8203216d8d3"
+        },
+        {
+          "path": "docs/images/dock-recovered-v0.13.0.png",
+          "caption": "Actual first-person dock after physically clearing the guard rail, falling overboard and returning to a dry checkpoint, with safe recovery status. Reduced-motion water; setting spoilers.",
+          "sha256": "d17014f150fbd3c3d394a17097d43ffe320ad3f223ead6496a690c23e5b1db2b"
         }
       ],
       "noScreenshotReason": null,

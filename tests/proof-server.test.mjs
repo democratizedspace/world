@@ -38,6 +38,7 @@ test('capture startup waits for its own child rather than a preview on port 4173
   assert.notEqual(new URL(proof.url).port, '4173');
   assert.equal((await fetch(proof.url)).status, 200);
   assert.equal((await fetch(new URL('web/crest-foam.mjs',proof.url))).status,200);
+  assert.equal((await fetch(new URL('web/grounded-jump.mjs',proof.url))).status,200);
   assert.equal((await fetch(new URL('web/unapproved-module.mjs',proof.url))).status,404);
   assert.equal(decoyHits, 0);
 });
