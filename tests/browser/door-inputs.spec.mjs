@@ -11,10 +11,10 @@ async function walkTo(page,key,index,min,max){
  },{key,index,min,max});
  await page.keyboard.down(key);try{await page.waitForFunction(()=>window.doorReached,{},{timeout:25000});}finally{await page.keyboard.up(key);await page.evaluate(()=>window.stopDoorRoute?.disconnect())}
 }
-async function bedroomApproach(page){
+async function bedroomApproach(page,touch=false){
  await page.goto('/explore/');await expect(status(page)).toHaveAttribute('data-state','ready',{timeout:20000});
  await page.locator('#viewport').focus();await expect(status(page)).toHaveAttribute('data-door-target','');await expect(page.locator('#action')).toBeDisabled();
- await walkTo(page,'w',2,-2.2,-1.85);await walkTo(page,'d',0,1.57,1.88);await expect(status(page)).toHaveAttribute('data-door-target',id);await expect(page.locator('#location')).toContainText('Close door [F]');await expect(page.locator('#interaction-prompt')).toHaveText('Close door [F]');
+ await walkTo(page,'w',2,-2.2,-1.85);await walkTo(page,'d',0,1.57,1.88);await expect(status(page)).toHaveAttribute('data-door-target',id);await expect(page.locator('#location')).toContainText(touch?'Close door':'Close door [F]');await expect(page.locator('#interaction-prompt')).toHaveText(touch?'Tap to close door':'Close door [F]');
 }
 test('standard virtual gamepad A targets a nearby God View door and rejects held repeat; first-person reduced motion still sweeps obstruction',async({page})=>{
  test.setTimeout(120000);await page.setViewportSize({width:800,height:600});await page.emulateMedia({reducedMotion:'reduce'});
@@ -39,16 +39,17 @@ test('standard virtual gamepad A targets a nearby God View door and rejects held
 test('phone touch action uses the same nearby physical door target in both views, returns focus and preserves reveal',async({browser})=>{
  test.setTimeout(120000);const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
  try{
-  const page=await context.newPage();await bedroomApproach(page);
-  await page.getByRole('button',{name:'Close door',exact:true}).tap();await expect.poll(async()=> (await door(page)).progress).toBe(0);
+  const page=await context.newPage();await bedroomApproach(page,true);
+  await page.getByRole('button',{name:'Tap to close door',exact:true}).tap();await expect.poll(async()=> (await door(page)).progress).toBe(0);
   await page.getByRole('button',{name:'God View'}).tap();await expect(status(page)).toHaveAttribute('data-projection','orthographic');
   await expect(status(page)).toHaveAttribute('data-visible-modules','5');await expect(status(page)).toHaveAttribute('data-exterior-meshes','0');await expect(status(page)).toHaveAttribute('data-door-target',id);
-  await page.getByRole('button',{name:'Open door',exact:true}).tap();await expect.poll(async()=> (await door(page)).progress).toBe(1);
+  await page.getByRole('button',{name:'Tap to open door',exact:true}).tap();await expect.poll(async()=> (await door(page)).progress).toBe(1);
   await page.getByRole('button',{name:'First person'}).tap();await expect(page.getByRole('button',{name:'Close door',exact:true})).toBeEnabled();
   await walkTo(page,'w',2,-4.5,-4.15);await expect(status(page)).toHaveAttribute('data-room','common');
   await expect(status(page)).toHaveAttribute('data-ocean-profile','mobile');await expect(status(page)).toHaveAttribute('data-ocean-triangles','56448');await expect(status(page)).toHaveAttribute('data-visible-water-triangles','0');
   await walkTo(page,'w',2,-6.25,-5.98);await walkTo(page,'d',0,11.4,11.8);await expect(status(page)).toHaveAttribute('data-room','garage');await walkTo(page,'ArrowRight',3,-1.63,-1.52);
-  await page.getByRole('button',{name:'Open door',exact:true}).tap();await expect(status(page)).toHaveAttribute('data-ocean','revealed');await expect(status(page)).toHaveAttribute('data-visible-water-triangles','56448');await expect(status(page)).toHaveAttribute('data-waves','static');
+  await page.getByRole('button',{name:'Tap to open door',exact:true}).tap();await expect(status(page)).toHaveAttribute('data-ocean','revealed');await expect(status(page)).toHaveAttribute('data-visible-water-triangles','56448');await expect(status(page)).toHaveAttribute('data-waves','static');
+  await page.waitForTimeout(350);await expect(page.locator('#viewport')).toBeFocused();
   await walkTo(page,'w',0,14.1,14.6);await expect(status(page)).toHaveAttribute('data-room','dock');
   if(process.env.WORLD_OCEAN_CAPTURE_DIR)await page.screenshot({path:process.env.WORLD_OCEAN_CAPTURE_DIR+'/adaptive-play-mobile-dock.png'});
  }finally{await context.close()}
