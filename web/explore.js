@@ -96,7 +96,7 @@ try{
  function request(){if(frame===null&&!document.hidden)frame=requestAnimationFrame(tick)}
  function queueJump(source){if(!allowed()||transition||(blend!==0&&blend!==1)||!player.grounded||jumpPending!==null)return; jumpPending=source;request();}
  function standardPad(){try{return Array.from(navigator.getGamepads?.()??[]).find(p=>p?.connected&&p.mapping==='standard')}catch{return undefined}}
- function readGamepad(){const pad=standardPad(),wasPresent=gamepadPresent;gamepadPresent=!!pad;if(!pad){if(wasPresent)startNeedsRelease=true;startHeld=false;gamepadArmed=false;lastPadButtons=[];return {move:[0,0],turn:[0,0]}}const startPressed=!!pad.buttons[9]?.pressed,canStart=windowActive&&!document.hidden;if(!startPressed)startNeedsRelease=false;else if(!canStart)startNeedsRelease=true;const startEdge=canStart&&startPressed&&!startHeld&&!startNeedsRelease;startHeld=startPressed;if(startEdge){if(menuOpen)playMenu.close();else openMenu();return {move:[0,0],turn:[0,0]}}const move=analog(pad.axes[0],pad.axes[1]),turn=analog(pad.axes[2],pad.axes[3]),pressed=[0,3,1].map(n=>!!pad.buttons[n]?.pressed);
+ function readGamepad(){const pad=standardPad(),wasPresent=gamepadPresent;gamepadPresent=!!pad;if(!pad){if(wasPresent)startNeedsRelease=true;startHeld=false;gamepadArmed=false;lastPadButtons=[];return {move:[0,0],turn:[0,0]}}const startPressed=!!pad.buttons[9]?.pressed,canStart=windowActive&&!document.hidden;if(!startPressed)startNeedsRelease=false;else if(!canStart)startNeedsRelease=true;const startEdge=canStart&&startPressed&&!startHeld&&!startNeedsRelease;startHeld=startPressed;if(startEdge){if(menuOpen)closeMenu();else openMenu();return {move:[0,0],turn:[0,0]}}const move=analog(pad.axes[0],pad.axes[1]),turn=analog(pad.axes[2],pad.axes[3]),pressed=[0,3,1].map(n=>!!pad.buttons[n]?.pressed);
   if(!allowed()){gamepadArmed=false;gamepadNeedsNeutral=true;lastPadButtons=pressed;return {move:[0,0],turn:[0,0]}}
   // A preconnected controller may become visible only on its first focused
   // gesture. Do not require replug or discard that fresh first input. After
@@ -132,7 +132,7 @@ try{
  window.addEventListener('pagehide',()=>fps.suspend());
  window.addEventListener('pageshow',()=>{fps.sync(!menuOpen&&!document.hidden);request()});
  function openMenu(){if(menuOpen)return;resetPromptGesture();resetBackdrop();menuOpen=true;fps.suspend();openedAt=pauseStart=performance.now();clearInput();exitLock();syncTouch();playMenu.showModal();document.querySelector('#play-return').focus({preventScroll:true});draw();request();}
- document.querySelector('#play-menu-btn').onclick=openMenu;document.querySelector('#play-return').onclick=()=>playMenu.close();
+ document.querySelector('#play-menu-btn').onclick=openMenu;document.querySelector('#play-return').onclick=closeMenu;
  // A native modal retargets backdrop events to the dialog itself. Require
  // both ends of a primary pointer gesture outside its actual rectangle.
  // Close only on click, after pointerup, so no press reaches gameplay.
@@ -142,10 +142,17 @@ try{
  playMenu.addEventListener('pointerdown',e=>{resetBackdrop();if(menuOpen&&e.isPrimary&&e.button===0&&isBackdrop(e))backdropPress={id:e.pointerId,x:e.clientX,y:e.clientY}});
  playMenu.addEventListener('pointerup',e=>{backdropRelease=!!backdropPress&&e.pointerId===backdropPress.id&&isBackdrop(e)&&Math.hypot(e.clientX-backdropPress.x,e.clientY-backdropPress.y)<=12;backdropPress=null});
  playMenu.addEventListener('pointercancel',resetBackdrop);
- playMenu.addEventListener('click',e=>{const dismiss=menuOpen&&backdropRelease&&isBackdrop(e);resetBackdrop();if(!dismiss)return;e.preventDefault();e.stopPropagation();playMenu.close()});
+ playMenu.addEventListener('click',e=>{const dismiss=menuOpen&&backdropRelease&&isBackdrop(e);resetBackdrop();if(!dismiss)return;e.preventDefault();e.stopPropagation();closeMenu()});
 
  playMenu.addEventListener('cancel',event=>{if(performance.now()-openedAt<180)event.preventDefault()});
- playMenu.addEventListener('close',()=>{resetBackdrop();if(transition)transition.start+=performance.now()-pauseStart;menuOpen=false;fps.sync(!document.hidden);clearInput();exitLock();syncTouch();viewport.focus({preventScroll:true});draw();request()});
+ // Native dialog.close() removes the visible modal immediately, but its
+ // close event can arrive a frame later. Explicit Resume/Escape/Start and
+ // backdrop actions must restore Play focus and input in the same task. A
+ // queued old close event must never clear a newly pressed gameplay key or
+ // close the state of a newly opened dialog. Native dismissal is a fallback.
+ function finishMenuClose(){if(!menuOpen||playMenu.open)return;resetBackdrop();if(transition)transition.start+=performance.now()-pauseStart;menuOpen=false;fps.sync(!document.hidden);clearInput();exitLock();syncTouch();viewport.focus({preventScroll:true});draw();request()}
+ function closeMenu(){if(!menuOpen)return;if(playMenu.open)playMenu.close();finishMenuClose()}
+ playMenu.addEventListener('close',finishMenuClose);
  function toggle(mode){if(mode===desired)return;resetPromptGesture();targetKey='';clearInput();exitLock();desired=mode;const to=mode==='god'?1:0;buttons.first.setAttribute('aria-pressed',String(mode==='first'));buttons.god.setAttribute('aria-pressed',String(mode==='god'));syncTouch();if(reduced.matches){blend=to;transition=null;draw()}else{transition={from:blend,to,start:performance.now()};request()}}
  function interact(){const aimed=lookedDoor();if(aimed){toggleDoor(aimed);draw();request();}}
  // A contextual button is an explicit tap, not a look gesture. Track both
@@ -190,7 +197,7 @@ try{
  document.querySelector('#reset').onclick=()=>{resetPromptGesture();clearInput();exitLock();player=createGroundedPlayer(manifest.anchors.spawn);lastRecovery=0;status.textContent='Connected homestead locomotion prototype · interactive sliding doors';room='bedroom';revealed=false;seaTime=0;layout.doors.forEach(resetDoor);targetKey='';draw();viewport.focus({preventScroll:true})};
  document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing){keys.clear();sprintKeys.clear();jumpPending=null;return}if(!allowed()||uiControl(e.target))return;if(shifts.has(e.code)&&!transition){if(!e.repeat||sprintKeys.has(e.code))sprintKeys.add(e.code);return}if(e.code==='Space'){e.preventDefault();if(!e.repeat&&!jumpKeyHeld){jumpKeyHeld=true;if(!transition)queueJump('keyboard')}return}if(e.code==='KeyM'&&!e.repeat){e.preventDefault();clearInput();exitLock();draw();return}if(e.code==='KeyV'&&!e.repeat){e.preventDefault();toggle(desired==='first'?'god':'first');return}if(e.code==='KeyF'&&!e.repeat&&!e.shiftKey){if(lookedDoor()){e.preventDefault();interact()}return}if(moves.has(e.code)&&!transition){e.preventDefault();if(e.repeat&&!keys.has(e.code))return;keys.add(e.code);request()}});
  document.addEventListener('keyup',e=>{keys.delete(e.code);sprintKeys.delete(e.code);if(e.code==='Space')jumpKeyHeld=false});document.addEventListener('focusin',e=>{if(uiControl(e.target))clearInput()});viewport.addEventListener('blur',()=>{clearInput();exitLock()});window.addEventListener('blur',()=>{resetPromptGesture();windowActive=false;startNeedsRelease=true;clearInput();exitLock()});window.addEventListener('focus',()=>{windowActive=true;clearInput();request()});
- document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.metaKey||e.ctrlKey||e.altKey||e.isComposing||editable(e.target))return;e.preventDefault();if(e.repeat)return;if(menuOpen){if(performance.now()-openedAt>=180)playMenu.close();}else openMenu();},true);
+ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.metaKey||e.ctrlKey||e.altKey||e.isComposing||editable(e.target))return;e.preventDefault();if(e.repeat)return;if(menuOpen){if(performance.now()-openedAt>=180)closeMenu();}else openMenu();},true);
  document.addEventListener('pointerlockchange',()=>{clearInput();const locked=document.pointerLockElement===viewport;if(locked&&(!lockWanted||menuOpen||!windowActive||document.hidden||desired!=='first'||transition)){exitLock();return}if(!locked)lockWanted=false;const unrequested=wasLocked&&!locked&&!suppressUnlock;wasLocked=locked;suppressUnlock=false;buttons.lock.setAttribute('aria-pressed',String(locked));buttons.lock.textContent=locked?'Mouse: Captured · Release':'Mouse: Free · Lock';buttons.lock.setAttribute('aria-label',locked?'Release mouse':'Lock mouse');if(unrequested&&windowActive&&!document.hidden)openMenu();else draw()});
  document.addEventListener('pointerlockerror',()=>{lockWanted=false});
  document.addEventListener('mousemove',e=>{if(!menuOpen&&document.pointerLockElement===viewport&&desired==='first'&&!transition&&windowActive){player=look(player,e.movementX,e.movementY);draw()}});
