@@ -62,6 +62,8 @@ test('CI evidence uses exact pinned action, scoped paths, fail-preserving shell 
   }
   assert.match(design,/bash tests\/node-coverage\/run.sh/);
   assert.doesNotMatch(design,/run: npm test/);
+  assert.match(assets,/timeout-minutes: 20/);
+  assert.match(assets,/npm run test:browser 2>&1 \| tee/);
   assert.match(assets,/test-results\/\*\*\/trace.zip/);
   assert.match(assets,/test-results\/\*\*\/\*.png/);
   const config=readFileSync('playwright.config.mjs','utf8');

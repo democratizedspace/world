@@ -54,7 +54,7 @@ try {
   const shellPresentation=createShellPresentation({shell,geometry:new Map([['bedroom',starter],...modules.map(model=>[model.name,model])]),rooms:playLayout.rooms,floorY:playLayout.floorY});
   const shellStorage=shellModeStorage();let shellMode=readShellMode(shellStorage);labelShellMode(shellButton,shellMode);
   const dryWorld=new THREE.Box3();for(const root of [starter,...modules,shell])dryWorld.union(new THREE.Box3().setFromObject(root,true));
-  const {material,objects,profile,triangleCount}=createVisualOcean(layout,{roots:[starter,...modules],compact:matchMedia('(max-width: 700px), (pointer: coarse)').matches});status.dataset.oceanProfile=profile;status.dataset.oceanTriangles=String(triangleCount);scene.add(...objects);
+  const {material,objects,foam,profile,triangleCount}=createVisualOcean(layout,{roots:[starter,...modules],compact:matchMedia('(max-width: 700px), (pointer: coarse)').matches});status.dataset.oceanProfile=profile;status.dataset.oceanTriangles=String(triangleCount);scene.add(...objects,foam.object);status.dataset.foamCap=String(foam.cap);
   const camera=new THREE.PerspectiveCamera(48,1,.1,2200);
   const controls=new OrbitControls(camera,renderer.domElement);
   controls.enableDamping=false;controls.minDistance=2.5;controls.maxDistance=75;
@@ -88,7 +88,9 @@ try {
     const near=inspectionNear(camera,dryWorld,layout.ocean.waterY,mode==='overview');
     if(near!==camera.near){camera.near=near;camera.updateProjectionMatrix();}
     reportShellPresentation(status,shellMode,shellPresentation.update({mode:shellMode,camera}));
+    const foamFrame=foam.update(elapsed,material.uniforms.visualAmplitude.value,renderer.domElement.height);
     renderer.render(scene,camera);
+    status.dataset.foamParticles=String(foamFrame.particles);status.dataset.foamEmitters=String(foamFrame.emitters);status.dataset.drawnFoamPoints=String(renderer.info.render.points);
     status.dataset.drawnTriangles=String(renderer.info.render.triangles);
     if(!sampled){
       const gl=renderer.getContext(),pixel=new Uint8Array(4);
@@ -99,7 +101,10 @@ try {
   function running(){return motion&&!reduced.matches&&!document.hidden}
   function tick(now){
     raf=null;
-    if(!running()){previousTime=null;return;}
+    // Media changes can be observable by matchMedia before its change event is
+    // delivered. Stop and redraw the actual calm geometry/foam immediately,
+    // rather than leaving the last animated frame visible until another event.
+    if(!running()){syncMotion();return;}
     if(previousTime!==null)elapsed+=Math.min(.1,(now-previousTime)/1000);
     previousTime=now;
     material.uniforms.time.value=elapsed;

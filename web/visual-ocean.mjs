@@ -1,11 +1,31 @@
 import * as THREE from 'three';
-// Three independently rotated and advected noise scales. The gently elongated
-// swell and shorter wind chop are never locked to a repeated sine crest or grid.
+import {createCrestFoam} from './crest-foam.mjs';
+// Three non-periodic wave bands; wavelengths and directions are visual
+// representatives, not marine engineering measurements. Deep-water dispersion
+// c=sqrt(g/k), group speed c/2. A bounded longer travelling packet modulates
+// each band in world space: adjacent crests need not advance at the same speed.
+const gravity=9.81,tau=2*Math.PI;
+function dispersiveOctave({xx,xz,zx,zz,wavelength,heading,weight,seed}){
+ const dx=Math.cos(heading),dz=Math.sin(heading),phaseSpeed=Math.sqrt(gravity*wavelength/tau),groupSpeed=phaseSpeed/2;
+ const packetLength=wavelength*3.4,packetK=tau/packetLength,packetShift=wavelength*.22;
+ const qx=xx*dx+xz*dz,qz=zx*dx+zz*dz;
+ return Object.freeze({xx,xz,zx,zz,wavelength,dx,dz,phaseSpeed,groupSpeed,packetLength,packetK,packetShift,
+  vx:-qx*phaseSpeed,vz:-qz*phaseSpeed,px:-qx*packetShift,pz:-qz*packetShift,
+  gx:packetK*(dx-.33*dz),gz:packetK*(dz+.33*dx),gt:-packetK*groupSpeed,offset:seed*.73,weight,seed});
+}
 export const noiseOctaves=Object.freeze([
- {xx:.24,xz:.10,zx:-.11,zz:.185,vx:.47,vz:-.21,weight:.66,seed:3},
- {xx:.63,xz:-.79,zx:.79,zz:.63,vx:-.30,vz:.53,weight:.24,seed:7},
- {xx:1.29,xz:1.11,zx:-1.11,zz:1.29,vx:.62,vz:.36,weight:.10,seed:11}
-].map(Object.freeze));
+ {xx:.24,xz:.10,zx:-.11,zz:.185,wavelength:4.2,heading:3.02,weight:.66,seed:3},
+ {xx:.63,xz:-.79,zx:.79,zz:.63,wavelength:1.0,heading:-1.23,weight:.24,seed:7},
+ {xx:1.29,xz:1.11,zx:-1.11,zz:1.29,wavelength:.60,heading:-2.13,weight:.10,seed:11}
+].map(dispersiveOctave));
+// Local longitudinal speed of a constant advected noise coordinate. For
+// s - c*t - shift*sin(k*s - k*cGroup*t + crossPhase) = constant, implicit
+// differentiation includes the spatial warp as well as its time derivative.
+// packetK*packetShift < 1 keeps the map smooth and strictly invertible.
+export function localPhaseSpeed(octave,x,z,time){
+ const phase=octave.gx*x+octave.gz*z+octave.gt*time+octave.offset,cos=Math.cos(phase);
+ return (octave.phaseSpeed+octave.packetShift*octave.gt*cos)/(1-octave.packetShift*octave.packetK*cos);
+}
 export const nearSegments=160,compactNearSegments=120,outerSegments=24;
 export const oceanTriangleBudget=Object.freeze({desktop:86528,mobile:56448});
 const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
@@ -26,7 +46,10 @@ function valueNoise(x,z,seed){
 // Quintic interpolation is C2 across cell boundaries. A smooth bounded
 // remapping restores broad crests/troughs without hard clipping.
 export function waveField(x,z,time){
- const h=noiseOctaves.reduce((sum,w)=>sum+w.weight*valueNoise(x*w.xx+z*w.xz+w.vx*time,x*w.zx+z*w.zz+w.vz*time,w.seed),0);
+ const h=noiseOctaves.reduce((sum,w)=>{
+  const packet=Math.sin(w.gx*x+w.gz*z+w.gt*time+w.offset);
+  return sum+w.weight*valueNoise(x*w.xx+z*w.xz+w.vx*time+w.px*packet,x*w.zx+z*w.zz+w.vz*time+w.pz*packet,w.seed);
+ },0);
  return Math.sin(h*Math.PI/2);
 }
 export function foundationResponse(x,z,envelope){
@@ -54,7 +77,7 @@ const fieldGLSL=`
    return mix(mix(h.x,h.y,u.x),mix(h.z,h.w,u.x),u.y);
  }
  float waveField(vec2 p){
-   float h=${noiseOctaves.map(w=>`valueNoise(vec2(p.x*(${literal(w.xx)})+p.y*(${literal(w.xz)}),p.x*(${literal(w.zx)})+p.y*(${literal(w.zz)}))+time*vec2(${literal(w.vx)},${literal(w.vz)}),${literal(w.seed)})*${literal(w.weight)}`).join('+')};
+   float h=${noiseOctaves.map(w=>`valueNoise(vec2(p.x*(${literal(w.xx)})+p.y*(${literal(w.xz)}),p.x*(${literal(w.zx)})+p.y*(${literal(w.zz)}))+time*vec2(${literal(w.vx)},${literal(w.vz)})+vec2(${literal(w.px)},${literal(w.pz)})*sin(dot(p,vec2(${literal(w.gx)},${literal(w.gz)}))+time*(${literal(w.gt)})+${literal(w.offset)}),${literal(w.seed)})*${literal(w.weight)}`).join('+')};
    return sin(h*1.5707963267948966);
  }
 `;
@@ -183,5 +206,6 @@ export function createVisualOcean(layout,{compact=false,roots}={}){
  const material=waterMaterial(nearSpan,envelope),mesh=new THREE.Mesh(geometry,material);mesh.name='ocean-surface';mesh.position.y=waterY;
  // Bound hardware geometry on both profiles, independent of rendering rate.
  const triangleCount=indices.length/3;if(triangleCount!==oceanTriangleBudget[profile])throw Error('Adaptive ocean budget mismatch');
- return {material,objects:[mesh],profile,triangleCount};
+ const foam=createCrestFoam({field:waveField,octaves:noiseOctaves,envelope,axis:axis.map(Math.fround),span:nearSpan,waterY,sampleHeight:sampleVisualHeight,profile});
+ return {material,objects:[mesh],foam,profile,triangleCount};
 }

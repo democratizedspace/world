@@ -814,7 +814,7 @@
     {
       "id": "release-0.11.0",
       "version": "0.11.0",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "feature",
       "visibility": "visible",
       "title": "Keyboard and mobile hold-to-sprint",
@@ -838,6 +838,46 @@
           "path": "docs/images/god-view-touch-sprint-v0.11.0.png",
           "caption": "Actual portrait Chromium God View during the passing hold-to-sprint movement and capture-loss regression. The Sprint control and joystick are active, the same player occupies the concealed interior layout, and no exterior spoiler is shown.",
           "sha256": "a8dd94d786a70adb39e67aee9f50c3befd226e5a77792c8a1bf4375fe37b614c"
+        }
+      ],
+      "noScreenshotReason": null,
+      "mergedAt": "2026-12-29T06:01:40Z",
+      "pullRequest": 30,
+      "mergeCommit": "c3fd5096a43efcb127aec24b3ff9f68cc382ee3b"
+    },
+    {
+      "id": "release-0.12.0",
+      "version": "0.12.0",
+      "state": "unreleased",
+      "kind": "feature",
+      "visibility": "visible",
+      "title": "Dispersive ocean wave packets and localized crest foam",
+      "changes": [
+        "Distinct 4.2m, 1.0m and 0.6m visual wave bands travel in different directions with wavelength-related phase/group speeds and bounded moving-packet modulation, producing spatially varied crest speeds without repeated stripes or synchronized global motion.",
+        "Emit sparse deterministic, crest- and steepness-selected foam clusters with bounded drift/lifetime/fade on the actual displaced water triangles; full-lifetime sprite extent stays outside transformed dock and hull envelopes.",
+        "Keep the original 86,528 desktop / 56,448 mobile water triangles, one bounded point draw (168 / 84 points), deliberate reveal and reduced-motion/static behavior, including immediate calm redraw if the runtime detects reduced motion before its change event arrives. No collision, source assets or canonical gameplay changes.",
+        "Preserve full ordinary/browser and asset qualification; increase only the asset job-level time allowance from 15 to 20 minutes after the prior natural run exhausted its cap with 55 of 57 passing browser cases, without changing a per-test gate."
+      ],
+      "screenshots": [
+        {
+          "path": "docs/images/ocean-before-crest-foam-v0.11.0.png",
+          "caption": "Actual merged World 0.11.0 baseline dock-horizon view, same desktop technical camera and animated water; no foam particle layer. Setting spoilers.",
+          "sha256": "4131eba2e6d2b6eb27b177c27ff6632741db1399e3731cadf858aa61d7bed255"
+        },
+        {
+          "path": "docs/images/ocean-crest-foam-horizon-v0.12.0.png",
+          "caption": "Actual World 0.12.0 desktop dock-horizon capture: localized pale foam at selected crest faces on the new dispersive animated field, away from the dock and hull. Setting spoilers.",
+          "sha256": "6b3e0834816b555b143d00b7873f2147c32dd5f3ce37c562edd30a87bba13b1c"
+        },
+        {
+          "path": "docs/images/ocean-wave-packets-overview-v0.12.0.png",
+          "caption": "Actual World 0.12.0 matched technical overview: bounded broad and smaller wave packets with sparse crest-fleck clusters, fixed original geometry and continuous horizon. Setting spoilers.",
+          "sha256": "213a6ec586d8fba20c40e1d2568a2da629e45e028bb338bda33eb2f2f1af3438"
+        },
+        {
+          "path": "docs/images/ocean-crest-foam-compact-v0.12.0.png",
+          "caption": "Actual 390×844 portrait Chromium compact horizon with motion enabled and lower point cap; browser emulation, not physical-phone acceptance. Setting spoilers.",
+          "sha256": "3cc73c302a1d9a6528b342bb808757613a8c21f31f04b7dc80c78189f55a9b89"
         }
       ],
       "noScreenshotReason": null,

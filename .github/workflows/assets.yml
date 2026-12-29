@@ -11,7 +11,9 @@ permissions:
 jobs:
   round-trip:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Run 52460990062 exhausted 15 minutes after 55/57 passing browser cases.
+    # Allow the complete pipeline to finish; individual test limits/gates remain unchanged.
+    timeout-minutes: 20
     defaults:
       run:
         shell: bash

@@ -15,6 +15,7 @@ const allowed = new Map([
   ['/explore/','web/explore.html'],
   ['/homestead/','web/homestead.html'],
   ['/web/visual-ocean.mjs','web/visual-ocean.mjs'],
+  ['/web/crest-foam.mjs','web/crest-foam.mjs'],
   ['/web/explore.js','web/explore.js'],
   ['/web/explore-motion.mjs','web/explore-motion.mjs'],
   ['/web/explore-layout.mjs','web/explore-layout.mjs'],

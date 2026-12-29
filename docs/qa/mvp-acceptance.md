@@ -215,3 +215,64 @@ traversal and preserved first-person orientation. `tests/browser/sprint.spec.mjs
 qualifies active keyboard input, independent Shift releases, arrow look, modal
 recovery, God View, three-contact touch sprint/move/look, cancellation and
 scoped HUD selection. Physical phone acceptance is not inferred.
+
+### Directional wave packets and localized crest foam
+
+World 0.12.0 preserves the adaptive ocean's original bounded water mesh and
+fixed structure. Broad 4.2m, metre and 0.6m visual noise bands travel in
+different directions with wavelength-related nominal phase speeds
+(sqrt(g/k)) and half-speed travelling group modulation. The bounded smooth
+packet displacement changes local crest speed in space and time, not one
+global time multiplier. This is a visual wave-field approximation, not a
+marine dynamics or safety simulation.
+
+A crest/steepness-driven deterministic visual emitter creates only sparse
+local foam clusters on the moving water. Particles drift with bounded finite
+lifetimes and fade; their height uses the actual displaced indexed triangle
+interpolation. Full-lifetime drift plus sprite extent stays outside the six
+actual transformed hull/dock footprint envelopes. One transparent depth-tested
+point draw has hard 168 desktop / 84 compact point caps and no added water
+triangles. Deliberate reveal, reduced motion, pause and reset suppress foam
+when water has no animated amplitude. No gameplay state or process timing changes.
+
+`tests/visual-ocean.test.mjs` verifies spatially varying band speeds, bounded
+phase/group propagation, unchanged long-lag and spatial coherence, GPU/CPU
+field terms and all-phase transformed module clearance.
+`tests/crest-foam.test.mjs` verifies actual crest/steepness criteria, deterministic
+birth buckets and independent stepping/seek, exact triangle interpolation,
+full-lifetime footprint exclusion and capped point geometry/disposal. The
+existing strict actual geometry audit checks the modified water field without
+relaxing its tolerance. Actual homestead/explore Chromium tests verify rendered
+point counts, old water/triangle caps, disabled motion and pre-reveal concealment.
+A live compact media-preference change must stop the visible foam and wave clock
+and leave the actual water pixels exactly still, including when a render observes
+the new preference before the media-change callback.
+Browser emulation is not physical-device acceptance; no new MVP authority gate.
+
+Matched actual Chromium 139 software-renderer captures against merged 0.11.0
+retain the same geometry counts (170,890 desktop overview, 92,608 desktop
+horizon, 61,988 compact horizon). The candidate submitted 100–142/168 points
+in desktop overview, 114–118/168 at desktop horizon and 46–80/84 at compact
+horizon in the recorded capture interval, with no console/page errors.
+Descriptive 12-frame median intervals were 1367→1200ms, 600→833ms and
+267→317ms on that software host respectively; these small, variable software
+samples do not establish unchanged FPS, a hardware benchmark, or mobile device
+acceptance. All original absolute geometric/render budget checks remain gates.
+The 20-minute asset job allowance follows the 15-minute natural #30 cap
+exhaustion ([run 52460990062](https://github.com/democratizedspace/world/actions/runs/52460990062))
+after 55 of 57 browser cases passed; all asset steps and individual test limits
+remain unchanged.
+
+Bounded sampler profiling at 360 sequential 60Hz phases per profile confirmed
+crest candidate work occurs only on 26 new fixed birth-bucket frames. The
+same-frame vertex cache reduced actual height evaluations from 111,939 to 56,568
+(desktop) and 63,114 to 30,612 (compact); complete particle frame JSON SHA-256
+digests were byte-identical before and after the optimization in both profiles.
+Descriptive Node sampler medians changed from 0.434 to 0.318ms and 0.192 to
+0.136ms respectively, with variable tails; not a browser/hardware FPS result.
+The actual crest, seed, drift, fade, geometry and sprite visual contract is unchanged.
+The final-cache desktop horizon replay independently rendered 116–144/168
+points with the exact same 92,608 scene triangles and no errors; its 12-frame
+software median was 450ms (p95 500ms), compared with the earlier 600ms baseline
+and 833ms pre-cache candidate samples. This variation reinforces the need for
+a real hardware/device benchmark before drawing FPS conclusions.
