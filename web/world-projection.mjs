@@ -29,7 +29,7 @@ export function normalizeProjection(raw,selection){
  let scene=null;
  if(raw.scene!==undefined&&raw.scene!==null){
   const s=raw.scene;
-  if(!record(s)||typeof s.homesteadAllowed!=='boolean'||typeof s.revealOcean!=='boolean'||!Array.isArray(s.openDoors)||s.openDoors.some(d=>!doorIds.includes(d))||new Set(s.openDoors).size!==s.openDoors.length)throw Error('Invalid World scene projection');
+  if(!record(s)||typeof s.homesteadAllowed!=='boolean'||typeof s.revealOcean!=='boolean'||!Array.isArray(s.openDoors)||s.openDoors.length>doorIds.length||s.openDoors.some(d=>!doorIds.includes(d))||new Set(s.openDoors).size!==s.openDoors.length)throw Error('Invalid World scene projection');
   if(s.homesteadAllowed)scene=Object.freeze({revealOcean:s.revealOcean,openDoors:Object.freeze(s.openDoors.filter(d=>s.revealOcean||d!=='garage:east~dock:west'))});
  }
  return Object.freeze({status:raw.status,item:selected,unmapped,scene});

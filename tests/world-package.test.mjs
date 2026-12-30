@@ -80,6 +80,17 @@ test('projection is a narrow immutable example, not inventory or placement autho
  for(const raw of [null,snapshot({schemaVersion:2}),snapshot({questId:'other'}),snapshot({status:'unknown'}),snapshot({items:[item,item]}),snapshot({items:[{...item,count:0}]}),snapshot({items:[{...item,placement:'invented'}]}),snapshot({scene:{homesteadAllowed:true,revealOcean:false,openDoors:['invented']}})])assert.throws(()=>normalizeProjection(raw,selection));
  assert.throws(()=>validSelection({questId:'other'}));assert.equal(validSelection({...selection,itemId}).itemId,itemId);
 });
+test('door projection bounds malformed cardinality before reading any element',()=>{
+ const scene={homesteadAllowed:true,revealOcean:true,openDoors:[...doorIds]};
+ assert.deepEqual(normalizeProjection(snapshot({scene}),selection).scene.openDoors,doorIds);
+ for(const bad of [[doorIds[0],doorIds[0]],['not-a-door']]){
+  assert.throws(()=>normalizeProjection(snapshot({scene:{...scene,openDoors:bad}}),selection),/Invalid World scene projection/);
+ }
+ let indexedReads=0;
+ const oversized=new Proxy(Array(10000).fill(doorIds[0]),{get(target,key,receiver){if(/^\d+$/.test(String(key)))indexedReads++;return Reflect.get(target,key,receiver);}});
+ assert.throws(()=>normalizeProjection(snapshot({scene:{...scene,openDoors:oversized}}),selection),/Invalid World scene projection/);
+ assert.equal(indexedReads,0,'oversized input must be rejected before scanning elements');
+});
 test('ordered full snapshots isolate subscriptions, reject stale sessions and close malformed generation',()=>{
  let emitted,unsubscribe=0,dispatches=0;const observed=[],fallback=[];
  const host={subscribe(cb,selected){assert.equal(selected.questId,selection.questId);emitted=cb;cb(snapshot());return()=>unsubscribe++;},dispatch(){dispatches++}};
