@@ -923,7 +923,7 @@
     {
       "id": "release-0.14.0",
       "version": "0.14.0",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "feature",
       "visibility": "internal",
       "title": "Canonical standalone quest authority and atomic action receipts",
@@ -934,6 +934,24 @@
       ],
       "screenshots": [],
       "noScreenshotReason": "Internal host authority and isolated fixtures only; no renderer, UI, geometry or newly rendered scene changes.",
+      "mergedAt": "2026-12-30T03:22:24Z",
+      "pullRequest": 33,
+      "mergeCommit": "7ac5a3ffe67f3aa3ee7014326ad05aa20dc0a27d"
+    },
+    {
+      "id": "release-0.15.0",
+      "version": "0.15.0",
+      "state": "unreleased",
+      "kind": "feature",
+      "visibility": "internal",
+      "title": "Embeddable read-only World renderer package",
+      "changes": [
+        "Expose an inert ESM mount/dispose API with TypeScript declarations and a runtime-only local package artifact; reuse the standalone exploration runtime with an explicit route adapter.",
+        "Support independent immersive and passive orthographic views with scoped input, host-authorized read-only snapshots, canonical asset IDs, exact runtime hashes, accessible fallback and stale-session/load rejection.",
+        "Qualify actual packed installation, nested asset resolution and lifecycle with synthetic host fixtures; no DSPACE game-state authority, registry publication, or host deployment is introduced."
+      ],
+      "screenshots": [],
+      "noScreenshotReason": "Upstream renderer package contract and synthetic host fixtures only; standalone exploration retains existing visual behavior, with no new public route or DSPACE integration released.",
       "mergedAt": null,
       "pullRequest": null,
       "mergeCommit": null

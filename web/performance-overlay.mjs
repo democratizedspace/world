@@ -1,10 +1,10 @@
 // The same MIT-licensed stats.js 0.17.0 FPS monitor used by danielsmith.io.
 // Begin/end count actual frames rendered by the caller while enabled.
-import Stats from '/node_modules/stats.js/src/Stats.js';
+import Stats from 'stats.js';
 const preferenceKey='dspace-world:fps-display';
-export function createPerformanceOverlay(viewport,button){
+export function createPerformanceOverlay(viewport,button,storage=null){
  let enabled=false,stats=null;
- try{enabled=localStorage.getItem(preferenceKey)==='true'}catch{}
+ try{enabled=storage?.getItem(preferenceKey)==='true'}catch{}
  const syncButton=()=>{button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'FPS display: on':'FPS display: off';};
  function suspend(){if(stats){stats.dom.remove();stats=null}}
  function sync(active){
@@ -18,9 +18,9 @@ export function createPerformanceOverlay(viewport,button){
  }
  function toggle(active){
   enabled=!enabled;
-  try{localStorage.setItem(preferenceKey,String(enabled))}catch{}
+  try{storage?.setItem(preferenceKey,String(enabled))}catch{}
   syncButton();sync(active);
  }
  syncButton();
- return {get active(){return stats!==null},sync,toggle,suspend,begin(){stats?.begin()},end(){stats?.end()}};
+ return {get active(){return stats!==null},sync,toggle,suspend,dispose:suspend,begin(){stats?.begin()},end(){stats?.end()}};
 }

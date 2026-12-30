@@ -17,6 +17,7 @@ const allowed = new Map([
   ['/web/visual-ocean.mjs','web/visual-ocean.mjs'],
   ['/web/crest-foam.mjs','web/crest-foam.mjs'],
   ['/web/explore.js','web/explore.js'],
+  ...['explore-runtime','world-lifetime','world-assets'].map(id=>['/web/'+id+'.mjs','web/'+id+'.mjs']),
   ['/web/explore-motion.mjs','web/explore-motion.mjs'],
   ['/web/grounded-jump.mjs','web/grounded-jump.mjs'],
   ['/web/explore-layout.mjs','web/explore-layout.mjs'],

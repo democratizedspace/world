@@ -1,8 +1,10 @@
 # Embeddable World integration
 
-Status: proposed design for DSPACE v3.3 or later, after the standalone
-[floating homestead MVP](floating-homestead-mvp.md). This is not a shipped feature,
-an additional MVP milestone, or authorization to publish a package or alter DSPACE.
+Status: upstream read-only renderer package contract and local packed-consumer
+qualification candidate. DSPACE v3.3 integration, gameplay commands, distribution,
+registry publication, and deployment remain separate and unapproved by this document.
+The standalone [floating homestead MVP](floating-homestead-mvp.md) continues to
+use its own route adapter; the reusable renderer is not a new game-state authority.
 
 ## One game, multiple surfaces
 
@@ -37,31 +39,79 @@ and the private preview builds from an exact merged Git commit. For local develo
 pinned checkout and a local package link or file dependency can verify the same public API
 before a publishing/distribution decision.
 
-The component must not assume the route, pathname, global canvas, global document listeners,
-DSPACE storage layout, a particular DSPACE framework or a single instance per page. The host
-supplies a container, an explicit presentation mode and scene selection, and an adapter
-bound to the current authoritative player/session context. For illustration, the following
-is a shape to qualify, not a committed API:
+The package entry is the named ESM export `mountWorld`, with accompanying
+TypeScript declarations. Importing it creates no DOM, subscription, GPU, timer,
+listener, storage access or asset request. Three.js is imported lazily only after
+the authorized projection needs a renderer. The package is still private; qualification
+uses a local tarball installed in a fresh consumer, never an npm publication.
 
 ```ts
-const viewport = await mountWorld(container, {
-  mode: 'quest-preview',
-  scene: { questId, moduleInstanceId },
-  host: readOnlyQuestAdapter
+import { mountWorld } from '@democratizedspace/world';
+
+const viewport = mountWorld(container, readOnlyQuestAdapter, {
+  mode: 'quest-preview', // or 'immersive-preview'
+  scene: { questId: 'welcome/howtodoquests' },
+  signal: routeAbortController.signal,
 });
-// The host may change the selected scene without remounting the game.
-viewport.setScene(nextSelection);
-// Route/component unmount, logout, or session change:
+const outcome = await viewport.ready; // 'active' | 'fallback'
+// A selection change is visual only and replaces the subscription generation.
+viewport.setScene({ questId: 'energy/solar' });
+// Always dispose on component/route teardown or logout.
 viewport.dispose();
 ```
 
-A full viewport uses the same underlying renderer and a host-authorized command capability;
-a compact quest viewport receives only the read capability it needs. The modes should share
-asset lookup, entity projection and camera primitives, while independently containing camera
-pose, selection, input focus, viewport size, lifecycle and rendering state. The actual API,
-types and compatible schema versions must be agreed during integration rather than imposed
-on the standalone MVP. Dynamic client-side loading lets a non-WebGL or server-rendered host
-page remain functional without accessing browser globals during server rendering.
+The host adapter is deliberately read-only in both modes:
+`subscribe(onSnapshot, selection): () => void`. It atomically registers the
+callback and emits its first full snapshot synchronously. Every later snapshot
+is complete, not a partial diff. The renderer neither expects nor invokes any
+command, storage, save, grant, placement, identity or database API. The host must
+bind the subscription to the selected quest and its own authorized player/session.
+It adds an opaque, mount-scoped `sessionId`, rotated on reset/import/logout or
+principal change, and a positive integer `revision` increasing within that
+session. Neither identifier is exposed in DOM or storage. Duplicate/older
+revisions are ignored, and retired session IDs do not re-enter. A malformed
+envelope or unsupported schema closes that subscription generation and displays
+fallback; the host can explicitly select again. There is no replay of an old save.
+Complete newer snapshots can safely cross revision gaps.
+
+The supported initial quest IDs are `welcome/howtodoquests`, `energy/solar`,
+and `energy/charge-controller-setup`. Schema v1 accepts only the selected
+`questId`, status (`locked`, `available`, `active`, or `completed`),
+optional dialogue step ID (not rendered here), and positive host-authorized
+item counts with exact canonical item/asset IDs and explicit
+`placement: 'unresolved'`. Unknown mappings produce a text fallback. The compact
+view frames one authorized example in a passive orthographic view; the
+optional selection `itemId` chooses it. It is not a placed physical item, a
+quest-completion animation, or evidence of a durable inventory transaction.
+
+An immersive preview additionally needs explicit
+`scene: { homesteadAllowed: true, revealOcean: boolean, openDoors: string[] }`.
+Door IDs are the exact connected-layout pairs (for example
+`bedroom:rear-door~common:south`); no arbitrary resources or scene paths are
+accepted. Only these authorized projections control doors and the ocean reveal.
+Local spectator locomotion, jump, cameras, settings and touch are presentation,
+not commands. On doorway/narrative revocation the spectator returns to the safe
+spawn when needed rather than overriding host-owned geometry. The existing
+standalone route uses the very same immersive runtime with its separate existing
+page input and local prototype door/reveal behavior. The standalone quest/inventory
+host remains outside the distributed package.
+
+A full gameplay viewport may eventually use a separately reviewed host-authorized
+command capability. That is intentionally absent in this first renderer boundary;
+canonical progression, processed receipts, placement identities and game
+transactions remain DSPACE's responsibility.
+
+The packed artifact's explicit files list includes only the ESM modules,
+declarations, scoped stylesheet, qualified runtime GLBs, manifests, package metadata and licenses
+(plus npm's README). Each GLB is resolved relative to the module URL, verified
+against the expected SHA-256 and required to be self-contained. No arbitrary
+host resolver or absolute root asset path is needed. Deploy the exact installed
+artifact and its pinned dependencies on the consumer's permitted origin, with
+standard ESM/bundler resolution and relative script/stylesheet/asset support (see the nested
+packed-consumer qualification fixture). Do not expose a raw private save, enable
+a registry, or serve the source checkout as a substitute for the packed artifact.
+The current local tarball must be pinned by immutable Git source and artifact
+integrity before DSPACE adopts it.
 
 ## Authoritative state, access and identity
 
@@ -116,7 +166,7 @@ preview should not require input; any opt-in camera controls must be bounded and
 keyboard/touch equivalents. Respect reduced motion; snap camera transitions or render a
 static current-state view as appropriate.
 
-Mount only selected surfaces; lazy-load visible scenes and defer offscreen canvases. In the
+Mount only selected surfaces; compact views defer loading and GPU creation until visible (where IntersectionObserver is available). In the
 compact orthographic mode, use modest pixel ratio, resolution, lighting and animation
 budgets. Pause or render on demand when hidden or idle; limit simultaneous contexts with
 measured desktop/mobile budgets and fall back gracefully under pressure. Share immutable
@@ -161,7 +211,7 @@ version and exact compatible host revision with synthetic tests and real browser
   no editable .blend sources or credentials in distribution. Retain screenshots of actual
   quest-page and full-view implementations and exact test/build evidence when they exist.
 
-These are future integration requirements, not a claim of existing playable behavior. Keep
+These are future host/gameplay integration requirements, not a claim of DSPACE integration. The upstream package fixture qualifies the narrower read-only mounts; the ordinary standalone browser and asset gates remain required. Keep
 the avatar migration, package publication, live deployment, and wider content coverage as
 separate acceptance and approval decisions. A proposal, package version bump or merge does
 not establish real DSPACE integration.
