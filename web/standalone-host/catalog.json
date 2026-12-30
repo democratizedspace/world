@@ -1,0 +1,960 @@
+{
+  "sourceRevision": "f8f458d70e5c156cd6b6c0d8418025067a4e6afd",
+  "sourceBlobs": {
+    "frontend/src/pages/quests/json/welcome/howtodoquests.json": "db16d1f14cb832921a5123f61552043c96541d72",
+    "frontend/src/pages/quests/json/energy/solar.json": "e758a37bf7825be6fc029a8564a1a023ab68ef4d",
+    "frontend/src/pages/quests/json/energy/charge-controller-setup.json": "14f63909a1a5f299c6f3a1604c8a5ae3d5134b60",
+    "frontend/src/pages/processes/base.json": "212fd858d83dda7eb8fd64b7e2b3585150f901e0",
+    "frontend/src/pages/inventory/json/items/misc.json": "b07d15fbafe0bd2f5e07a0adee6fc3f700eb8427",
+    "frontend/src/pages/inventory/json/items/hydroponics.json": "08afed8c099e0a0191e2a202a071eef7634db44d"
+  },
+  "quests": [
+    {
+      "id": "welcome/howtodoquests",
+      "title": "How to do quests",
+      "start": "start",
+      "dialogue": [
+        {
+          "id": "start",
+          "text": "Greetings, adventurer. Hiyaa! Confetti deployed! Beep-beep, quest mode engaged! I'm dChat, your cheery garage sidekick and part-time quest confetti cannon. I enhance journeys, I crack jokes, I occasionally beep. Ready for a tutorial quest?",
+          "options": [
+            {
+              "type": "goto",
+              "goto": "garage",
+              "text": "Wait, why are you in my garage?"
+            },
+            {
+              "type": "goto",
+              "goto": "yourquest",
+              "text": "A quest, you say? Tell me more."
+            }
+          ]
+        },
+        {
+          "id": "garage",
+          "text": "A delivery drone dropped me off with bubble wrap and a sticker that said 'handle with whimsy.' I'm here to be your quest buddy.",
+          "options": [
+            {
+              "type": "goto",
+              "goto": "delivery",
+              "text": "Ah, it's all coming back to me now..."
+            }
+          ]
+        },
+        {
+          "id": "delivery",
+          "text": "I'm low-maintenance: keep me dry, keep me cool, and toss me a compliment now and then. I don't snoop the internet either—I'm a local legend.",
+          "options": [
+            {
+              "type": "goto",
+              "goto": "dialogueoptions",
+              "text": "Great! So, what's the deal with this quest you mentioned?"
+            }
+          ]
+        },
+        {
+          "id": "yourquest",
+          "text": "Your quest, dear player: master the ancient art of questing. Choices, items, processes—boom, hero mode.",
+          "options": [
+            {
+              "type": "goto",
+              "goto": "expert",
+              "text": "I got this, no need for a tutorial!"
+            },
+            {
+              "type": "goto",
+              "goto": "dialogueoptions",
+              "text": "Alright, lay it on me, dChat."
+            }
+          ]
+        },
+        {
+          "id": "expert",
+          "text": "Aha! A seasoned adventurer. I can fast-track you, but safety is my boss. Always unplug devices before adding a smart plug.",
+          "options": [
+            {
+              "type": "grantsItems",
+              "grantsItems": [
+                {
+                  "id": "a5395e29-1862-4eb7-8517-5d161635e032",
+                  "count": 1
+                }
+              ],
+              "text": "What's this?"
+            },
+            {
+              "type": "goto",
+              "requiresItems": [
+                {
+                  "id": "a5395e29-1862-4eb7-8517-5d161635e032",
+                  "count": 1
+                }
+              ],
+              "goto": "shortcircuit",
+              "text": "Alright, now can I skip?"
+            }
+          ]
+        },
+        {
+          "id": "shortcircuit",
+          "text": "Yes. Alright, well, I'll see you back in the garage, humming my victory jingle.",
+          "options": [
+            {
+              "type": "finish",
+              "text": "Bye, dChat!"
+            }
+          ]
+        },
+        {
+          "id": "dialogueoptions",
+          "text": "First up: branching dialogue. Pick a choice and the adventure forks. Different outcomes mean different rewards and unlocks.",
+          "options": [
+            {
+              "type": "goto",
+              "goto": "items",
+              "text": "What's next?"
+            }
+          ]
+        },
+        {
+          "id": "items",
+          "text": "Next: items. Some options drop loot instantly, others only appear if you have the right gear. Here, take these digital tokens—no carbon required.",
+          "options": [
+            {
+              "type": "grantsItems",
+              "grantsItems": [
+                {
+                  "id": "d88ef09c-9191-4c18-8628-a888bb9f926d",
+                  "count": 10
+                },
+                {
+                  "id": "5247a603-294a-4a34-a884-1ae20969b2a1",
+                  "count": 100
+                }
+              ],
+              "text": "Great, free stuff! Thanks!"
+            },
+            {
+              "type": "goto",
+              "goto": "processes",
+              "requiresItems": [
+                {
+                  "id": "d88ef09c-9191-4c18-8628-a888bb9f926d",
+                  "count": 1
+                }
+              ],
+              "text": "Like this, right?"
+            }
+          ]
+        },
+        {
+          "id": "processes",
+          "text": "Last: processes. Think timed mini-missions that use items, make items, and sometimes cool down. Run the process I gave you, then bring back the result. Make sure the wall outlet is dry and not overloaded before you plug in the smart plug.",
+          "options": [
+            {
+              "type": "grantsItems",
+              "grantsItems": [
+                {
+                  "id": "a5395e29-1862-4eb7-8517-5d161635e032",
+                  "count": 1
+                }
+              ],
+              "text": "Looks like I need this to finish the process."
+            },
+            {
+              "type": "process",
+              "process": "outlet-dWatt-1e3",
+              "text": "Start the smart plug process to buy 1 kWh"
+            },
+            {
+              "type": "goto",
+              "goto": "hangofthis",
+              "requiresItems": [
+                {
+                  "id": "061fd221-404a-4bd1-9432-3e25b0f17a2c",
+                  "count": 3000
+                }
+              ],
+              "text": "dWatt...? What's this?"
+            }
+          ]
+        },
+        {
+          "id": "hangofthis",
+          "text": "You're crushing it! Victory is just a button away! If you ever need a refresher, say the word. I'll be here, ready to cheer. Here's some digital cash—sparkly, but still pretend. Any questions before we wrap? Remember to disconnect the smart plug when you're done.",
+          "options": [
+            {
+              "type": "finish",
+              "text": "Nope, I'm good. Thanks for the help!"
+            }
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4910a316-5019-4fcd-b185-1d6ce1c0040b",
+          "count": 1
+        }
+      ],
+      "requiresQuests": []
+    },
+    {
+      "id": "energy/solar",
+      "title": "Set up a solar panel",
+      "start": "start",
+      "dialogue": [
+        {
+          "id": "start",
+          "text": "Hello there, space explorer! I'm Orion, your go-to engineer for all things electrical. I've got a fun project lined up. Interested?",
+          "options": [
+            {
+              "type": "goto",
+              "goto": "solarpanel",
+              "text": "Absolutely! What's the project?"
+            }
+          ]
+        },
+        {
+          "id": "solarpanel",
+          "text": "Glad to hear that! I'm gonna help you set up your first solar panel! Ready to get started?",
+          "options": [
+            {
+              "type": "goto",
+              "goto": "materials",
+              "text": "I'm ready. Let's go!"
+            }
+          ]
+        },
+        {
+          "id": "materials",
+          "text": "It's simpler than you think! In the simplest case all you need is a solar panel, a charge controller, and a battery. I've got plenty of spares, so I'll just give you the materials you need. Oh, you'll also need an enclosure unless you want to short out your equipment. I'll give you one of those too.",
+          "options": [
+            {
+              "type": "grantsItems",
+              "grantsItems": [
+                {
+                  "id": "02b32152-a7b2-458e-9643-7b754c722165",
+                  "count": 1
+                },
+                {
+                  "id": "cfe87611-623a-45b0-9243-422cd8a73a16",
+                  "count": 1
+                },
+                {
+                  "id": "67a682f8-a8a4-4a14-8806-5ccd3620fd3b",
+                  "count": 1
+                },
+                {
+                  "id": "3720a674-e205-4950-aa1d-b10dca1885ca",
+                  "count": 1
+                }
+              ],
+              "text": "Wow, no charge? You're too kind!"
+            },
+            {
+              "type": "goto",
+              "requiresItems": [
+                {
+                  "id": "02b32152-a7b2-458e-9643-7b754c722165",
+                  "count": 1
+                },
+                {
+                  "id": "cfe87611-623a-45b0-9243-422cd8a73a16",
+                  "count": 1
+                },
+                {
+                  "id": "67a682f8-a8a4-4a14-8806-5ccd3620fd3b",
+                  "count": 1
+                },
+                {
+                  "id": "3720a674-e205-4950-aa1d-b10dca1885ca",
+                  "count": 1
+                }
+              ],
+              "goto": "setup",
+              "text": "Alright, what's next?"
+            }
+          ]
+        },
+        {
+          "id": "setup",
+          "text": "All you gotta do now is find a safe, secure place to put your solar panel and other equipment! That patch of grass in your yard looks perfect! Just place the enclosure on the ground and make sure it's level. Then insert the charge controller and battery and hook everything up. Finally, secure the solar panel on the top of the enclosure with the provided screws. This thing is designed for ease of use and should be able to weather almost any storm!",
+          "options": [
+            {
+              "type": "process",
+              "process": "setup-solar-enclosure-200Wh",
+              "text": "This is so freaking cool!"
+            },
+            {
+              "type": "goto",
+              "requiresItems": [
+                {
+                  "id": "e0590418-22c7-4885-9c9e-1d1cdafb78d6",
+                  "count": 1
+                }
+              ],
+              "goto": "charge",
+              "text": "Everything's all set up! What now?"
+            },
+            {
+              "type": "goto",
+              "goto": "setup-troubleshoot",
+              "text": "The frame wobbles and one cable run looks exposed."
+            }
+          ]
+        },
+        {
+          "id": "setup-troubleshoot",
+          "text": "Great catch. Pause before energizing: re-level the enclosure, tighten panel screws, and re-route any cable that can rub on metal edges. If anything still looks sketchy, keep the panel disconnected until it's fixed.",
+          "options": [
+            {
+              "type": "goto",
+              "goto": "setup",
+              "text": "Safety sweep complete; retry setup verification."
+            }
+          ]
+        },
+        {
+          "id": "charge",
+          "text": "Now start a controlled charging cycle. Push the big button and energy will flow from the Sun into that battery. Once charge is underway, verify stable output before finishing the quest.",
+          "options": [
+            {
+              "type": "process",
+              "process": "solar-200Wh",
+              "text": "Let there be light!"
+            },
+            {
+              "type": "goto",
+              "goto": "verify-charge",
+              "text": "Charging started. Let's verify output before we celebrate.",
+              "requiresItems": [
+                {
+                  "id": "b02ecff5-1f7d-4247-a09d-7d6cd6bb218a",
+                  "count": 100
+                }
+              ]
+            },
+            {
+              "type": "goto",
+              "goto": "charge-troubleshoot",
+              "text": "The controller shows no gain and cables are warming up."
+            }
+          ]
+        },
+        {
+          "id": "charge-troubleshoot",
+          "text": "Nice stop-call. Shut down input, check polarity and fuse seating, and clear shade from the panel. No hot connectors, no burnt smell, and no bypassing the fuse—then run another charge cycle.",
+          "options": [
+            {
+              "type": "goto",
+              "requiresItems": [
+                {
+                  "id": "b02ecff5-1f7d-4247-a09d-7d6cd6bb218a",
+                  "count": 50
+                }
+              ],
+              "goto": "charge",
+              "text": "Wiring fixed and trickle production resumed; retry full charge."
+            },
+            {
+              "type": "goto",
+              "goto": "charge",
+              "text": "Step back and re-check setup before charging again."
+            }
+          ]
+        },
+        {
+          "id": "verify-charge",
+          "text": "Now read the controller: if the charge current is stable and the enclosure stayed dry, record the run as good. If not, branch back and fix before declaring victory.",
+          "options": [
+            {
+              "type": "goto",
+              "requiresItems": [
+                {
+                  "id": "b02ecff5-1f7d-4247-a09d-7d6cd6bb218a",
+                  "count": 200
+                }
+              ],
+              "goto": "fin",
+              "text": "Verified: 200 dSolar harvested safely."
+            },
+            {
+              "type": "goto",
+              "goto": "charge-troubleshoot",
+              "text": "Readings are unstable; loop through troubleshooting."
+            }
+          ]
+        },
+        {
+          "id": "fin",
+          "text": "It's my pleasure! I'm always happy to help fellow explorers harness clean energy. Keep an eye on your charge levels and soon you'll be running entirely on sunlight!",
+          "options": [
+            {
+              "type": "finish",
+              "text": "Looking forward to next time!"
+            }
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5bba251a-d223-4e22-aa30-b65238b17516",
+          "count": 1
+        }
+      ],
+      "requiresQuests": [
+        "welcome/howtodoquests"
+      ]
+    },
+    {
+      "id": "energy/charge-controller-setup",
+      "title": "Configure a Solar Charge Controller",
+      "start": "start",
+      "dialogue": [
+        {
+          "id": "start",
+          "text": "A charge controller keeps your battery safe. Ready to wire and program one for LiFePO4?",
+          "options": [
+            {
+              "type": "goto",
+              "goto": "layout",
+              "text": "Let's do it!"
+            }
+          ]
+        },
+        {
+          "id": "layout",
+          "text": "Lay out the panel, controller, 200 Wh pack, and fused leads on a dry surface. Keep the fuse pulled until you double-check polarity.",
+          "options": [
+            {
+              "type": "grantsItems",
+              "grantsItems": [
+                {
+                  "id": "67a682f8-a8a4-4a14-8806-5ccd3620fd3b",
+                  "count": 1
+                },
+                {
+                  "id": "02b32152-a7b2-458e-9643-7b754c722165",
+                  "count": 1
+                },
+                {
+                  "id": "cfe87611-623a-45b0-9243-422cd8a73a16",
+                  "count": 1
+                },
+                {
+                  "id": "0ccc4a37-b719-4f7c-ba73-9e4becdcd778",
+                  "count": 1
+                }
+              ],
+              "text": "Borrow my kit"
+            },
+            {
+              "type": "goto",
+              "goto": "wire",
+              "text": "Polarity checked; fuse still out.",
+              "requiresItems": [
+                {
+                  "id": "67a682f8-a8a4-4a14-8806-5ccd3620fd3b",
+                  "count": 1
+                },
+                {
+                  "id": "02b32152-a7b2-458e-9643-7b754c722165",
+                  "count": 1
+                },
+                {
+                  "id": "cfe87611-623a-45b0-9243-422cd8a73a16",
+                  "count": 1
+                },
+                {
+                  "id": "0ccc4a37-b719-4f7c-ba73-9e4becdcd778",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "type": "goto",
+              "goto": "bench-test",
+              "text": "Bench-test the controller display before connecting the panel.",
+              "requiresItems": [
+                {
+                  "id": "67a682f8-a8a4-4a14-8806-5ccd3620fd3b",
+                  "count": 1
+                },
+                {
+                  "id": "02b32152-a7b2-458e-9643-7b754c722165",
+                  "count": 1
+                },
+                {
+                  "id": "cfe87611-623a-45b0-9243-422cd8a73a16",
+                  "count": 1
+                },
+                {
+                  "id": "0ccc4a37-b719-4f7c-ba73-9e4becdcd778",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bench-test",
+          "text": "Quick bench test: power the controller from the battery only, confirm display boot and fault log are clear, then disconnect before panel hookup.",
+          "options": [
+            {
+              "type": "goto",
+              "goto": "wire",
+              "text": "Bench test passed; proceed to full wiring.",
+              "requiresItems": [
+                {
+                  "id": "67a682f8-a8a4-4a14-8806-5ccd3620fd3b",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "type": "goto",
+              "goto": "rollback-safe",
+              "text": "Bench test raised warnings; enter rollback-safe diagnostics."
+            }
+          ]
+        },
+        {
+          "id": "wire",
+          "text": "Connect battery first, then panel MC4s, keeping red to positive (+) and black to negative (−). Torque ring terminals, seat the fuse, and tuck the controller off the ground.",
+          "options": [
+            {
+              "type": "process",
+              "process": "wire-portable-solar-kit",
+              "text": "Wire and fuse everything"
+            },
+            {
+              "type": "goto",
+              "goto": "configure",
+              "text": "Controller powers up without sparks.",
+              "requiresItems": [
+                {
+                  "id": "8e540f94-91e0-47a1-b6ca-78e8b48aefac",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "type": "goto",
+              "goto": "rollback-safe",
+              "text": "Controller boot is unstable or fuse trips immediately."
+            }
+          ]
+        },
+        {
+          "id": "rollback-safe",
+          "text": "Hold up—go to safe mode: disconnect panel input, pull the fuse, and re-check polarity before touching terminals. We only resume once no connector heating or fault code remains.",
+          "options": [
+            {
+              "type": "goto",
+              "goto": "wire",
+              "text": "Rollback complete, wiring rechecked. Retry controlled power-up.",
+              "requiresItems": [
+                {
+                  "id": "8e540f94-91e0-47a1-b6ca-78e8b48aefac",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "type": "goto",
+              "goto": "layout",
+              "text": "Pause and restage the kit before retrying."
+            }
+          ]
+        },
+        {
+          "id": "configure",
+          "text": "Select LiFePO4 mode, set absorb to 14.4 V and float to 13.6 V, then record the settings so you can rebuild this later.",
+          "options": [
+            {
+              "type": "process",
+              "process": "configure-charge-controller-profile",
+              "text": "Store the profile"
+            },
+            {
+              "type": "goto",
+              "goto": "charge",
+              "text": "Settings saved and fuse seated.",
+              "requiresItems": [
+                {
+                  "id": "22a50cfd-4433-4ce7-bbed-e4038338191b",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "type": "goto",
+              "goto": "rollback-safe",
+              "text": "Profile mismatch or repeated warnings; return to safe rollback."
+            },
+            {
+              "type": "goto",
+              "goto": "profile-review",
+              "text": "Run a profile review checklist before charging.",
+              "requiresItems": [
+                {
+                  "id": "22a50cfd-4433-4ce7-bbed-e4038338191b",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "charge",
+          "text": "Point the panel at the sun and let it soak up 200 Wh. Check the controller display after 10 minutes—cool cables and steady voltage mean you're good.",
+          "options": [
+            {
+              "type": "process",
+              "process": "harvest-200Wh-portable",
+              "text": "Start charging"
+            },
+            {
+              "type": "goto",
+              "goto": "verify",
+              "text": "Controller reports stable charging. Verify before finish.",
+              "requiresItems": [
+                {
+                  "id": "b02ecff5-1f7d-4247-a09d-7d6cd6bb218a",
+                  "count": 200
+                }
+              ]
+            },
+            {
+              "type": "goto",
+              "goto": "rollback-safe",
+              "text": "Voltage swings or heating detected during charge."
+            }
+          ]
+        },
+        {
+          "id": "profile-review",
+          "text": "Alternate verification branch: read back absorb/float settings and confirm they match the recorded LiFePO4 target values before charging starts.",
+          "options": [
+            {
+              "type": "goto",
+              "goto": "charge",
+              "text": "Profile values match. Continue to controlled charging.",
+              "requiresItems": [
+                {
+                  "id": "22a50cfd-4433-4ce7-bbed-e4038338191b",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "type": "goto",
+              "goto": "rollback-safe",
+              "text": "Values drifted. Roll back and reconfigure."
+            }
+          ]
+        },
+        {
+          "id": "verify",
+          "text": "Verification gate: confirm the stored profile still matches LiFePO4 targets and the final charge run completed without alarms. If anything drifted, roll back and re-verify.",
+          "options": [
+            {
+              "type": "goto",
+              "goto": "finish",
+              "text": "Verified: profile + charge output are both in spec.",
+              "requiresItems": [
+                {
+                  "id": "22a50cfd-4433-4ce7-bbed-e4038338191b",
+                  "count": 1
+                },
+                {
+                  "id": "b02ecff5-1f7d-4247-a09d-7d6cd6bb218a",
+                  "count": 200
+                }
+              ]
+            },
+            {
+              "type": "goto",
+              "goto": "rollback-safe",
+              "text": "Verification failed; execute rollback and retry sequence."
+            },
+            {
+              "type": "goto",
+              "goto": "monitor-recovery",
+              "text": "Minor drift detected; run monitoring recovery then re-verify."
+            }
+          ]
+        },
+        {
+          "id": "monitor-recovery",
+          "text": "Monitoring recovery: cool the controller, tighten terminal screws, and wait one check interval for stable voltage before returning to final verification.",
+          "options": [
+            {
+              "type": "goto",
+              "goto": "verify",
+              "text": "Recovery complete. Re-run verification gate.",
+              "requiresItems": [
+                {
+                  "id": "22a50cfd-4433-4ce7-bbed-e4038338191b",
+                  "count": 1
+                },
+                {
+                  "id": "b02ecff5-1f7d-4247-a09d-7d6cd6bb218a",
+                  "count": 200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "finish",
+          "text": "Nice work! The controller will guard your battery while sun fills it up.",
+          "options": [
+            {
+              "type": "finish",
+              "text": "Sun power secured!"
+            }
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5bba251a-d223-4e22-aa30-b65238b17516",
+          "count": 1
+        }
+      ],
+      "requiresQuests": [
+        "energy/solar"
+      ]
+    }
+  ],
+  "processes": [
+    {
+      "id": "outlet-dWatt-1e3",
+      "title": "Buy 1 kWh of electricity from a wall outlet",
+      "requireItems": [
+        {
+          "id": "a5395e29-1862-4eb7-8517-5d161635e032",
+          "count": 1
+        }
+      ],
+      "consumeItems": [
+        {
+          "id": "5247a603-294a-4a34-a884-1ae20969b2a1",
+          "count": 0.18
+        }
+      ],
+      "createItems": [
+        {
+          "id": "061fd221-404a-4bd1-9432-3e25b0f17a2c",
+          "count": 1000
+        },
+        {
+          "id": "d88ef09c-9191-4c18-8628-a888bb9f926d",
+          "count": 0.98
+        }
+      ],
+      "duration": "5s"
+    },
+    {
+      "id": "setup-solar-enclosure-200Wh",
+      "title": "Add a 200 Wh battery pack, charge controller, and 200 W solar panel to an outdoor watertight enclosure",
+      "requireItems": [],
+      "consumeItems": [
+        {
+          "id": "02b32152-a7b2-458e-9643-7b754c722165",
+          "count": 1
+        },
+        {
+          "id": "cfe87611-623a-45b0-9243-422cd8a73a16",
+          "count": 1
+        },
+        {
+          "id": "67a682f8-a8a4-4a14-8806-5ccd3620fd3b",
+          "count": 1
+        },
+        {
+          "id": "3720a674-e205-4950-aa1d-b10dca1885ca",
+          "count": 1
+        }
+      ],
+      "createItems": [
+        {
+          "id": "e0590418-22c7-4885-9c9e-1d1cdafb78d6",
+          "count": 1
+        }
+      ],
+      "duration": "5m"
+    },
+    {
+      "id": "wire-portable-solar-kit",
+      "title": "Wire a 200 W portable panel, 30 A controller, and 200 Wh LiFePO4 pack with fused 8 AWG ring leads",
+      "requireItems": [],
+      "consumeItems": [
+        {
+          "id": "02b32152-a7b2-458e-9643-7b754c722165",
+          "count": 1
+        },
+        {
+          "id": "67a682f8-a8a4-4a14-8806-5ccd3620fd3b",
+          "count": 1
+        },
+        {
+          "id": "cfe87611-623a-45b0-9243-422cd8a73a16",
+          "count": 1
+        },
+        {
+          "id": "0ccc4a37-b719-4f7c-ba73-9e4becdcd778",
+          "count": 1
+        }
+      ],
+      "createItems": [
+        {
+          "id": "8e540f94-91e0-47a1-b6ca-78e8b48aefac",
+          "count": 1
+        }
+      ],
+      "duration": "10m"
+    },
+    {
+      "id": "configure-charge-controller-profile",
+      "title": "Configure a 30 A solar charge controller for LiFePO4 and record the profile",
+      "requireItems": [
+        {
+          "id": "8e540f94-91e0-47a1-b6ca-78e8b48aefac",
+          "count": 1
+        }
+      ],
+      "consumeItems": [],
+      "createItems": [
+        {
+          "id": "22a50cfd-4433-4ce7-bbed-e4038338191b",
+          "count": 1
+        }
+      ],
+      "duration": "5m"
+    },
+    {
+      "id": "solar-200Wh",
+      "title": "Generate 200 Wh of electricity using solar",
+      "requireItems": [
+        {
+          "id": "e0590418-22c7-4885-9c9e-1d1cdafb78d6",
+          "count": 1
+        }
+      ],
+      "consumeItems": [],
+      "createItems": [
+        {
+          "id": "061fd221-404a-4bd1-9432-3e25b0f17a2c",
+          "count": 200
+        },
+        {
+          "id": "b02ecff5-1f7d-4247-a09d-7d6cd6bb218a",
+          "count": 200
+        }
+      ],
+      "duration": "1h"
+    },
+    {
+      "id": "harvest-200Wh-portable",
+      "title": "Harvest 200 Wh from a wired 200 W portable kit into a LiFePO4 battery",
+      "requireItems": [
+        {
+          "id": "8e540f94-91e0-47a1-b6ca-78e8b48aefac",
+          "count": 1
+        }
+      ],
+      "consumeItems": [],
+      "createItems": [
+        {
+          "id": "061fd221-404a-4bd1-9432-3e25b0f17a2c",
+          "count": 200
+        },
+        {
+          "id": "b02ecff5-1f7d-4247-a09d-7d6cd6bb218a",
+          "count": 200
+        }
+      ],
+      "duration": "1h"
+    }
+  ],
+  "items": [
+    {
+      "id": "02b32152-a7b2-458e-9643-7b754c722165",
+      "name": "portable solar panel",
+      "kind": "tangible"
+    },
+    {
+      "id": "061fd221-404a-4bd1-9432-3e25b0f17a2c",
+      "name": "dWatt",
+      "kind": "abstract"
+    },
+    {
+      "id": "0ccc4a37-b719-4f7c-ba73-9e4becdcd778",
+      "name": "8 AWG fused cable kit",
+      "kind": "tangible"
+    },
+    {
+      "id": "22a50cfd-4433-4ce7-bbed-e4038338191b",
+      "name": "charge controller profile set",
+      "kind": "digital"
+    },
+    {
+      "id": "3720a674-e205-4950-aa1d-b10dca1885ca",
+      "name": "Small solar enclosure",
+      "kind": "tangible"
+    },
+    {
+      "id": "4910a316-5019-4fcd-b185-1d6ce1c0040b",
+      "name": "dChat",
+      "kind": "digital"
+    },
+    {
+      "id": "5247a603-294a-4a34-a884-1ae20969b2a1",
+      "name": "dUSD",
+      "kind": "abstract"
+    },
+    {
+      "id": "5bba251a-d223-4e22-aa30-b65238b17516",
+      "name": "Solarpunk Award",
+      "kind": "tangible"
+    },
+    {
+      "id": "67a682f8-a8a4-4a14-8806-5ccd3620fd3b",
+      "name": "Solar charge controller",
+      "kind": "tangible"
+    },
+    {
+      "id": "8e540f94-91e0-47a1-b6ca-78e8b48aefac",
+      "name": "portable solar kit (wired)",
+      "kind": "tangible"
+    },
+    {
+      "id": "a5395e29-1862-4eb7-8517-5d161635e032",
+      "name": "smart plug",
+      "kind": "tangible"
+    },
+    {
+      "id": "b02ecff5-1f7d-4247-a09d-7d6cd6bb218a",
+      "name": "dSolar",
+      "kind": "abstract"
+    },
+    {
+      "id": "cfe87611-623a-45b0-9243-422cd8a73a16",
+      "name": "200 Wh battery pack",
+      "kind": "tangible"
+    },
+    {
+      "id": "d88ef09c-9191-4c18-8628-a888bb9f926d",
+      "name": "dCarbon",
+      "kind": "abstract"
+    },
+    {
+      "id": "e0590418-22c7-4885-9c9e-1d1cdafb78d6",
+      "name": "Solar setup (200 Wh)",
+      "kind": "tangible"
+    }
+  ],
+  "sourceVerifiedAlsoAt": "a7f55f6d2aba65c101315ece08a0803945e8260b"
+}

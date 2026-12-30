@@ -227,6 +227,34 @@
         37
       ]
     },
+    "web/standalone-host/host.mjs": {
+      "lines": [
+        229,
+        229
+      ],
+      "branches": [
+        305,
+        328
+      ],
+      "functions": [
+        80,
+        82
+      ]
+    },
+    "web/standalone-host/store.mjs": {
+      "lines": [
+        38,
+        83
+      ],
+      "branches": [
+        23,
+        24
+      ],
+      "functions": [
+        13,
+        18
+      ]
+    },
     "web/starter-camera.mjs": {
       "lines": [
         41,
