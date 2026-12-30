@@ -144,3 +144,37 @@ test('real IndexedDB present null and undefined keys fail closed instead of crea
  }
  expect(result.fresh).toBe(0);expect(result.accepted).toBe(true);
 });
+
+test('real IndexedDB retained finish receipt prevents repeat quest reward after a corrupt flag',async({context,page})=>{
+ await fixture(context);await open(page);
+ const initial=await page.evaluate(async q=>{
+  const p=hostProof;await p.ok('quest.start',{questId:q});for(const i of [1,0,0,1,0])await p.choose(q,i);
+  const snapshot=await p.host.snapshot(),command=await p.command('quest.choose',{questId:q,stepId:'shortcircuit',optionIndex:0},{requestId:'repeat-corrupt-finish'});
+  const record=await p.store.read('browser-test');await p.store.transact('browser-test',value=>{value.quests[q].finished=false;return {record:value,result:null};});
+  return {command,revision:record.revision,dChat:snapshot.inventory.find(i=>i.name==='dChat').count};
+ },tutorial);
+ expect(initial.dChat).toBe(1);await page.reload();await open(page);
+ const result=await page.evaluate(async ({command,q})=>{
+  const p=hostProof,errors=[];for(const op of [()=>p.host.snapshot(),()=>p.host.dispatch(command)])try{await op();errors.push('unexpected-success');}catch(e){errors.push(e.message);}
+  const saved=await p.store.read('browser-test');return {errors,revision:saved.revision,finished:saved.quests[q].finished,receipts:saved.receipts.length};
+ },{command:initial.command,q:tutorial});
+ for(const error of result.errors)expect(error).toMatch(/corrupt/);expect(result.errors).toHaveLength(2);expect(result.revision).toBe(initial.revision);expect(result.finished).toBe(false);expect(result.receipts).toBe(initial.revision);
+});
+
+test('real IndexedDB restored collected process or fabricated inventory cannot bypass receipt ledger',async({context,page})=>{
+ test.setTimeout(60000);await fixture(context);await open(page);const {ref}=await outlet(page);
+ const result=await page.evaluate(async ref=>{
+  const p=hostProof,key='browser-test',active=await p.store.read(key),oldRun=active.runs[ref.processId];
+  p.advance(5000);const collected=await p.ok('process.collect',ref),valid=await p.store.read(key),dWatt=p.catalog.items.find(i=>i.name==='dWatt').id;
+  const edits=[record=>{record.runs[ref.processId]=structuredClone(oldRun);},record=>{record.inventory[dWatt]+=3000e6;}],observations=[];
+  for(const edit of edits){
+   const corrupt=structuredClone(valid);edit(corrupt);await p.store.transact(key,()=>({record:corrupt,result:null}));
+   const command={contract:p.contract,session:key,requestId:'re-collect-corrupt-'+observations.length,expectedRevision:valid.revision,type:'process.collect',...ref},errors=[];
+   for(const op of [()=>p.host.snapshot(),()=>p.host.dispatch(command)])try{await op();errors.push('unexpected-success');}catch(e){errors.push(e.message);}
+   const retained=await p.store.read(key);observations.push({errors,untouched:JSON.stringify(retained)===JSON.stringify(corrupt)});
+  }
+  await p.store.transact(key,()=>({record:valid,result:null}));return {observations,count:collected.snapshot.inventory.find(i=>i.name==='dWatt').count,restored:(await p.host.snapshot()).revision,revision:valid.revision};
+ },ref);
+ for(const o of result.observations){expect(o.errors).toHaveLength(2);for(const error of o.errors)expect(error).toMatch(/corrupt/);expect(o.untouched).toBe(true);}
+ expect(result.count).toBe(1000);expect(result.restored).toBe(result.revision);
+});

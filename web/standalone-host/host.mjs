@@ -93,7 +93,13 @@ function verifyRecord(record, session) {
     const reserved=validateInstances(run.reserved);
     for (const item of catalog.items.filter(i=>i.kind==='tangible')) if ((reserved.get(item.id)??0) !== p.consumeItems.filter(i=>i.id===item.id).reduce((n,i)=>n+i.count,0)) invalid();
   }
-  const requests=new Set(), grantedClaims=new Set(); let acceptedRevision=0;
+  // Retained accepted intents are the deterministic materialization ledger.
+  // Reuse the same canonical transition implementation, without inventing
+  // timestamps that the receipts do not record. Rejected receipts do not mutate.
+  const history=fresh(session,0), requests=new Set();let acceptedRevision=0;
+  const sameList=(a,b,equal=(x,y)=>x===y)=>a.length===b.length&&a.every((v,i)=>equal(v,b[i]));
+  const sameEntries=(a,b,equal=(x,y)=>x===y)=>Object.keys(a).length===Object.keys(b).length&&Object.entries(a).every(([key,value])=>Object.hasOwn(b,key)&&equal(value,b[key]));
+  const sameInstance=(a,b)=>a.id===b.id&&a.itemId===b.itemId&&a.placement===b.placement;
   for (const entry of record.receipts) {
     if (!fieldsEqual(entry,['intent','receipt'])) invalid();
     const intent=normalizeIntent(entry.intent), receipt=entry.receipt;
@@ -101,31 +107,19 @@ function verifyRecord(record, session) {
     requests.add(intent.requestId);
     if (receipt.accepted) {
       if(receipt.reason!=='accepted' || receipt.revision!==++acceptedRevision || intent.expectedRevision!==receipt.revision-1) invalid();
-      const q=Q.get(intent.questId), option=optionFor(intent.questId,intent.stepId,intent.optionIndex), p=P.get(intent.processId);
-      const tangibleCount=items=>items.filter(i=>I.get(i.id).kind==='tangible').reduce((n,i)=>n+i.count,0);
-      let expected;
-      if(intent.type==='quest.start')expected=q?{questId:q.id}:null;
-      else if(intent.type==='quest.choose')expected=option?.type==='goto'?{questId:q.id,stepId:option.goto}:option?.type==='grantsItems'?{questId:q.id,createdInstanceIds:tangibleCount(option.grantsItems)}:option?.type==='finish'?{questId:q.id,createdInstanceIds:tangibleCount(q.rewards)}:null;
-      else if(intent.type==='process.start')expected=p&&option?.type==='process'&&option.process===p.id?{runId:receipt.effects.runId,reservedInstanceIds:tangibleCount(p.consumeItems)}:null;
-      else if(intent.type==='process.collect')expected=p?{runId:intent.runId,consumedInstanceIds:tangibleCount(p.consumeItems),createdInstanceIds:tangibleCount(p.createItems)}:null;
-      else if(intent.type==='process.cancel')expected=p?{runId:intent.runId,restoredInstanceIds:tangibleCount(p.consumeItems)}:null;
-      else expected=p?{runId:intent.runId}:null;
-      if(!expected||!fieldsEqual(receipt.effects,Object.keys(expected))||Object.entries(expected).some(([key,value])=>typeof value==='number'?receipt.effects[key]?.length!==value:receipt.effects[key]!==value)) invalid();
-      if(intent.type==='quest.choose'&&option?.type==='grantsItems') {
-        const key=claimKey(intent.questId,intent.stepId,intent.optionIndex);if(grantedClaims.has(key))invalid();grantedClaims.add(key);
-      }
-      const instanceEffects=['createdInstanceIds','reservedInstanceIds','restoredInstanceIds','consumedInstanceIds'];
-      for(const [key,value] of Object.entries(receipt.effects)) {
-        if(instanceEffects.includes(key)) {if(!Array.isArray(value)||!unique(value)||value.some(id=>!idSerial(id,`${session}-item-`,record.instanceSerial))) invalid();}
-        else if(key==='questId') {if(!Q.has(value)||value!==intent.questId) invalid();}
-        else if(key==='stepId') {if(!nodeFor(intent.questId,value)) invalid();}
-        else if(key==='runId') {if(!idSerial(value,`${session}-run-`,record.runSerial)) invalid();}
-        else invalid();
-      }
+      const expected=apply(history,intent,0,true);
+      if(typeof expected==='string'||!fieldsEqual(receipt.effects,Object.keys(expected))||
+         Object.entries(expected).some(([key,value])=>Array.isArray(value)?!Array.isArray(receipt.effects[key])||!sameList(value,receipt.effects[key]):receipt.effects[key]!==value))invalid();
     }
-    else if (receipt.reason==='accepted' || Object.keys(receipt.effects).length) invalid();
+    else if (receipt.reason==='accepted' || receipt.revision!==acceptedRevision || Object.keys(receipt.effects).length) invalid();
   }
-  if (acceptedRevision!==record.revision || grantedClaims.size!==record.claims.length || record.claims.some(key=>!grantedClaims.has(key))) invalid();
+  const sameRun=(a,b)=>a.id===b.id&&sameEntries(a.origin,b.origin)&&sameList(a.reserved,b.reserved,sameInstance)&&
+    (a.segmentStartedAt===null)===(b.segmentStartedAt===null);
+  if(acceptedRevision!==record.revision||history.instanceSerial!==record.instanceSerial||history.runSerial!==record.runSerial||
+     !sameEntries(history.quests,record.quests,(a,b)=>a.stepId===b.stepId&&a.finished===b.finished)||
+     history.claims.length!==record.claims.length||record.claims.some(key=>!history.claims.includes(key))||
+     !sameEntries(history.inventory,record.inventory)||!sameList(history.instances,record.instances,sameInstance)||
+     !sameEntries(history.runs,record.runs,sameRun))invalid();
   return record;
 }
 function questStatus(record,q) {
@@ -171,7 +165,7 @@ function changeItems(record,list,sign,restored=[]) {
   }
   return changed;
 }
-function apply(record,intent,clock) {
+function apply(record,intent,clock,replayingHistory=false) {
   const effects={};
   const q=Q.get(intent.questId);
   if(intent.type==='quest.start'){
@@ -196,8 +190,11 @@ function apply(record,intent,clock) {
     }
   }else{
     const p=P.get(intent.processId);if(!p)return 'unknown-process';const run=own(record.runs,p.id);if(!run||run.id!==intent.runId)return 'stale-run';
-    const t=timing(run,p,clock);effects.runId=run.id;
-    if(intent.type==='process.collect') {if(t.status!=='ready')return 'process-not-ready';delete record.runs[p.id];effects.consumedInstanceIds=run.reserved.map(i=>i.id);effects.createdInstanceIds=changeItems(record,p.createItems,1).map(i=>i.id);}
+    // Replayed receipts establish run identity and lifecycle, but do not
+    // contain transition timestamps. Only runtime intents can prove readiness
+    // from elapsed time; historical collection must at least be unpaused.
+    const t=replayingHistory?{status:run.segmentStartedAt===null?'paused':'running',elapsedMs:run.elapsedMs}:timing(run,p,clock);effects.runId=run.id;
+    if(intent.type==='process.collect') {if(replayingHistory?t.status==='paused':t.status!=='ready')return 'process-not-ready';delete record.runs[p.id];effects.consumedInstanceIds=run.reserved.map(i=>i.id);effects.createdInstanceIds=changeItems(record,p.createItems,1).map(i=>i.id);}
     else if(intent.type==='process.cancel'){if(t.status==='ready')return 'collect-required';delete record.runs[p.id];effects.restoredInstanceIds=changeItems(record,p.consumeItems,1,run.reserved).map(i=>i.id);}
     else if(intent.type==='process.pause'){if(t.status!=='running')return 'process-not-running';run.elapsedMs=t.elapsedMs;run.segmentStartedAt=null;}
     else if(intent.type==='process.resume'){if(t.status!=='paused')return 'process-not-paused';run.segmentStartedAt=clock;}

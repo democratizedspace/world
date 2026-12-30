@@ -90,6 +90,10 @@ test('assembly reserves exact tangible IDs and cancels/restores once; all six pr
   await j.start(solar);await j.choose(solar,0);await j.choose(solar,0);await j.choose(solar,0);await j.choose(solar,1);await j.choose(solar,2);await j.choose(solar,0);
   const initial=(await j.snapshot()).instances.filter(i=>[ids['portable solar panel'],ids['200 Wh battery pack'],ids['Solar charge controller'],ids['Small solar enclosure']].includes(i.itemId)).map(i=>i.id).sort();assert.equal(initial.length,4);
   const assembly=await j.process(solar,0);assert.deepEqual([...assembly.started.receipt.effects.reservedInstanceIds].sort(),initial);assert.equal((await j.snapshot()).instances.filter(i=>initial.includes(i.id)).length,0);
+  const corruptReservation=await j.store.checkpoint(),reserved=corruptReservation.get(session).runs[assembly.ref.processId].reserved;
+  [reserved[0].id,reserved[1].id]=[reserved[1].id,reserved[0].id];
+  const corruptStore=createMemoryQuestStore(corruptReservation),corruptHost=createStandaloneQuestHost({session,store:corruptStore,now:j.clock});
+  await assert.rejects(corruptHost.snapshot(),/corrupt/);await assert.rejects(corruptHost.dispatch(await j.command('process.cancel',assembly.ref)),/corrupt/);assert.deepEqual(await corruptStore.checkpoint(),corruptReservation);
   j.reopen();const cancel=await j.command('process.cancel',assembly.ref,{requestId:'assembly-cancel'}),first=await j.host().dispatch(cancel);assert.equal(first.receipt.accepted,true);assert.deepEqual([...first.receipt.effects.restoredInstanceIds].sort(),initial);assert.deepEqual((await j.host().dispatch(cancel)).receipt,first.receipt);assert.equal((await j.snapshot()).instances.filter(i=>initial.includes(i.id)).length,4);
   const redo=await j.process(solar,0),collected=await redo.collect();assert.deepEqual([...collected.receipt.effects.consumedInstanceIds].sort(),initial);assert.equal(collected.receipt.effects.createdInstanceIds.length,1);assert.equal((await j.snapshot()).instances.some(i=>initial.includes(i.id)),false);
   await j.choose(solar,1);await j.choose(solar,2);await j.choose(solar,1);await(await j.process(solar,0)).collect();await j.choose(solar,1);await j.choose(solar,1);await j.choose(solar,0);await j.choose(solar,1);await j.choose(solar,0);await j.choose(solar,0);
@@ -152,4 +156,54 @@ test('present nullish memory records cannot be mistaken for fresh absent session
  }
  const store=createMemoryQuestStore(),host=createStandaloneQuestHost({session,store,now:()=>0});
  assert.equal((await host.snapshot()).revision,0);assert.equal((await host.dispatch(command)).receipt.accepted,true);
+});
+
+test('accepted quest history reconciles current step, prerequisite starts and one-time finish receipts',async()=>{
+ const j=journey();await completeTutorial(j,true);assert.equal(await j.count('dChat'),1);
+ const complete=await j.store.checkpoint(),command=await j.command('quest.choose',{questId:tutorial,stepId:'shortcircuit',optionIndex:0},{requestId:'repeat-corrupt-finish'});
+ const corruptions=[
+  record=>{record.quests[tutorial].finished=false;},
+  record=>{record.quests[tutorial].stepId='hangofthis';},
+  record=>{record.quests[solar]={stepId:catalog.quests.find(q=>q.id===solar).start,finished:false};},
+  record=>{const copy=structuredClone(record.receipts.at(-1));copy.intent.requestId=copy.receipt.requestId='duplicate-finish-history';copy.intent.expectedRevision=record.revision;copy.receipt.revision=++record.revision;record.receipts.push(copy);},
+  record=>{const copy=structuredClone(record.receipts[0]);copy.intent.requestId=copy.receipt.requestId='duplicate-start-history';copy.intent.expectedRevision=record.revision;copy.receipt.revision=++record.revision;record.receipts.push(copy);}
+ ];
+ for(const edit of corruptions){
+  const broken=structuredClone(complete);edit(broken.get(session));const store=createMemoryQuestStore(broken),host=createStandaloneQuestHost({session,store,now:j.clock});
+  await assert.rejects(host.snapshot(),/corrupt/);await assert.rejects(host.dispatch({...command,expectedRevision:broken.get(session).revision}),/corrupt/);assert.deepEqual(await store.checkpoint(),broken);
+ }
+ await j.start(solar);const wrongOrder=await j.store.checkpoint(),record=wrongOrder.get(session),solarStart=record.receipts.pop();record.receipts.splice(1,0,solarStart);
+ record.receipts.forEach((entry,index)=>{entry.intent.expectedRevision=index;entry.receipt.revision=index+1;});
+ const store=createMemoryQuestStore(wrongOrder),host=createStandaloneQuestHost({session,store,now:j.clock});await assert.rejects(host.snapshot(),/corrupt/);await assert.deepEqual(await store.checkpoint(),wrongOrder);
+ const valid=createStandaloneQuestHost({session,store:createMemoryQuestStore(await j.store.checkpoint()),now:j.clock});assert.equal((await valid.snapshot()).quests.find(q=>q.id===solar).status,'active');
+});
+
+test('receipt materialization rejects missing or revived runs, forged inventory and tangible identities without rewrite',async()=>{
+ const j=journey();await tutorialToOutlet(j);
+ assert.equal((await j.send('quest.choose',{questId:tutorial,stepId:'processes',optionIndex:1})).receipt.reason,'explicit-process-intent-required');
+ const process=await j.process(tutorial,1),active=await j.store.checkpoint(),run=structuredClone(active.get(session).runs[process.ref.processId]);
+ const check=async(checkpoint,edits)=>{
+  for(const edit of edits){
+   const broken=structuredClone(checkpoint);edit(broken.get(session));const store=createMemoryQuestStore(broken),host=createStandaloneQuestHost({session,store,now:j.clock});
+   const command={contract,session,requestId:'no-replayed-corruption',expectedRevision:broken.get(session).revision,type:'process.collect',...process.ref};
+   await assert.rejects(host.snapshot(),/corrupt/);await assert.rejects(host.dispatch(command),/corrupt/);assert.deepEqual(await store.checkpoint(),broken);
+  }
+ };
+ await check(active,[
+   record=>{delete record.runs[process.ref.processId];},
+   record=>{record.runSerial++;},
+   record=>{record.runs[process.ref.processId].segmentStartedAt=null;},
+   record=>{record.inventory[ids.dWatt]=3000e6;},
+   record=>{record.instanceSerial++;record.instances[0].id=session+'-item-'+record.instanceSerial;}
+ ]);
+ await process.collect();assert.equal(await j.count('dWatt'),1000);const collected=await j.store.checkpoint();
+ await check(collected,[
+  record=>{record.runs[process.ref.processId]=structuredClone(run);},
+  record=>{record.inventory[ids.dWatt]+=3000e6;},
+  record=>{record.inventory[ids.dUSD]+=100e6;},
+  record=>{const copy=structuredClone(record.receipts.at(-1));copy.intent.requestId=copy.receipt.requestId='duplicate-collect-history';copy.intent.expectedRevision=record.revision;copy.receipt.revision=++record.revision;record.receipts.push(copy);}
+ ]);
+ const stale=await j.send('process.collect',process.ref,{expectedRevision:0,requestId:'retained-stale'});assert.equal(stale.receipt.reason,'stale-revision');const valid=await j.store.checkpoint();
+ await check(valid,[record=>{record.receipts.at(-1).receipt.revision=0;}]);
+ const restored=createStandaloneQuestHost({session,store:createMemoryQuestStore(valid),now:j.clock});assert.deepEqual((await restored.dispatch({contract,session,requestId:'retained-stale',expectedRevision:0,type:'process.collect',...process.ref})).receipt,stale.receipt);assert.equal((await restored.snapshot()).inventory.find(i=>i.name==='dWatt').count,1000);
 });

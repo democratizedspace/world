@@ -329,7 +329,8 @@ processes, ordinary and expert tutorial, the cumulative solar gate, same-run
 controls, exact resource and instance reservations, atomic concurrent/replayed
 receipts, interrupted storage transaction, exact claim/accepted-grant receipt
 correlation, and corrupt state/receipt failures including present nullish
-memory records.
+memory records, quest finish/step history, active process lifecycle, materialized
+inventory/instance identities and reservation identity.
 This is synthetic host authority evidence, not actual DSPACE integration.
 
 The new store adapter is isolated from the renderer and production saves. The
@@ -338,10 +339,20 @@ memory checkpoint reconstruction tests exercise retained state and receipts.
 IndexedDB: complete browser-profile restart, paused timer and replay, two-tab
 transaction ordering, interrupted native put, persisted malformed receipt,
 retained grant receipt with missing claim, present null/undefined IndexedDB
-keys, and all 57 accepted
-canonical options (198 expanded states, 370 accepted actions).
-Node V8 coverage floors are measured separately: host 230/232 lines, 310/347
-branches and 75/77 functions; store 38/83 lines, 23/24 branches and 13/18
+keys, corrupted finish flags and restored collected runs/fabricated inventory,
+and all 57 accepted canonical options (198 expanded states, 370 accepted actions).
+Node V8 coverage floors are measured separately: host 229/229 lines, 305/328
+branches and 80/82 functions; store 38/83 lines, 23/24 branches and 13/18
 functions. Browser-only IndexedDB lines are not counted as covered by Node.
-No monitor UI, placement/collision, avatar or new render behavior is qualified
-by this increment. Existing gameplay and deployment gates remain.
+The accepted receipt sequence is replayed through the same canonical transition
+logic to verify materialized quest progress, one-time grants and finishes,
+inventory amounts, exact pending/reserved instance IDs and active process
+identity/lifecycle. Rejected receipts do not mutate history. Verification
+replays the retained history (bounded to 4,096 receipts; no silent eviction or
+reset); transition work also depends on the materialized inventory/instances.
+This is a standalone fixture contract, not a production performance claim.
+Runtime timers still enforce the recorded monotonic clock and finite duration; historical
+receipts contain no timestamps, so replay checks active/paused lifecycle and
+structural timing bounds, not exact historical elapsed time or adversarial
+tamper authentication. No monitor UI, placement/collision, avatar or new render
+behavior is qualified by this increment. Existing gameplay and deployment gates remain.

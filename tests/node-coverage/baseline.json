@@ -229,16 +229,16 @@
     },
     "web/standalone-host/host.mjs": {
       "lines": [
-        230,
-        232
+        229,
+        229
       ],
       "branches": [
-        310,
-        347
+        305,
+        328
       ],
       "functions": [
-        75,
-        77
+        80,
+        82
       ]
     },
     "web/standalone-host/store.mjs": {
