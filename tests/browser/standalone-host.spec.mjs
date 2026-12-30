@@ -98,3 +98,49 @@ test('all 57 canonical options have real accepted witnesses through IndexedDB tr
  expect(result.expected).toBe(57);expect(result.covered).toBe(57);expect(result.expanded).toBeGreaterThan(30);expect(result.acceptedActions).toBeGreaterThan(57);
  console.log('Canonical IndexedDB accepted witnesses:',JSON.stringify(result));
 });
+
+test('retained IndexedDB accepted grant receipt without its claim cannot grant twice after reload',async({context,page})=>{
+ await fixture(context);await open(page);
+ const initial=await page.evaluate(async q=>{
+  const p=hostProof;await p.ok('quest.start',{questId:q});for(const i of [0,0,0,0,0])await p.choose(q,i);
+  const snapshot=await p.host.snapshot(),command=await p.command('quest.choose',{questId:q,stepId:'items',optionIndex:0},{requestId:'duplicate-after-corrupt-claim'});
+  const original=await p.store.read('browser-test');await p.store.transact('browser-test',record=>{record.claims=[];return {record,result:null};});
+  return {command,revision:original.revision,claims:original.claims,cash:snapshot.inventory.find(i=>i.name==='dUSD').count,carbon:snapshot.inventory.find(i=>i.name==='dCarbon').count};
+ },tutorial);
+ expect(initial.claims).toHaveLength(1);expect(initial.cash).toBe(100);expect(initial.carbon).toBe(10);
+ await page.reload();await open(page);
+ const result=await page.evaluate(async command=>{
+  const p=hostProof,errors=[];
+  for(const op of [()=>p.host.snapshot(),()=>p.host.dispatch(command)])try{await op();errors.push('unexpected-success');}catch(e){errors.push(e.message);}
+  const record=await p.store.read('browser-test');return {errors,revision:record.revision,claims:record.claims,receipts:record.receipts.length};
+ },initial.command);
+ expect(result.errors).toHaveLength(2);for(const error of result.errors)expect(error).toMatch(/corrupt/);
+ expect(result.revision).toBe(initial.revision);expect(result.claims).toEqual([]);expect(result.receipts).toBe(initial.revision);
+});
+
+test('real IndexedDB present null and undefined keys fail closed instead of creating a fresh session',async({context,page})=>{
+ await fixture(context);await open(page);
+ const result=await page.evaluate(async q=>{
+  const p=hostProof;await p.host.snapshot();const req=indexedDB.open('world-standalone-host-v1-browser-proof',1);
+  const db=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+  const transact=(mode,op)=>new Promise((resolve,reject)=>{const tx=db.transaction('sessions',mode),store=tx.objectStore('sessions'),read=op(store);tx.oncomplete=()=>resolve(read());tx.onabort=()=>reject(tx.error);});
+  const observations=[];
+  try{
+   for(const [session,value] of [['null-record',null],['undefined-record',undefined]]){
+    await transact('readwrite',store=>{store.put(value,session);return ()=>null;});
+    const host=p.createHost({session,store:p.store,now:()=>0}),command={contract:p.contract,session,requestId:'no-null-reset',expectedRevision:0,type:'quest.start',questId:q},errors=[];
+    for(const op of [()=>host.snapshot(),()=>host.dispatch(command)])try{await op();errors.push('unexpected-success');}catch(e){errors.push(e.message);}
+    const retained=await transact('readonly',store=>{const key=store.getKey(session),record=store.get(session);return ()=>({key:key.result,sameValue:record.result===value});});
+    observations.push({session,errors,retained});
+   }
+   const fresh=p.createHost({session:'truly-absent',store:p.store,now:()=>0});
+   return {observations,fresh:(await fresh.snapshot()).revision,accepted:(await fresh.dispatch({contract:p.contract,session:'truly-absent',requestId:'valid-start',expectedRevision:0,type:'quest.start',questId:q})).receipt.accepted};
+  }finally{db.close();}
+ },tutorial);
+ expect(result.observations).toHaveLength(2);
+ for(const {session,errors,retained} of result.observations){
+  expect(errors).toHaveLength(2);for(const error of errors)expect(error).toMatch(/corrupt/);
+  expect(retained).toEqual({key:session,sameValue:true});
+ }
+ expect(result.fresh).toBe(0);expect(result.accepted).toBe(true);
+});

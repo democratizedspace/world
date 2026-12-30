@@ -229,30 +229,30 @@
     },
     "web/standalone-host/host.mjs": {
       "lines": [
-        227,
-        229
+        230,
+        232
       ],
       "branches": [
-        301,
-        339
+        310,
+        347
       ],
       "functions": [
-        74,
-        76
+        75,
+        77
       ]
     },
     "web/standalone-host/store.mjs": {
       "lines": [
-        31,
-        75
+        38,
+        83
       ],
       "branches": [
-        19,
-        20
+        23,
+        24
       ],
       "functions": [
-        12,
-        17
+        13,
+        18
       ]
     },
     "web/starter-camera.mjs": {

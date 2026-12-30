@@ -93,7 +93,7 @@ function verifyRecord(record, session) {
     const reserved=validateInstances(run.reserved);
     for (const item of catalog.items.filter(i=>i.kind==='tangible')) if ((reserved.get(item.id)??0) !== p.consumeItems.filter(i=>i.id===item.id).reduce((n,i)=>n+i.count,0)) invalid();
   }
-  const requests=new Set(); let acceptedRevision=0;
+  const requests=new Set(), grantedClaims=new Set(); let acceptedRevision=0;
   for (const entry of record.receipts) {
     if (!fieldsEqual(entry,['intent','receipt'])) invalid();
     const intent=normalizeIntent(entry.intent), receipt=entry.receipt;
@@ -111,6 +111,9 @@ function verifyRecord(record, session) {
       else if(intent.type==='process.cancel')expected=p?{runId:intent.runId,restoredInstanceIds:tangibleCount(p.consumeItems)}:null;
       else expected=p?{runId:intent.runId}:null;
       if(!expected||!fieldsEqual(receipt.effects,Object.keys(expected))||Object.entries(expected).some(([key,value])=>typeof value==='number'?receipt.effects[key]?.length!==value:receipt.effects[key]!==value)) invalid();
+      if(intent.type==='quest.choose'&&option?.type==='grantsItems') {
+        const key=claimKey(intent.questId,intent.stepId,intent.optionIndex);if(grantedClaims.has(key))invalid();grantedClaims.add(key);
+      }
       const instanceEffects=['createdInstanceIds','reservedInstanceIds','restoredInstanceIds','consumedInstanceIds'];
       for(const [key,value] of Object.entries(receipt.effects)) {
         if(instanceEffects.includes(key)) {if(!Array.isArray(value)||!unique(value)||value.some(id=>!idSerial(id,`${session}-item-`,record.instanceSerial))) invalid();}
@@ -122,7 +125,7 @@ function verifyRecord(record, session) {
     }
     else if (receipt.reason==='accepted' || Object.keys(receipt.effects).length) invalid();
   }
-  if (acceptedRevision!==record.revision) invalid();
+  if (acceptedRevision!==record.revision || grantedClaims.size!==record.claims.length || record.claims.some(key=>!grantedClaims.has(key))) invalid();
   return record;
 }
 function questStatus(record,q) {

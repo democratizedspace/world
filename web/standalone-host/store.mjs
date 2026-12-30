@@ -1,6 +1,13 @@
 // Storage belongs to the standalone host, never the renderer or a DSPACE save.
 // One transaction atomically commits both state and the immutable request receipt.
 const clone = value => structuredClone(value);
+// Only a genuinely absent key is a fresh session. A present nullish value is
+// incompatible persisted data, never permission to erase replay protection.
+function currentRecord(present,value) {
+  if(!present)return null;
+  if(value===null||value===undefined)throw Error('Incompatible or corrupt standalone host record; no reset performed');
+  return value;
+}
 
 export function createMemoryQuestStore(seed = new Map()) {
   const sessions = new Map([...seed].map(([key, value]) => [key, clone(value)]));
@@ -11,9 +18,9 @@ export function createMemoryQuestStore(seed = new Map()) {
     return result;
   };
   return {
-    read: session => serialize(() => clone(sessions.get(session) ?? null)),
+    read: session => serialize(() => clone(currentRecord(sessions.has(session),sessions.get(session)))),
     transact: (session, mutate) => serialize(() => {
-      const { record, result } = mutate(clone(sessions.get(session) ?? null));
+      const { record, result } = mutate(clone(currentRecord(sessions.has(session),sessions.get(session))));
       if (record !== undefined) sessions.set(session, clone(record));
       return clone(result);
     }),
@@ -46,11 +53,12 @@ export function createIndexedDbQuestStore({ indexedDB = globalThis.indexedDB, da
     return new Promise((resolve, reject) => {
       const tx = db.transaction('sessions', mode);
       const store = tx.objectStore('sessions');
+      const key = store.getKey(session); // Request key presence before value in the same transaction.
       const request = store.get(session);
       let result, error;
       request.onsuccess = () => {
         try {
-          const current = request.result ?? null;
+          const current = currentRecord(key.result!==undefined,request.result);
           if (mode === 'readonly') result = current;
           else {
             const next = mutate(current);

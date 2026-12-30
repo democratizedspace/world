@@ -123,3 +123,33 @@ test('malformed receipt and save records are rejected without implicit reset; no
   }
   assert.deepEqual(await j.snapshot(),original);
 });
+
+test('accepted grant receipts require exactly their persisted one-time claim set',async()=>{
+ const j=journey();await j.start(tutorial);for(const i of [0,0,0,0,0])await j.choose(tutorial,i);
+ assert.equal((await j.current(tutorial)).stepId,'items');assert.equal(await j.count('dUSD'),100);assert.equal(await j.count('dCarbon'),10);
+ const good=await j.store.checkpoint(),command=await j.command('quest.choose',{questId:tutorial,stepId:'items',optionIndex:0},{requestId:'duplicate-after-corrupt-claim'});
+ const unchanged=createMemoryQuestStore(good),valid=createStandaloneQuestHost({session,store:unchanged,now:j.clock});
+ assert.equal((await valid.dispatch(command)).receipt.reason,'already-claimed');
+ const phantom=JSON.stringify([tutorial,'processes',0]);
+ for(const edit of [
+   record=>{record.claims=[];},
+   record=>{record.claims.push(phantom);},
+   record=>{record.claims=[phantom];},
+   record=>{const copy=structuredClone(record.receipts.at(-1));copy.intent.requestId=copy.receipt.requestId='duplicate-grant-history';copy.intent.expectedRevision=record.revision;copy.receipt.revision=++record.revision;record.receipts.push(copy);}
+ ]){
+   const broken=structuredClone(good);edit(broken.get(session));const store=createMemoryQuestStore(broken),host=createStandaloneQuestHost({session,store,now:j.clock});
+   await assert.rejects(host.snapshot(),/corrupt/);await assert.rejects(host.dispatch({...command,expectedRevision:broken.get(session).revision}),/corrupt/);
+   assert.deepEqual(await store.checkpoint(),broken);
+ }
+});
+
+test('present nullish memory records cannot be mistaken for fresh absent sessions',async()=>{
+ const command={contract,session,requestId:'no-null-reset',expectedRevision:0,type:'quest.start',questId:tutorial};
+ for(const value of [null,undefined]){
+   const seed=new Map([[session,value]]),store=createMemoryQuestStore(seed),host=createStandaloneQuestHost({session,store,now:()=>0});
+   await assert.rejects(host.snapshot(),/corrupt/);await assert.rejects(host.dispatch(command),/corrupt/);
+   assert.deepEqual(await store.checkpoint(),seed);
+ }
+ const store=createMemoryQuestStore(),host=createStandaloneQuestHost({session,store,now:()=>0});
+ assert.equal((await host.snapshot()).revision,0);assert.equal((await host.dispatch(command)).receipt.accepted,true);
+});
