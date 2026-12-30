@@ -131,9 +131,8 @@ module, quest workstation and character screenshots will be added as implemented
 
 From the technical homestead inspection (`/homestead/`), select **Play** to spawn in the
 starter bedroom (`/explore/`). Walk the connected authored rooms without a rendered avatar.
-WASD (hold either Shift key to sprint in either view) and free-cursor drag or keyboard look (explicit Lock mouse is optional), onscreen touch joystick/look and hold-to-sprint, and standard gamepad
-sticks are supported. Toggle orthographic God View with `V`, its button or gamepad Y/△;
-first-person return retains the logical player pose. Escape, gamepad Start/Menu, or the gear button opens the settings menu and releases mouse lock. Click or tap outside the settings dialog to resume without activating controls behind it. Resume preserves the pose and requires a fresh lock gesture. The default free-cursor drag mode supports mouse use without capturing the pointer. Recognized unmodified gameplay shortcuts work across the active Play page without focusing the canvas; interactive controls, text entry and native shortcuts retain their normal behavior. Press `M` in Play to release optional mouse lock without the pause overlay for screenshots; modifier shortcuts are left to the browser or OS. Use E,
+WASD (hold either Shift key to sprint in either view), Space to jump from a grounded surface, free-cursor drag or keyboard look (explicit Lock mouse is optional), onscreen touch joystick/look with independent Sprint and Jump buttons, and standard gamepad sticks/B/○ jump are supported. Toggle orthographic God View with `V`, its button or gamepad Y/△;
+first-person return retains the logical player pose. Escape, gamepad Start/Menu, or the gear button opens the settings menu and releases mouse lock. Click or tap outside the settings dialog to resume without activating controls behind it. Resume preserves the pose and requires a fresh lock gesture. The default free-cursor drag mode supports mouse use without capturing the pointer. Recognized unmodified gameplay shortcuts work across the active Play page without focusing the canvas; interactive controls, text entry and native shortcuts retain their normal behavior. Press `M` in Play to release optional mouse lock without the pause overlay for screenshots; modifier shortcuts are left to the browser or OS. Use F,
 Interact or gamepad A/✕ at the garage exterior doorway for the deliberate dock reveal.
 Return to inspection from the settings menu or reset the synthetic spawn at any time. The menu also toggles touch controls and an opt-in FPS panel using the pinned MIT-licensed [stats.js 0.17.0](docs/licenses/stats.js.txt); FPS reflects actual rendered frames, not a simulated value. The preference persists locally; the panel is hidden during pause and off by default.
 
@@ -147,8 +146,11 @@ Return to inspection from the settings menu or reset the synthetic spawn at any 
 
 Collision is limited to static conservative player-body bounds, real matched connector
 corridors and raised threshold support. Temporary room infill is prototype-only; there is
-no avatar, jumping, quest/monitor interaction, host-state integration or dynamic item
-physics. Mouse/keyboard and touch are browser-tested; gamepad tests use a virtual standard
+no avatar, quest/monitor interaction, host-state integration or dynamic item physics. Grounded jumping uses a bounded gravity arc, actual overhead/floor support and the unchanged conservative door/furniture collision. An intentional airborne clearance of the dock guard rail can lead to a fall; before post-MVP swimming, it returns the logical player to a safe dry checkpoint and clears held contacts. Holding Jump does not fly or double-jump.
+
+![Actual v0.13.0 God View airborne location marker](docs/images/god-view-airborne-v0.13.0.png)
+
+Mouse/keyboard and touch are browser-tested; gamepad tests use a virtual standard
 Gamepad API, not physical hardware. Visual ocean waves use bounded tessellated vertex
 displacement, coherent crossed components, and calm/reduced-motion mode; connected deck
 pose and collision remain fixed. Actual suspension and hydraulic stabilization are future lore.

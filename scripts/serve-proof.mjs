@@ -18,6 +18,7 @@ const allowed = new Map([
   ['/web/crest-foam.mjs','web/crest-foam.mjs'],
   ['/web/explore.js','web/explore.js'],
   ['/web/explore-motion.mjs','web/explore-motion.mjs'],
+  ['/web/grounded-jump.mjs','web/grounded-jump.mjs'],
   ['/web/explore-layout.mjs','web/explore-layout.mjs'],
  ['/web/door-motion.mjs','web/door-motion.mjs'],
   ['/web/explore-shell.mjs','web/explore-shell.mjs'],

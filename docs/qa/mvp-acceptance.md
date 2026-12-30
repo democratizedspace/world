@@ -276,3 +276,40 @@ points with the exact same 92,608 scene triangles and no errors; its 12-frame
 software median was 450ms (p95 500ms), compared with the earlier 600ms baseline
 and 833ms pre-cache candidate samples. This variation reinforces the need for
 a real hardware/device benchmark before drawing FPS conclusions.
+
+
+### Grounded jump, actual headroom and pre-swimming recovery
+
+The earlier prototype design's historical no-jump limitation is superseded for
+this grounded slice only; the other design limits remain.
+
+World 0.13.0 adds one grounded impulse (4.2 m/s upward and 9.81 m/s²
+constant downward acceleration) for an unobstructed approximately 0.899 m
+metre-scale arc. The first-person camera and nonphysical God View marker share
+the same physical feet, body and gravity state. The 1.74 m logical body uses
+actual transformed author-mesh overhead bounds and the existing generated
+ceiling planes; the raised authored sill remains floor support. No camera
+shake, optional bobbing, double jump or flight. Reduced motion preserves direct
+essential input and gravity rather than changing the collision contract.
+
+The previous grounded horizontal solver, closed/open swept doors, sprint and
+all interior furniture/room constraints remain authoritative at every jump
+height. Only a jump begun on the dry dock may clear its actual east, north or
+south guard rail if swept foot height exceeds the real rail top plus clearance.
+An airborne descent that cannot safely land on the narrow guard/outer ledge
+recovers to the last valid dry checkpoint. A physically overboard body falls
+to the conservative highest water envelope before the same dry recovery. A
+blocked checkpoint resolves to the exact spawn; recovery clears held inputs and
+does not reset the deliberate reveal or open doors. No swimming, death screen
+or generalized parkour/rigid-body physics is introduced.
+
+`tests/grounded-jump.test.mjs` exercises actual authored overheads, exact
+ballistic apex, unchanged movement/sprint, raised support and closed/open door
+collision, physically crossing the actual dock rail to water and recovery.
+`tests/browser/jump.spec.mjs` uses real desktop keyboard and Chromium touch
+contacts (move/look/Sprint/Jump independently), native focus/pause, standard
+virtual gamepad B/○ without replacing A/✕ or Y/△, and a real connected route
+under the lintel to deliberate dock reveal and overboard recovery. The Jump
+button is a momentary accessible action; held keys/contacts do not relaunch.
+Physical device acceptance remains separate from browser emulation. All
+original render, wave/foam, depth, asset and gameplay gates remain unchanged.
