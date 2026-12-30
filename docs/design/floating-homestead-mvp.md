@@ -284,6 +284,56 @@ occupancy before rendering; preserve it across reload and switching interfaces. 
 screenshots of the workstation, starter room and visible item placements to README
 as their actual browser implementations land.
 
+### Standalone quest authority contract
+
+The bounded standalone host is separate from the renderer and from a DSPACE
+save. It pins the three quest definitions, six process definitions and fifteen
+item UUIDs to [DSPACE source `f8f458d`](https://github.com/democratizedspace/dspace/tree/f8f458d70e5c156cd6b6c0d8418025067a4e6afd).
+The six exact source blobs also match the reviewed later v3.3 revision
+[`a7f55f6`](https://github.com/democratizedspace/dspace/tree/a7f55f6d2aba65c101315ece08a0803945e8260b).
+Use the local read-only provenance verifier against an authorized DSPACE Git
+checkout; it fails on changed source bytes or unreviewed semantic fields.
+There is no network fetch or implied authority to modify the source catalog.
+
+`web/standalone-host/host.mjs` implements a versioned standalone-only boundary:
+`createStandaloneQuestHost({session, store, now})` exposes `snapshot()` and
+`dispatch(intent)`. An intent includes the exact contract, explicit session,
+request ID, expected revision, action type and source-specific fields. Quest
+start/choose and process start require the actual authorized canonical choice;
+process collect/cancel/pause/resume identify a host-owned run and work even if
+quest navigation has changed. The generic DSPACE process controls already
+support finite pause/resume, finish and cancel; the standalone host captures
+these without extending the six canonical processes or enabling QA cheats.
+
+The host serializes accepted mutations and request receipts in one storage
+transaction. A retried identical intent returns its original immutable receipt
+plus the latest authoritative projection; a conflicting reused ID, stale
+revision, wrong session, unknown action, incomplete prerequisite or duplicate
+claim cannot grant/consume twice. The projection is not the receipt and may be
+newer on replay. Rejected valid intents retain the same outcome on retry. The
+bounded 4096-receipt session refuses new intents when full rather than erase
+replay protection. Unsupported or corrupt stored records fail closed, without
+silently resetting the save. This is a local synthetic trust boundary, not
+account authentication or authorization for production data.
+
+Quantities use exact integer millionths for canonical fractional costs. Process
+start reserves consumed tangible identities, cancel restores those same IDs,
+and explicit collection consumes reservations and grants outputs once. The
+host clock owns elapsed time, pause and readiness; camera, renderer clock,
+visibility, a read-only snapshot and reload do not advance or collect anything.
+Tangible inventory has unique stable **pending** instance identities; there are
+no inferred locations, collision bodies, fabricated abstract meshes or new
+placement gates in this increment. The separate placement integration must
+resolve pending identities without duplicating grants or changing host rules.
+
+The memory transaction store enables deterministic synthetic tests. The
+standalone IndexedDB adapter uses a separate explicit session namespace and
+one record transaction for state plus receipt; it is not DSPACE's IndexedDB
+schema. Real Chromium tests qualify standalone IndexedDB durability and cross-tab
+transactions independently of the renderer. Monitor and physical placement
+wiring remain separate acceptance gates. Do not deploy or publish a package
+based on standalone synthetic storage evidence alone.
+
 ## Physical output spawning and collision semantics
 
 Default tangible created items have a concrete location in the home, including items created

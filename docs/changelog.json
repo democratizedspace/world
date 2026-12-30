@@ -888,7 +888,7 @@
     {
       "id": "release-0.13.0",
       "version": "0.13.0",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "feature",
       "visibility": "visible",
       "title": "Grounded jump and safe dry recovery",
@@ -916,6 +916,24 @@
         }
       ],
       "noScreenshotReason": null,
+      "mergedAt": "2026-12-30T01:35:40Z",
+      "pullRequest": 32,
+      "mergeCommit": "ba0e440e6c6e5750756695db28463931bbc4e712"
+    },
+    {
+      "id": "release-0.14.0",
+      "version": "0.14.0",
+      "state": "unreleased",
+      "kind": "feature",
+      "visibility": "internal",
+      "title": "Canonical standalone quest authority and atomic action receipts",
+      "changes": [
+        "Introduce an isolated host-owned contract for the three canonical MVP quests, 30 dialogue nodes, 57 options, 15 item UUIDs and six finite processes. Preserve canonical prerequisites, quantities, timers, grants and outcomes; reject unsupported, stale or malformed actions.",
+        "Persist authoritative standalone session state and action receipts atomically in an isolated IndexedDB adapter; preserve replay, concurrency, reservation and cancellation semantics without duplicate inventory or implicit corrupt-state reset.",
+        "Qualify canonical option witnesses, process outputs, checkpoint recovery and retained receipt behavior with Node and isolated browser fixtures. Renderer behavior, physical station interactions, monitor/dChat integration and production saves are unchanged and remain separate work."
+      ],
+      "screenshots": [],
+      "noScreenshotReason": "Internal host authority and isolated fixtures only; no renderer, UI, geometry or newly rendered scene changes.",
       "mergedAt": null,
       "pullRequest": null,
       "mergeCommit": null

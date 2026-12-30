@@ -313,3 +313,31 @@ under the lintel to deliberate dock reveal and overboard recovery. The Jump
 button is a momentary accessible action; held keys/contacts do not relaunch.
 Physical device acceptance remains separate from browser emulation. All
 original render, wave/foam, depth, asset and gameplay gates remain unchanged.
+
+### Canonical standalone authority (local candidate)
+
+The local candidate pins the exact six canonical DSPACE source blobs, verified
+at both `f8f458d70e5c156cd6b6c0d8418025067a4e6afd` and the later reviewed
+`a7f55f6d2aba65c101315ece08a0803945e8260b`. The same six Git blob IDs
+match DSPACE main `064ae1865a8f620137522da38e2da083c6097498` and v3.3
+`b55714c604e0bb6cbd717eea9d0aee530a0351ce`; this is source parity, not
+runtime integration. Re-run the read-only check with
+`node scripts/verify-standalone-catalog.mjs <DSPACE-checkout> <full-SHA>`.
+`node --test tests/standalone-quest-host.test.mjs` exercises all 57 dialogue
+options through real accepted host transitions from empty state, all six
+processes, ordinary and expert tutorial, the cumulative solar gate, same-run
+controls, exact resource and instance reservations, atomic concurrent/replayed
+receipts, interrupted storage transaction and corrupt state/receipt failures.
+This is synthetic host authority evidence, not actual DSPACE integration.
+
+The new store adapter is isolated from the renderer and production saves. The
+memory checkpoint reconstruction tests exercise retained state and receipts.
+`tests/browser/standalone-host.spec.mjs` qualifies actual pinned Chromium
+IndexedDB: complete browser-profile restart, paused timer and replay, two-tab
+transaction ordering, interrupted native put, persisted malformed receipt, and
+all 57 accepted canonical options (198 expanded states, 370 accepted actions).
+Node V8 coverage floors are measured separately: host 227/229 lines, 301/339
+branches and 74/76 functions; store 31/75 lines, 19/20 branches and 12/17
+functions. Browser-only IndexedDB lines are not counted as covered by Node.
+No monitor UI, placement/collision, avatar or new render behavior is qualified
+by this increment. Existing gameplay and deployment gates remain.
