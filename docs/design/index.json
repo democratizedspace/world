@@ -42,6 +42,12 @@
       "title": "Modular homestead layout",
       "path": "modular-homestead-layout.md",
       "status": "proposed"
+    },
+    {
+      "id": "world-roadmap",
+      "title": "World roadmap",
+      "path": "world-roadmap.md",
+      "status": "proposed"
     }
   ]
 }

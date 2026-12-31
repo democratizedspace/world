@@ -10,6 +10,10 @@ World will turn DSPACE's existing items, processes, and quests into tangible obj
 
 Our first milestone is an immersive base-building MVP for DSPACE v3.3 or later, tentatively accessible at `/play`. See the [floating homestead MVP design](docs/design/floating-homestead-mvp.md).
 
+The [World roadmap](docs/design/world-roadmap.md) traces the planned progression from the
+first three playable quests to an in-world computer, simulated DevOps and Pi
+cluster, full nested DSPACE, and future homestead and exploration work.
+
 ## Architecture
 
 - **Blender** is the source of truth for 3D art: editable scenes, models, materials, rigs, and animations.
