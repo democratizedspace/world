@@ -20,7 +20,7 @@ remains a separate gate, with no claim of physical device, player save or live d
 | Inventory, authoritative intents and placement | Starter tests verify real desk support and empty conservative volume, furniture proxies, physical door/deck bounds; item manifests have stable canonical IDs. No gameplay transactions, physics settling or per-instance persistence in audited main. | From authoritative synthetic state, create one stable instance per accepted tangible output, reject duplicate/retried/late/rejected action without new resource; abstract quantities do not become fictitious physical objects. Two identical items remain distinct, occupied space selects legal alternative or explicit pending/overflow, no first-frame clipping/fall-through, static installed fixtures immovable. Text/World actions converge at integration. |
 | Process timing and durable state | No merged state/persistence behavior. Ocean motion is visual and is not a process clock. | Host clock, finite process progress and completion/collection, no duplication from scene, camera, animation, visibility or reload. Switch quests, resume place/heading and host state; malformed/incompatible state safely rejected, valid schema restored; stale/gap updates resnapshot. Simulate time in tests, keep World free of a parallel gameplay ledger. |
 | Failure/resilience, accessibility and performance | `tests/browser/fixture.spec.mjs` rejects malformed/missing version and wrong geometry/material/pivot; `tests/proof-server.test.mjs` checks owned server startup and malformed URL; browser tests cover some responsive/reduced-motion behavior. | Missing/corrupt assets, WebGL failure/restore, slow/late loads, mount/dispose resource and listener lifecycle; text alternative, keyboard/touch access and measured desktop/mobile loading/rendering budgets. Tests must prove behavior, not merely DOM presence. Record performance baseline before enforcing budgets. |
-| DSPACE integration (separate gate) | [Integration design](../design/embeddable-world-integration.md) only, no package API or real host mount. | Packed package installation excludes Blender source and includes runtime manifest/resources; base path, full `/play` and compact read-only quest viewport, shared authoritative host snapshot and action outcomes, two concurrent independent mounts, stale/session updates, reload/rollback, original text routes and accessible fallback. Recheck canonical definitions against the integrated DSPACE revision. |
+| DSPACE integration (separate gate) | [Upstream read-only package contract](../design/embeddable-world-integration.md) and synthetic packed-consumer tests in the upstream package candidate. Actual DSPACE package selection, host mount and gameplay integration remain separate. | Packed package installation excludes Blender source and includes runtime manifest/resources; base path, full `/play` and compact read-only quest viewport, shared authoritative host snapshot and action outcomes, two concurrent independent mounts, stale/session updates, reload/rollback, original text routes and accessible fallback. Recheck canonical definitions against the integrated DSPACE revision. |
 
 Source for the three canonical quest contracts (not a supplied synthetic rule implementation):
 [DSPACE pinned catalog](https://github.com/democratizedspace/dspace/tree/f2ba0e95e7bfe17dcfea64f1c691c8fdafb88282/frontend/src/pages/quests/json).
@@ -95,11 +95,30 @@ gated, not an aspirational whole-repo threshold. The checker compares ratios wit
 and rejects missing files, lost denominators, wrong pinned Node version and malformed evidence.
 Unexecuted modules are displayed as report-only and remain gaps; new modules are automatically
 included, but their floors must be established with their feature tests. No aggregate percentage
-constitutes an MVP gate. For a changed measured module, add tests to preserve or improve its
+constitutes an MVP gate. The upstream package candidate adds direct measured floors for the World asset, lifetime, passive host projection and exported package lifecycle modules. Browser-only modules remain report-only for Node; the packed-consumer browser suite separately exercises real WebGL, focus and resource loss. No earlier baseline is reduced. For a changed measured module, add tests to preserve or improve its
 baseline; if a deliberate removal or instrumentation change makes the old ratio inapplicable,
 explain it in the PR, measure again and review any baseline change explicitly, never silently
 lower it. Add measured floors as gameplay behavior lands. Negative controls for the gate
 exercise each metric, missing records and a zero denominator.
+
+## Upstream package qualification (read-only candidate)
+
+- `tests/world-package.test.mjs` verifies the actual runtime-only local npm tarball
+  and a fresh offline installation using exact dependency-lock tarball integrity,
+  every installed file against its source byte, inert ESM import with ambient
+  browser/timer access poisoned, exact catalog-to-asset mapping and SHA checks,
+  actual GLTF decode and resource disposal, malformed/foreign asset rejection,
+  locked/unmapped/unsupported projection, ordered snapshots, session rotation,
+  subscription teardown, late completion cancellation and DOM-only wrapper fallback.
+- `tests/browser/package-lifecycle.spec.mjs` serves the actual installed tarball
+  from a nested synthetic host path. It exercises passive ortho views, immersive
+  focus isolation, current host-projected doors and narrative visibility, actual
+  WebGL context loss, independent renderers, selection/generation replacement,
+  and stalled asset responses. Hosted Chromium execution is mandatory before
+  calling the package qualified; a Node result is not evidence of rendered pixels.
+- This is a renderer package boundary, not a DSPACE action dispatcher or gameplay
+  integration. No real profiles, inventory persistence, placement receipts, registry
+  publication or release deployment are covered by the synthetic package fixture.
 
 ## Evidence retention
 

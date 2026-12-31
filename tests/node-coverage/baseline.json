@@ -282,6 +282,62 @@
         24,
         24
       ]
+    },
+    "web/world-assets.mjs": {
+      "lines": [
+        71,
+        71
+      ],
+      "branches": [
+        34,
+        35
+      ],
+      "functions": [
+        10,
+        10
+      ]
+    },
+    "web/world-lifetime.mjs": {
+      "lines": [
+        21,
+        21
+      ],
+      "branches": [
+        48,
+        52
+      ],
+      "functions": [
+        14,
+        14
+      ]
+    },
+    "web/world-package.mjs": {
+      "lines": [
+        42,
+        66
+      ],
+      "branches": [
+        22,
+        32
+      ],
+      "functions": [
+        9,
+        14
+      ]
+    },
+    "web/world-projection.mjs": {
+      "lines": [
+        68,
+        68
+      ],
+      "branches": [
+        63,
+        67
+      ],
+      "functions": [
+        11,
+        12
+      ]
     }
   }
 }

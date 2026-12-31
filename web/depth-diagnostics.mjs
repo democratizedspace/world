@@ -24,5 +24,7 @@ export function actualSceneDepthReport(scene,camera,renderer){
 }
 export async function installDepthDiagnostics(scene,getCamera,renderer){
  if(typeof window==='undefined'||!new URLSearchParams(window.location.search).has('depthAudit'))return;
- window.worldDepthAudit=()=>actualSceneDepthReport(scene,getCamera(),renderer);
+ const diagnostic=()=>actualSceneDepthReport(scene,getCamera(),renderer);
+ window.worldDepthAudit=diagnostic;
+ return ()=>{if(window.worldDepthAudit===diagnostic)delete window.worldDepthAudit};
 }

@@ -1,6 +1,6 @@
 {
   "name": "@democratizedspace/world",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
   "type": "module",
   "description": "The immersive 3D world of DSPACE",
@@ -34,5 +34,61 @@
   },
   "devDependencies": {
     "@playwright/test": "1.54.2"
-  }
+  },
+  "exports": {
+    ".": {
+      "types": "./web/world-package.d.ts",
+      "import": "./web/world-package.mjs"
+    },
+    "./package.json": "./package.json",
+    "./style.css": "./web/world-embed.css"
+  },
+  "types": "./web/world-package.d.ts",
+  "files": [
+    "web/world-package.mjs",
+    "web/world-package.d.ts",
+    "web/world-projection.mjs",
+    "web/world-lifetime.mjs",
+    "web/world-assets.mjs",
+    "web/world-embed-shell.mjs",
+    "web/world-embed.css",
+    "web/quest-preview.mjs",
+    "web/explore-runtime.mjs",
+    "web/semver.mjs",
+    "web/explore-motion.mjs",
+    "web/grounded-jump.mjs",
+    "web/explore-layout.mjs",
+    "web/starter-camera.mjs",
+    "web/visual-ocean.mjs",
+    "web/crest-foam.mjs",
+    "web/performance-overlay.mjs",
+    "web/explore-shell.mjs",
+    "web/door-motion.mjs",
+    "web/shell-presentation.mjs",
+    "assets/manifests/battery-pack-200wh.json",
+    "assets/manifests/floating-homestead.json",
+    "assets/manifests/fused-cable-kit.json",
+    "assets/manifests/homestead-layout.json",
+    "assets/manifests/portable-solar-panel.json",
+    "assets/manifests/small-solar-enclosure.json",
+    "assets/manifests/smart-plug.json",
+    "assets/manifests/solar-charge-controller.json",
+    "assets/manifests/wall-outlet.json",
+    "assets/runtime/battery-pack-200wh-default.glb",
+    "assets/runtime/floating_homestead.glb",
+    "assets/runtime/fused-cable-kit-default.glb",
+    "assets/runtime/homestead-common.glb",
+    "assets/runtime/homestead-dock.glb",
+    "assets/runtime/homestead-garage.glb",
+    "assets/runtime/homestead-garden.glb",
+    "assets/runtime/homestead-maintenance.glb",
+    "assets/runtime/portable-solar-panel-deployed.glb",
+    "assets/runtime/small-solar-enclosure-closed.glb",
+    "assets/runtime/small-solar-enclosure-open-empty.glb",
+    "assets/runtime/smart-plug-loose.glb",
+    "assets/runtime/smart-plug-mounted.glb",
+    "assets/runtime/solar-charge-controller-default.glb",
+    "assets/runtime/wall-outlet-default.glb",
+    "docs/licenses/stats.js.txt"
+  ]
 }
