@@ -34,16 +34,17 @@ and known runtime assets (GLBs, required texture/material resources, manifest, l
 version metadata). Editable Blender sources remain in World with Git LFS and are not needed
 at runtime. A candidate package must be built from a qualified immutable revision and
 verified from the packed installation, including asset resolution at the consumer's base path.
-Do not assume an npm registry publication exists: the package currently has `"private": true`,
-and the private preview builds from an exact merged Git commit. For local development, a
-pinned checkout and a local package link or file dependency can verify the same public API
-before a publishing/distribution decision.
+Do not assume an npm registry publication exists: the package metadata prepares a public-scoped
+archive, while the private preview still builds from an exact merged Git source. The separate
+[npm staged release runbook](npm-staged-release.md) requires an exact archive and maintainer
+approval before any registry version can be consumed. For local development, a pinned checkout
+and a local package link or file dependency can verify the same public API.
 
 The package entry is the named ESM export `mountWorld`, with accompanying
 TypeScript declarations. Importing it creates no DOM, subscription, GPU, timer,
 listener, storage access or asset request. Three.js is imported lazily only after
-the authorized projection needs a renderer. The package is still private; qualification
-uses a local tarball installed in a fresh consumer, never an npm publication.
+the authorized projection needs a renderer. Qualification uses an exact local tarball
+installed in a fresh consumer; it never implies an npm publication.
 
 ```ts
 import { mountWorld } from '@democratizedspace/world';
@@ -108,10 +109,10 @@ against the expected SHA-256 and required to be self-contained. No arbitrary
 host resolver or absolute root asset path is needed. Deploy the exact installed
 artifact and its pinned dependencies on the consumer's permitted origin, with
 standard ESM/bundler resolution and relative script/stylesheet/asset support (see the nested
-packed-consumer qualification fixture). Do not expose a raw private save, enable
-a registry, or serve the source checkout as a substitute for the packed artifact.
-The current local tarball must be pinned by immutable Git source and artifact
-integrity before DSPACE adopts it.
+packed-consumer qualification fixture). Do not expose a raw private save or serve
+the source checkout as a substitute for the packed artifact. The current local tarball
+must be pinned by immutable Git source and artifact integrity before DSPACE adopts it;
+registry consumption requires the separately approved and verified public release.
 
 ## Authoritative state, access and identity
 

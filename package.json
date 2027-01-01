@@ -1,7 +1,7 @@
 {
   "name": "@democratizedspace/world",
-  "version": "0.15.0",
-  "private": true,
+  "version": "0.16.0",
+  "private": false,
   "type": "module",
   "description": "The immersive 3D world of DSPACE",
   "license": "MIT",
@@ -90,5 +90,13 @@
     "assets/runtime/solar-charge-controller-default.glb",
     "assets/runtime/wall-outlet-default.glb",
     "docs/licenses/stats.js.txt"
-  ]
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/democratizedspace/world.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
 }

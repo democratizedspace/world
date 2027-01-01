@@ -941,7 +941,7 @@
     {
       "id": "release-0.15.0",
       "version": "0.15.0",
-      "state": "unreleased",
+      "state": "merged",
       "kind": "feature",
       "visibility": "internal",
       "title": "Embeddable read-only World renderer package",
@@ -952,6 +952,23 @@
       ],
       "screenshots": [],
       "noScreenshotReason": "Upstream renderer package contract and synthetic host fixtures only; standalone exploration retains existing visual behavior, with no new public route or DSPACE integration released.",
+      "mergedAt": "2026-12-31T02:27:38Z",
+      "pullRequest": 34,
+      "mergeCommit": "ca8e61b0a88eee466e24beca63e0d1f18b715023"
+    },
+    {
+      "id": "release-0.16.0",
+      "version": "0.16.0",
+      "state": "unreleased",
+      "kind": "feature",
+      "visibility": "internal",
+      "title": "Owner-reviewed public npm distribution qualification",
+      "changes": [
+        "Qualify a reproducible public-scoped runtime-only package archive with exact source/member hashes, fresh consumer install, and a separately reviewed release receipt.",
+        "Prepare a manual stage-only trusted publishing workflow with exact source, version and archive approval guards; no automatic publication, credentials, tags, deployment or gameplay changes."
+      ],
+      "screenshots": [],
+      "noScreenshotReason": "Internal package distribution and release qualification only; no renderer, gameplay, UI or geometry change.",
       "mergedAt": null,
       "pullRequest": null,
       "mergeCommit": null

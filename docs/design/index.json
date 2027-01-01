@@ -48,6 +48,12 @@
       "title": "World roadmap",
       "path": "world-roadmap.md",
       "status": "proposed"
+    },
+    {
+      "id": "npm-staged-release",
+      "title": "World npm staged release",
+      "path": "npm-staged-release.md",
+      "status": "proposed"
     }
   ]
 }

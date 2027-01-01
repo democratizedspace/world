@@ -1,0 +1,210 @@
+name: Stage reviewed World npm archive
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_source:
+        description: Exact reviewed main commit SHA
+        required: true
+        type: string
+      expected_version:
+        description: Exact reviewed stable package version
+        required: true
+        type: string
+      expected_sha256:
+        description: SHA-256 of the reviewed main qualification tarball
+        required: true
+        type: string
+      confirmation:
+        description: Enter STAGE_ONLY after maintainer approval
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: world-npm-stage
+  cancel-in-progress: false
+
+env:
+  EXPECTED_SOURCE: ${{ inputs.expected_source }}
+  EXPECTED_VERSION: ${{ inputs.expected_version }}
+  EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
+
+jobs:
+  qualify:
+    if: >-
+      github.repository == 'democratizedspace/world' &&
+      github.repository_id == '1511045917' &&
+      github.repository_owner_id == '111105866' &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.actor == 'futuroptimist' &&
+      github.actor_id == '80668851' &&
+      github.triggering_actor == 'futuroptimist' &&
+      github.run_attempt == '1' &&
+      inputs.confirmation == 'STAGE_ONLY' &&
+      inputs.expected_source == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          lfs: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Verify source and natural exact-main gates
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$EXPECTED_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "$EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SOURCE" ]]
+          [[ "$(node --version)" == v24.24.0 && "$(npm --version)" == 11.21.3 ]]
+          [[ "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" == "$EXPECTED_SOURCE" ]]
+          for workflow in design.yml assets.yml; do
+            curl --fail --silent --show-error --max-time 20 --proto '=https' \
+              -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' \
+              "https://api.github.com/repos/democratizedspace/world/actions/workflows/$workflow/runs?head_sha=$EXPECTED_SOURCE&event=push&per_page=10" |
+              node --input-type=module -e '
+                import {readFileSync} from "node:fs";
+                const response=JSON.parse(readFileSync(0,"utf8")),rows=response.workflow_runs;
+                if(!Array.isArray(rows)||!rows.length||response.total_count!==rows.length||rows.length>10||
+                   new Set(rows.map(r=>r?.run_number)).size!==rows.length)throw Error("Incomplete exact-main run inventory");
+                const workflow=process.argv[1],path=".github/workflows/"+workflow;
+                const id={"design.yml":467761902,"assets.yml":467897215}[workflow];
+                if(!id||rows.some(r=>!r||!Number.isSafeInteger(r.id)||r.id<1||!Number.isSafeInteger(r.run_number)||r.run_number<1||
+                   r.workflow_id!==id||![path,path+"@main",path+"@refs/heads/main"].includes(r.path)||
+                   r.repository?.id!==1511045917||r.head_repository?.id!==1511045917||
+                   r.head_sha!==process.env.EXPECTED_SOURCE||r.head_branch!=="main"||r.event!=="push"))
+                  throw Error("Wrong workflow, source or repository identity");
+                const run=rows.sort((a,b)=>b.run_number-a.run_number)[0];
+                if(run.status!=="completed"||run.conclusion!=="success")throw Error("Required exact-main gate not green");
+                console.log("EXACT_MAIN_GATE=PASS "+run.id);
+              ' "$workflow"
+          done
+      - run: npm ci --ignore-scripts
+      - name: Reproduce and verify the reviewed tarball without publishing
+        run: |
+          set -euo pipefail
+          python3 -B scripts/qualify-npm-release.py --source "$EXPECTED_SOURCE" --version "$EXPECTED_VERSION" \
+            --output "$RUNNER_TEMP/world-stage-input"
+          tarball="$RUNNER_TEMP/world-stage-input/democratizedspace-world-$EXPECTED_VERSION.tgz"
+          actual_sha="$(sha256sum "$tarball" | cut -d ' ' -f1)"
+          [[ "$actual_sha" == "$EXPECTED_SHA256" ]]
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: world-stage-input-${{ github.run_id }}
+          path: ${{ runner.temp }}/world-stage-input/
+          if-no-files-found: error
+          retention-days: 7
+
+  stage:
+    needs: qualify
+    if: >-
+      needs.qualify.result == 'success' &&
+      github.repository == 'democratizedspace/world' &&
+      github.repository_id == '1511045917' &&
+      github.repository_owner_id == '111105866' &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.actor == 'futuroptimist' &&
+      github.actor_id == '80668851' &&
+      github.triggering_actor == 'futuroptimist' &&
+      github.run_attempt == '1' &&
+      inputs.confirmation == 'STAGE_ONLY' &&
+      inputs.expected_source == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: world-npm-stage
+    permissions:
+      id-token: write
+    steps:
+      # No source checkout, dependency install, lifecycle scripts, or repository
+      # code runs on this credential-bearing job.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: world-stage-input-${{ github.run_id }}
+          path: ${{ runner.temp }}/world-stage-input
+      - name: Check exact approved bytes and stage once through OIDC
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$EXPECTED_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "$EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$(node --version)" == v24.24.0 && "$(npm --version)" == 11.21.3 ]]
+          [[ -z "${NODE_AUTH_TOKEN:-}" && -z "${NPM_TOKEN:-}" ]]
+          # The explicit npm registry command below needs no traditional token.
+          # Isolate npm configuration and work from an empty directory.
+          export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/world-stage.npmrc"
+          export NPM_CONFIG_GLOBALCONFIG=/dev/null
+          printf 'registry=https://registry.npmjs.org/\n' > "$NPM_CONFIG_USERCONFIG"
+          mkdir "$RUNNER_TEMP/world-stage-run"
+          cd "$RUNNER_TEMP/world-stage-run"
+          tarball="$RUNNER_TEMP/world-stage-input/democratizedspace-world-$EXPECTED_VERSION.tgz"
+          [[ -f "$tarball" && ! -L "$tarball" ]]
+          actual_sha="$(sha256sum "$tarball" | cut -d ' ' -f1)"
+          [[ "$actual_sha" == "$EXPECTED_SHA256" ]]
+          node --input-type=module -e '
+            import {lstatSync,readFileSync} from "node:fs";
+            import {createHash} from "node:crypto";
+            const bounded=(path,max)=>{
+              const stat=lstatSync(path);
+              if(!stat.isFile()||stat.isSymbolicLink()||stat.size<1||stat.size>max)throw Error("Unexpected artifact file");
+              const bytes=readFileSync(path);
+              if(bytes.length!==stat.size)throw Error("Artifact changed while reading");
+              return bytes;
+            };
+            const r=JSON.parse(bounded(process.argv[1],1024*1024));
+            const tar=bounded(process.argv[2],32*1024*1024);
+            const integrity="sha512-"+createHash("sha512").update(tar).digest("base64");
+            if(r.schemaVersion!==1||r.name!=="@democratizedspace/world"||r.source!==process.env.EXPECTED_SOURCE||
+               typeof r.tree!=="string"||!/^[0-9a-f]{40}$/.test(r.tree)||
+               r.version!==process.env.EXPECTED_VERSION||r.filename!=="democratizedspace-world-"+r.version+".tgz"||
+               r.sha256!==process.env.EXPECTED_SHA256||r.sha256!==createHash("sha256").update(tar).digest("hex")||
+               r.size!==tar.length||r.integrity!==integrity||r.sha1!==createHash("sha1").update(tar).digest("hex")||
+               r.node!=="v24.24.0"||r.npm!=="11.21.3"||r.reproduced!==true||
+               r.consumer!=="PASS_EXACT_TARBALL")throw Error("Qualification receipt mismatch");
+            if(!Array.isArray(r.members)||r.members.length!==48)throw Error("Member evidence missing");
+            const path=/^(?:README\.md|LICENSE|package\.json|web\/[a-z0-9.-]+\.(?:mjs|d\.ts|css)|assets\/manifests\/[a-z0-9.-]+\.json|assets\/runtime\/[a-z0-9_.-]+\.glb|docs\/licenses\/stats\.js\.txt)$/;
+            if(r.members.some(m=>!m||typeof m.path!=="string"||!path.test(m.path)||
+               !Number.isSafeInteger(m.size)||m.size<1||m.size>64*1024*1024||
+               typeof m.sha256!=="string"||!/^[0-9a-f]{64}$/.test(m.sha256))||
+               new Set(r.members.map(m=>m.path)).size!==48||
+               r.unpackedSize!==r.members.reduce((sum,m)=>sum+m.size,0)||r.unpackedSize>64*1024*1024)
+              throw Error("Invalid member evidence");
+          ' "$RUNNER_TEMP/world-stage-input/release-receipt.json" "$tarball"
+          # A missing package or placeholder-only package is a separate first
+          # bootstrap approval, never created by this workflow. Never stage an
+          # already released version or a version older than an existing release.
+          npm view @democratizedspace/world versions --json --registry https://registry.npmjs.org/ |
+            node --input-type=module -e '
+              import {readFileSync} from "node:fs";
+              const raw=JSON.parse(readFileSync(0,"utf8")),versions=Array.isArray(raw)?raw:[raw];
+              const stable=/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
+              const expected=process.env.EXPECTED_VERSION.split(".").map(BigInt);
+              const semver=/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+              if(versions.some(v=>typeof v!=="string"||!semver.test(v))||new Set(versions).size!==versions.length)throw Error("Invalid registry version inventory");
+              const existing=versions.filter(v=>stable.test(v));
+              if(!existing.length||versions.includes(process.env.EXPECTED_VERSION))throw Error("First bootstrap or existing version requires maintainer");
+              for(const value of existing){
+                const v=value.split(".").map(BigInt);
+                const n=v.findIndex((part,i)=>part!==expected[i]);
+                if(n<0||v[n]>expected[n])throw Error("Expected version must increase");
+              }
+            '
+          [[ "$(git ls-remote --exit-code https://github.com/democratizedspace/world.git refs/heads/main | cut -f1)" == "$EXPECTED_SOURCE" ]]
+          # No auto-approval, direct publish, independent dist-tag mutation, or retry. On an
+          # uncertain response reconcile the stage list before a new dispatch.
+          npm stage publish "$tarball" --access public --ignore-scripts --registry https://registry.npmjs.org/ --fetch-retries=0 --fetch-timeout=30000 --json
