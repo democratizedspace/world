@@ -25,6 +25,9 @@ test('publishing workflow is manual and stage-only; no release on ordinary desig
  assert.match(workflow,/github\.triggering_actor == 'futuroptimist'/);
  assert.match(workflow,/\[\[ "\$actual_sha" == "\$EXPECTED_SHA256" \]\]/);
  assert.match(workflow,/npm stage publish "\$tarball" --access public --ignore-scripts --registry https:\/\/registry\.npmjs\.org\//);
+ assert.match(workflow,/--prefix "\$RUNNER_TEMP\/world-stage-run" --provenance --fetch-retries=0/);
+ assert.match(workflow,/python3 -I -B - "\$RUNNER_TEMP\/world-stage-input\/release-receipt\.json" "\$tarball"/);
+ assert.match(execFileSync('git',['check-ignore','-v','.build/npm-release-regression/pack.tgz'],{encoding:'utf8'}),/\.gitignore:\d+:\/\.build\//);
  assert.equal((workflow.match(/npm stage publish/g)||[]).length,1);
  assert.doesNotMatch(workflow,/npm (?:publish|dist-tag|stage (?:approve|reject))/);
  assert.doesNotMatch(design,/id-token: write|npm (?:publish|stage publish|dist-tag)/);

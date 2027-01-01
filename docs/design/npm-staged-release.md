@@ -90,10 +90,18 @@ SHA, stable package version, previously reviewed tarball SHA-256 and explicit
 successful on that source. It reproduces the exact archive before passing it
 to the isolated environment-gated job. Only the latter receives OIDC
 permission; it neither checks out source nor installs dependencies or runs
-lifecycle scripts. The exact tarball SHA-256, size, SHA-512 and bounded member receipt are rechecked,
-and an existing real package must have a lower stable version. Main is checked
+lifecycle scripts. It rejects all inherited npm configuration and alternate
+credentials, requires GitHub-hosted OIDC capability, and uses fresh isolated
+npm configuration and an empty prefix. The pinned npm CLI must obtain its
+registry credential via OIDC; absent that exchange it has no credential to
+fall back to. Provenance is explicitly required for this trusted stage. The exact
+tarball SHA-256, size, SHA-512 and bounded member receipt are rechecked;
+every actual tar member is independently parsed and matched to its receipt hash
+and size before submission, without extracting or executing any member.
+An existing real package must have a lower stable version. Main is checked
 again immediately before submission; this reduces but cannot eliminate the race
-with unrelated GitHub changes. The approved archive itself stays immutable. A missing/placeholder-only package is intentionally rejected by this
+with unrelated GitHub changes. The approved archive itself stays immutable. A
+missing/placeholder-only package is intentionally rejected by this
 workflow. The dispatch is a single attempt; reconcile an uncertain server
 response against the stage list before considering a new approved dispatch. A
 pending or previously released version must not be forced or restaged with a tag

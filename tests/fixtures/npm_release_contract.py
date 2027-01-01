@@ -90,6 +90,29 @@ class ReleaseContract(unittest.TestCase):
                 proof = release.verify_archive(ROOT, archive)
                 release.validate_pack_receipt(receipt, proof, p["version"])
                 results.append(proof)
+                # Run the exact credential-bearing job's inline verifier on an
+                # actual npm pack here. Only the read-only Python block runs,
+                # never the shell's npm stage command or any OIDC capability.
+                workflow = (ROOT / ".github/workflows/npm-stage.yml").read_text()
+                inline = textwrap.dedent(workflow.split("<<'PYTHON'\n", 1)[1].split("          PYTHON\n", 1)[0])
+                source, tree = "a" * 40, "b" * 40
+                actual_receipt = {"schemaVersion": 1, "source": source, "tree": tree, "name": release.NAME,
+                                  "version": p["version"], "filename": receipt["filename"], "node": release.NODE,
+                                  "npm": release.NPM, "reproduced": True, "consumer": "PASS_EXACT_TARBALL", **proof}
+                receipt_file = dest / "reviewed-receipt.json"
+                receipt_file.write_text(json.dumps(actual_receipt))
+                env = {**os.environ, "EXPECTED_SOURCE": source, "EXPECTED_VERSION": p["version"], "EXPECTED_SHA256": proof["sha256"]}
+                checked = subprocess.run(["python3", "-I", "-B", "-", str(receipt_file), str(archive)], input=inline,
+                                         text=True, capture_output=True, timeout=20, env=env)
+                self.assertEqual(checked.returncode, 0, checked.stderr)
+                self.assertEqual(checked.stdout.strip(), "WORLD_STAGE_ARTIFACT=PASS_ACTUAL_MEMBERS")
+                tampered = copy.deepcopy(actual_receipt)
+                tampered["members"][0]["sha256"] = "f" * 64
+                receipt_file.write_text(json.dumps(tampered))
+                rejected = subprocess.run(["python3", "-I", "-B", "-", str(receipt_file), str(archive)], input=inline,
+                                          text=True, capture_output=True, timeout=20, env=env)
+                self.assertNotEqual(rejected.returncode, 0)
+                self.assertIn("Receipt does not match actual archive member", rejected.stderr)
                 for field, value in (("integrity", "different"), ("shasum", "different"), ("size", 0), ("entryCount", 0), ("files", [])):
                     with self.subTest(receipt=field), self.assertRaises(ValueError):
                         release.validate_pack_receipt({**receipt, field: value}, proof, p["version"])
@@ -170,8 +193,22 @@ esac
         shell = textwrap.dedent(stage)
         subprocess.run(["bash", "-n"], input=shell, text=True, check=True)
         source = "a" * 40
-        data = b"synthetic reviewed archive, never sent"
-        digest = release.digest(data)
+        contents = {path: path.encode() for path in release.MEMBERS}
+        contents["package.json"] = json.dumps({
+            "name": release.NAME, "version": "0.16.0", "private": False,
+            "publishConfig": {"access": "public", "registry": release.REGISTRY},
+        }).encode()
+
+        def synthetic_pack(files):
+            output = io.BytesIO()
+            with tarfile.open(fileobj=output, mode="w", format=tarfile.USTAR_FORMAT) as bundle:
+                for path, value in sorted(files.items()):
+                    info = tarfile.TarInfo("package/" + path)
+                    info.mode = 0o644
+                    info.size = len(value)
+                    bundle.addfile(info, io.BytesIO(value))
+            return gzip.compress(output.getvalue(), mtime=0)
+
         with tempfile.TemporaryDirectory() as temp:
             top = Path(temp)
             binaries = top / "bin"
@@ -189,12 +226,14 @@ printf '%s\\trefs/heads/main\\n' "$MOCK_HEAD"
 set -euo pipefail
 case "$*" in
   "--version") printf '11.21.3\\n' ;;
-  "view @democratizedspace/world versions --json --registry https://registry.npmjs.org/")
+  "view @democratizedspace/world versions --json --registry https://registry.npmjs.org/ --prefix $RUNNER_TEMP/world-stage-run")
     [[ "${MOCK_VIEW_EXIT:-0}" == 0 ]] || exit 1
     printf '%s\\n' "$MOCK_VERSIONS" ;;
   "stage publish "*)
-    [[ "$#" == 11 && "$3" == "$RUNNER_TEMP/world-stage-input/democratizedspace-world-$EXPECTED_VERSION.tgz" ]]
-    [[ "$4 $5 $6 $7 $8 $9 ${10} ${11}" == "--access public --ignore-scripts --registry https://registry.npmjs.org/ --fetch-retries=0 --fetch-timeout=30000 --json" ]]
+    [[ "$#" == 14 && "$3" == "$RUNNER_TEMP/world-stage-input/democratizedspace-world-$EXPECTED_VERSION.tgz" ]]
+    [[ "$4 $5 $6 $7 $8 $9 ${10} ${11} ${12} ${13} ${14}" == "--access public --ignore-scripts --registry https://registry.npmjs.org/ --prefix $RUNNER_TEMP/world-stage-run --provenance --fetch-retries=0 --fetch-timeout=30000 --json" ]]
+    [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted &&
+       -n "$ACTIONS_ID_TOKEN_REQUEST_URL" && -n "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" ]]
     printf WOULD_STAGE > "$MOCK_MARKER"
     ;;
   *) exit 99 ;;
@@ -205,12 +244,16 @@ esac
                 script.write_text(content)
                 script.chmod(0o755)
 
-            def attempt(label, *, env_changes=None, receipt_changes=None, absent=False, receipt_symlink=False, valid=False):
+            def attempt(label, *, env_changes=None, receipt_changes=None, absent=False, receipt_symlink=False, artifact_contents=None, valid=False):
                 run = top / label
                 run.mkdir()
                 artifact = run / "world-stage-input"
                 artifact.mkdir()
                 marker = run / "marker"
+                files = contents if artifact_contents is None else artifact_contents
+                data = synthetic_pack(files)
+                digest = release.digest(data)
+                exact_members = [{"path": path, "size": len(value), "sha256": release.digest(value)} for path, value in sorted(files.items())]
                 if not absent:
                     (artifact / "democratizedspace-world-0.16.0.tgz").write_bytes(data)
                 receipt = {
@@ -218,7 +261,7 @@ esac
                     "version": "0.16.0", "filename": "democratizedspace-world-0.16.0.tgz",
                     "sha256": digest, "sha1": release.digest(data, "sha1"), "size": len(data),
                     "integrity": "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode(),
-                    "unpackedSize": 48, "members": [{"path": path, "size": 1, "sha256": "d" * 64} for path in sorted(release.MEMBERS)],
+                    "unpackedSize": sum(m["size"] for m in exact_members), "members": exact_members,
                     "node": release.NODE, "npm": release.NPM,
                     "reproduced": True, "consumer": "PASS_EXACT_TARBALL",
                 }
@@ -230,12 +273,17 @@ esac
                     receipt_path.symlink_to(target)
                 else:
                     receipt_path.write_text(text)
-                env = {**os.environ, "PATH": str(binaries) + os.pathsep + os.environ["PATH"],
-                       "RUNNER_TEMP": str(run), "EXPECTED_SOURCE": source, "EXPECTED_VERSION": "0.16.0",
-                       "EXPECTED_SHA256": digest, "MOCK_HEAD": source,
-                       "MOCK_VERSIONS": '["0.15.0"]', "MOCK_MARKER": str(marker)}
-                env.pop("NODE_AUTH_TOKEN", None)
-                env.pop("NPM_TOKEN", None)
+                # Isolated synthetic runner environment: no existing token or
+                # npm config is inherited. Fake OIDC values are never requested.
+                env = {key: value for key, value in os.environ.items()
+                       if not key.lower().startswith("npm_config_") and key.lower() not in
+                       {"node_auth_token", "npm_token", "npm_auth_token", "npm_id_token", "sigstore_id_token"}}
+                env.update({"PATH": str(binaries) + os.pathsep + os.environ["PATH"],
+                            "RUNNER_TEMP": str(run), "EXPECTED_SOURCE": source, "EXPECTED_VERSION": "0.16.0",
+                            "EXPECTED_SHA256": digest, "MOCK_HEAD": source, "MOCK_VERSIONS": '["0.15.0"]', "MOCK_MARKER": str(marker),
+                            "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+                            "ACTIONS_ID_TOKEN_REQUEST_URL": "https://oidc.example.invalid/request",
+                            "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "synthetic-never-sent"})
                 env.update(env_changes or {})
                 result = subprocess.run(["bash", "-c", shell], env=env, stdout=subprocess.PIPE,
                                         stderr=subprocess.PIPE, timeout=20, text=True)
@@ -253,6 +301,17 @@ esac
                 ("invalid-version", {"EXPECTED_VERSION": "0.16.0-rc.1"}),
                 ("stale-main", {"MOCK_HEAD": "b" * 40}),
                 ("legacy-token", {"NPM_TOKEN": "synthetic-not-a-token"}),
+                ("legacy-config", {"npm_config_//registry.npmjs.org/:_authToken": "synthetic-not-a-token"}),
+                ("mixed-auth-config", {"NpM_CoNfIg__AUTH": "synthetic"}),
+                ("ambient-userconfig", {"NPM_CONFIG_USERCONFIG": "/not-used"}),
+                ("ambient-certfile", {"npm_config_certfile": "/not-used"}),
+                ("alternate-id-token", {"NPM_ID_TOKEN": "synthetic-never-sent"}),
+                ("alternate-provenance-token", {"SIGSTORE_ID_TOKEN": "synthetic-never-sent"}),
+                ("not-github-actions", {"GITHUB_ACTIONS": "false"}),
+                ("self-hosted", {"RUNNER_ENVIRONMENT": "self-hosted"}),
+                ("no-oidc-url", {"ACTIONS_ID_TOKEN_REQUEST_URL": ""}),
+                ("no-oidc-token", {"ACTIONS_ID_TOKEN_REQUEST_TOKEN": ""}),
+                ("insecure-oidc-url", {"ACTIONS_ID_TOKEN_REQUEST_URL": "http://oidc.example.invalid/request"}),
                 ("placeholder-only", {"MOCK_VERSIONS": '["0.0.0-stage"]'}),
                 ("already-exists", {"MOCK_VERSIONS": '["0.16.0"]'}),
                 ("future-version", {"MOCK_VERSIONS": '["0.17.0"]'}),
@@ -273,6 +332,20 @@ esac
                 ("bad-unpacked-size", {"unpackedSize": 100}),
             ):
                 attempt(label, receipt_changes=changed)
+            receipt_members = [{"path": path, "size": len(value), "sha256": release.digest(value)} for path, value in sorted(contents.items())]
+            wrong_hash = copy.deepcopy(receipt_members)
+            wrong_hash[0]["sha256"] = "f" * 64
+            attempt("changed-member-digest", receipt_changes={"members": wrong_hash})
+            wrong_path = copy.deepcopy(receipt_members)
+            wrong_path[0]["path"] = "web/unreviewed.mjs"
+            attempt("changed-member-path", receipt_changes={"members": wrong_path})
+            wrong_size = copy.deepcopy(receipt_members)
+            wrong_size[0]["size"] += 1
+            wrong_size[1]["size"] -= 1
+            attempt("changed-member-size-same-sum", receipt_changes={"members": wrong_size})
+            altered_package = json.loads(contents["package.json"])
+            altered_package["publishConfig"]["_authToken"] = "synthetic-not-a-token"
+            attempt("unexpected-package-auth-config", artifact_contents={**contents, "package.json": json.dumps(altered_package).encode()})
             attempt("oversized-receipt", receipt_changes={"extra": "a" * (1024 * 1024)})
             attempt("symlink-receipt", receipt_symlink=True)
             attempt("missing-archive", absent=True)

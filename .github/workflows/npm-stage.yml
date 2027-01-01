@@ -143,52 +143,131 @@ jobs:
           [[ "$EXPECTED_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           [[ "$EXPECTED_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
           [[ "$EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          [[ "$(node --version)" == v24.24.0 && "$(npm --version)" == 11.21.3 ]]
-          [[ -z "${NODE_AUTH_TOKEN:-}" && -z "${NPM_TOKEN:-}" ]]
-          # The explicit npm registry command below needs no traditional token.
-          # Isolate npm configuration and work from an empty directory.
+          [[ "$(node --version)" == v24.24.0 ]]
+          # npm's native OIDC exchange can otherwise fall back to existing
+          # registry credentials. Reject every ambient npm configuration key
+          # before invoking npm, including case variants and scoped auth keys.
+          node --input-type=module -e '
+            const keys=Object.keys(process.env);
+            if(keys.some(k=>k.toLowerCase().startsWith("npm_config_")||
+               ["node_auth_token","npm_token","npm_auth_token","npm_id_token","sigstore_id_token"].includes(k.toLowerCase())))
+              throw Error("Unexpected ambient npm configuration or alternate credential");
+            if(process.env.GITHUB_ACTIONS!=="true"||process.env.RUNNER_ENVIRONMENT!=="github-hosted"||
+               !process.env.ACTIONS_ID_TOKEN_REQUEST_URL||!process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN)
+              throw Error("GitHub hosted OIDC request capability required");
+            const url=new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
+            if(url.protocol!=="https:"||url.username||url.password||url.hash)throw Error("Invalid GitHub OIDC request URL");
+          '
+          # Use a new private config, no global configuration and an exact
+          # empty project prefix. No auth can originate from npmrc, env,
+          # package publishConfig or CLI flags. npm requires credentials after
+          # its own exchange; failure therefore cannot fall back to a token.
+          umask 077
           export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/world-stage.npmrc"
           export NPM_CONFIG_GLOBALCONFIG=/dev/null
+          [[ ! -e "$NPM_CONFIG_USERCONFIG" && ! -L "$NPM_CONFIG_USERCONFIG" ]]
           printf 'registry=https://registry.npmjs.org/\n' > "$NPM_CONFIG_USERCONFIG"
           mkdir "$RUNNER_TEMP/world-stage-run"
           cd "$RUNNER_TEMP/world-stage-run"
+          [[ "$(npm --version)" == 11.21.3 ]]
           tarball="$RUNNER_TEMP/world-stage-input/democratizedspace-world-$EXPECTED_VERSION.tgz"
           [[ -f "$tarball" && ! -L "$tarball" ]]
           actual_sha="$(sha256sum "$tarball" | cut -d ' ' -f1)"
           [[ "$actual_sha" == "$EXPECTED_SHA256" ]]
-          node --input-type=module -e '
-            import {lstatSync,readFileSync} from "node:fs";
-            import {createHash} from "node:crypto";
-            const bounded=(path,max)=>{
-              const stat=lstatSync(path);
-              if(!stat.isFile()||stat.isSymbolicLink()||stat.size<1||stat.size>max)throw Error("Unexpected artifact file");
-              const bytes=readFileSync(path);
-              if(bytes.length!==stat.size)throw Error("Artifact changed while reading");
-              return bytes;
-            };
-            const r=JSON.parse(bounded(process.argv[1],1024*1024));
-            const tar=bounded(process.argv[2],32*1024*1024);
-            const integrity="sha512-"+createHash("sha512").update(tar).digest("base64");
-            if(r.schemaVersion!==1||r.name!=="@democratizedspace/world"||r.source!==process.env.EXPECTED_SOURCE||
-               typeof r.tree!=="string"||!/^[0-9a-f]{40}$/.test(r.tree)||
-               r.version!==process.env.EXPECTED_VERSION||r.filename!=="democratizedspace-world-"+r.version+".tgz"||
-               r.sha256!==process.env.EXPECTED_SHA256||r.sha256!==createHash("sha256").update(tar).digest("hex")||
-               r.size!==tar.length||r.integrity!==integrity||r.sha1!==createHash("sha1").update(tar).digest("hex")||
-               r.node!=="v24.24.0"||r.npm!=="11.21.3"||r.reproduced!==true||
-               r.consumer!=="PASS_EXACT_TARBALL")throw Error("Qualification receipt mismatch");
-            if(!Array.isArray(r.members)||r.members.length!==48)throw Error("Member evidence missing");
-            const path=/^(?:README\.md|LICENSE|package\.json|web\/[a-z0-9.-]+\.(?:mjs|d\.ts|css)|assets\/manifests\/[a-z0-9.-]+\.json|assets\/runtime\/[a-z0-9_.-]+\.glb|docs\/licenses\/stats\.js\.txt)$/;
-            if(r.members.some(m=>!m||typeof m.path!=="string"||!path.test(m.path)||
-               !Number.isSafeInteger(m.size)||m.size<1||m.size>64*1024*1024||
-               typeof m.sha256!=="string"||!/^[0-9a-f]{64}$/.test(m.sha256))||
-               new Set(r.members.map(m=>m.path)).size!==48||
-               r.unpackedSize!==r.members.reduce((sum,m)=>sum+m.size,0)||r.unpackedSize>64*1024*1024)
-              throw Error("Invalid member evidence");
-          ' "$RUNNER_TEMP/world-stage-input/release-receipt.json" "$tarball"
+          # Independently parse the approved archive and compare every actual
+          # member to the bounded receipt; no extraction or package code runs.
+          python3 -I -B - "$RUNNER_TEMP/world-stage-input/release-receipt.json" "$tarball" <<'PYTHON'
+          import base64, hashlib, io, json, os, re, stat, sys, tarfile, zlib
+
+          def need(condition, message):
+              if not condition:
+                  raise ValueError(message)
+
+          def regular(path, maximum):
+              info = os.lstat(path)
+              need(stat.S_ISREG(info.st_mode) and 0 < info.st_size <= maximum, "Artifact file identity or size")
+              with open(path, "rb") as stream:
+                  data = stream.read(maximum + 1)
+              need(len(data) == info.st_size, "Artifact size changed")
+              return data
+
+          def unique_pairs(pairs):
+              result = {}
+              for key, value in pairs:
+                  need(key not in result, "Duplicate JSON property")
+                  result[key] = value
+              return result
+
+          def sha(data, algorithm="sha256"):
+              return hashlib.new(algorithm, data).hexdigest()
+
+          r = json.loads(regular(sys.argv[1], 1024 * 1024), object_pairs_hook=unique_pairs)
+          raw = regular(sys.argv[2], 32 * 1024 * 1024)
+          version = os.environ["EXPECTED_VERSION"]
+          expected_sha = os.environ["EXPECTED_SHA256"]
+          need(type(r.get("schemaVersion")) is int and r["schemaVersion"] == 1 and
+               r.get("name") == "@democratizedspace/world" and r.get("source") == os.environ["EXPECTED_SOURCE"] and
+               isinstance(r.get("tree"), str) and re.fullmatch(r"[0-9a-f]{40}", r["tree"]) and
+               r.get("version") == version and r.get("filename") == "democratizedspace-world-" + version + ".tgz" and
+               r.get("sha256") == expected_sha == sha(raw) and r.get("sha1") == sha(raw, "sha1") and
+               type(r.get("size")) is int and r["size"] == len(raw) and
+               r.get("integrity") == "sha512-" + base64.b64encode(hashlib.sha512(raw).digest()).decode() and
+               r.get("node") == "v24.24.0" and r.get("npm") == "11.21.3" and
+               r.get("reproduced") is True and r.get("consumer") == "PASS_EXACT_TARBALL", "Qualification receipt mismatch")
+          members = r.get("members")
+          need(isinstance(members, list) and len(members) == 48, "Member evidence missing")
+          path_pattern = re.compile(r"(?:README\.md|LICENSE|package\.json|web/[a-z0-9.-]+\.(?:mjs|d\.ts|css)|assets/manifests/[a-z0-9.-]+\.json|assets/runtime/[a-z0-9_.-]+\.glb|docs/licenses/stats\.js\.txt)")
+          expected = {}
+          for member in members:
+              need(isinstance(member, dict) and set(member) == {"path", "size", "sha256"} and
+                   isinstance(member["path"], str) and path_pattern.fullmatch(member["path"]) and member["path"] not in expected and
+                   type(member["size"]) is int and 0 < member["size"] <= 64 * 1024 * 1024 and
+                   isinstance(member["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", member["sha256"]), "Invalid member evidence")
+              expected[member["path"]] = member
+          need(raw[:8] == b"\x1f\x8b\x08\x00\x00\x00\x00\x00", "Unexpected gzip header")
+          decoder = zlib.decompressobj(wbits=31)
+          data = decoder.decompress(raw, 65 * 1024 * 1024)
+          need(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail and len(data) % 512 == 0, "Invalid archive framing")
+          actual, cursor, total = {}, 0, 0
+          with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as bundle:
+              for member in bundle:
+                  name = member.name
+                  need(name.startswith("package/"), "Unexpected archive prefix")
+                  path = name[len("package/"):]
+                  need(path in expected and path not in actual and member.isfile() and not member.issparse() and
+                       not member.pax_headers and not member.linkname and member.mode == 0o644 and
+                       member.offset == cursor and member.offset_data == cursor + 512, "Unexpected archive member")
+                  header = data[cursor:cursor + 512]
+                  need(header[:100] == name.encode("ascii").ljust(100, b"\0") and header[156:157] == b"0" and
+                       header[257:265] == b"ustar\0" + b"00" and not any(header[157:257]) and
+                       not any(header[265:329]) and not any(header[345:512]) and
+                       member.uid == member.gid == member.devmajor == member.devminor == 0, "Unexpected tar header")
+                  for start, end in ((100, 108), (108, 116), (116, 124), (124, 136), (136, 148), (148, 156), (329, 337), (337, 345)):
+                      need(re.fullmatch(rb"[0-7]*[ \x00]*", header[start:end]), "Unexpected tar numeric field")
+                  total += member.size
+                  end = member.offset_data + member.size
+                  cursor = (end + 511) // 512 * 512
+                  need(member.size > 0 and total <= 64 * 1024 * 1024 and cursor <= len(data) and
+                       not any(data[end:cursor]), "Unexpected archive size or padding")
+                  content = bundle.extractfile(member).read()
+                  proof = {"path": path, "size": len(content), "sha256": sha(content)}
+                  need(proof == expected[path], "Receipt does not match actual archive member")
+                  actual[path] = proof
+                  if path == "package.json":
+                      pkg = json.loads(content, object_pairs_hook=unique_pairs)
+                      need(pkg.get("name") == "@democratizedspace/world" and pkg.get("version") == version and
+                           pkg.get("private") is False and pkg.get("publishConfig") == {
+                               "access": "public", "registry": "https://registry.npmjs.org/"
+                           }, "Unexpected package publishing configuration")
+              need(bundle.offset == cursor and len(data) - cursor >= 1024 and not any(data[cursor:]), "Unexpected tar end")
+          need(actual == expected and type(r.get("unpackedSize")) is int and r["unpackedSize"] == total and
+               {"package.json", "README.md", "LICENSE"} <= set(actual), "Incomplete member evidence")
+          print("WORLD_STAGE_ARTIFACT=PASS_ACTUAL_MEMBERS")
+          PYTHON
           # A missing package or placeholder-only package is a separate first
           # bootstrap approval, never created by this workflow. Never stage an
           # already released version or a version older than an existing release.
-          npm view @democratizedspace/world versions --json --registry https://registry.npmjs.org/ |
+          npm view @democratizedspace/world versions --json --registry https://registry.npmjs.org/ --prefix "$RUNNER_TEMP/world-stage-run" |
             node --input-type=module -e '
               import {readFileSync} from "node:fs";
               const raw=JSON.parse(readFileSync(0,"utf8")),versions=Array.isArray(raw)?raw:[raw];
@@ -207,4 +286,4 @@ jobs:
           [[ "$(git ls-remote --exit-code https://github.com/democratizedspace/world.git refs/heads/main | cut -f1)" == "$EXPECTED_SOURCE" ]]
           # No auto-approval, direct publish, independent dist-tag mutation, or retry. On an
           # uncertain response reconcile the stage list before a new dispatch.
-          npm stage publish "$tarball" --access public --ignore-scripts --registry https://registry.npmjs.org/ --fetch-retries=0 --fetch-timeout=30000 --json
+          npm stage publish "$tarball" --access public --ignore-scripts --registry https://registry.npmjs.org/ --prefix "$RUNNER_TEMP/world-stage-run" --provenance --fetch-retries=0 --fetch-timeout=30000 --json

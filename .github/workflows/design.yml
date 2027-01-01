@@ -48,6 +48,8 @@ jobs:
           VERSION_HEAD: ${{ github.sha }}
         run: npm run check:version -- --head "$VERSION_HEAD" 2>&1 | tee "$RUNNER_TEMP/world-ci/version.log"
 
+      # Test fixtures write only ignored .build/ output (tracked .gitignore).
+      # Keep the verifier's exact clean-tree guard without cleaning anything.
       - name: Qualify reproducible npm archive on exact merged main
         if: github.event_name == 'push'
         run: |
