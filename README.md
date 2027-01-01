@@ -334,3 +334,15 @@ The visual water surface adapts mesh density for desktop and compact screens, an
 its wave envelope preserves clearance beneath the authored module foundations.
 It is render-only ocean scenery, not marine or structural physics. See the
 [layout and reveal contract](docs/design/modular-homestead-layout.md).
+
+## npm distribution (maintainer-reviewed staging)
+
+The public-scoped package is prepared for an explicitly approved staged release.
+Repository merges do not themselves publish or stage a package. The first real
+release and trusted publishing configuration are separate maintainer actions.
+
+See the [npm release runbook](docs/design/npm-staged-release.md) for the exact
+runtime-only archive, local qualification, immutable receipt, staged bootstrap,
+OIDC-only workflow and owner approval boundaries. Do not move a consumer to a
+registry version before its approved public archive and receipt have been
+verified.
